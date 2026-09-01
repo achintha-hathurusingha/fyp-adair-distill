@@ -1241,3 +1241,75 @@ than a 3-task arm, seeing rain every step. Measured inflation was **+0.225 to
 not monotone in task exposure**, so it must be measured per arm. Borrowing an
 offset across regimes is unsafe in *both* directions, not only the one we were
 guarding against.
+
+---
+
+## S3.4 · KILLED on measurement, 2026-09-01 · S0.4f
+
+The adaptive band gate proposed above does not survive its own oracle. S0.4f
+re-ran the S0.4b holdout contrast with DC pinned:
+
+| B | adaptive advantage, DC free | **DC PINNED** | survives |
+|---:|---:|---:|---:|
+| 4 | +0.375 | **−0.055** | −14.8% |
+| 8 | +0.443 | **−0.044** | −10.0% |
+| 16 | +0.503 | **−0.032** | −6.3% |
+| 24 | +0.510 | **−0.046** | −8.9% |
+
+**The entire +0.510 was mean-shift.** Not halved — gone, and slightly negative at
+every B. The negative sign is the correct shape rather than noise: with DC pinned
+there is no per-image signal to exploit, so fitting `alpha` per image on half an
+image is a *noisier* estimate than the global optimum fitted across all 100.
+Adaptivity is mildly harmful, which is what "no information beyond the mean" looks
+like.
+
+The full chain, every step measured:
+
+| quantity | value | source |
+|---|---:|---|
+| static, DC free, native | +0.789 | S0.4d |
+| static, DC pinned, native | +0.374 | S0.4e |
+| adaptive advantage, DC free | +0.510 | S0.4b |
+| **adaptive advantage, DC pinned** | **−0.046** | **S0.4f** |
+
+**And the argument that makes it fatal is our own.** StudentV3 has 1×1
+convolutions and biases throughout, so a global brightness correction is *already
+free* to it. The gate would spend 98,544 parameters and a GAP→FC→sigmoid path to
+re-derive a degree of freedom the network has for nothing. There is no residual
+per-image spectral *shaping* left to capture.
+
+**Result, and it is publishable as it stands:** input-adaptive band gating over
+**radial** bands carries no per-image information beyond a global mean
+correction — measured as an oracle *with* ground-truth access, so no predictor can
+do better. A cheap, clean negative that closes a route before it consumed a GPU.
+
+### The one thing this does not settle, and its pre-registered bar
+
+This tested **radial** bands, and radial bands are **rotationally invariant by
+construction** — they cannot see orientation at all. Rain's per-image variation
+is largely *in* orientation (S0.1: real RainTrainL spans 60–120°, circular sd
+13.2°) and density. So the radial test is structurally blind to the axis most
+likely to carry per-image signal.
+
+S0.1's finding that `rank2` ties `oriented4` does **not** close this: that was a
+*static* filter fitted across the corpus, where a single filter must compromise
+across angles and the mean angle (93°) is near-vertical anyway. A static result
+cannot bound an adaptive one — the same class argument made in D2.
+
+**Set the prior low regardless.** A circular sd of 13° is narrow, and S0.4f shows
+the per-image signal in this family is a scalar. Changing band geometry does not
+obviously manufacture per-image structure where none exists.
+
+**`S0.4g` · oriented-band adaptive advantage, DC-pinned, held out.** S0.4f with
+`radial_masks` swapped for the separable-oriented bank. ~10 minutes, CPU.
+**Bands pre-registered before the run:**
+
+| result | reading |
+|---|---|
+| **≥ +0.20 dB** | real per-image orientation signal — S3.4 returns, on oriented bands |
+| **+0.10 to +0.20** | unresolved; requires the oriented *static* ceiling before any decision |
+| **< +0.10 dB** | **route closes on both geometries.** Write up the negative and stop. |
+
+`+0.20` is chosen as the early-window derain seed floor (0.192) — an effect a
+trained arm could not resolve below that is not worth 98,544 parameters against a
+3.482 dB gap. **S3.4 does not return without clearing it.**
