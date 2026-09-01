@@ -291,6 +291,66 @@ and the third is structurally unavailable *because of our own leak fix*.
 > comparison is missing, or a reader will supply a worse explanation than the
 > true one.
 
+
+---
+
+## Coda 2: the one that was caught before it happened
+
+The thirteen instances above share a mechanism: each was found by noticing that
+something about a **result** was wrong. That is the only detector retrospective
+review has, and it does not work on the failure described here.
+
+`DERAIN-ONLY-W16` — built, registered, and queued — specified its own outcome
+bands in its docstring:
+
+> `≥ +1.0` major cause · `+0.1 .. +0.9` real but minor · `within 0.07` not the cause
+
+The arm is read at 90k. Over the window where a 90k arm is actually read
+(51k–69k, n = 7), the seed-to-seed spread gives a **single-seed 95% band of
+±0.265 dB on derain**. Against that:
+
+| specified band | status |
+|---|---|
+| `within 0.07` → "dilution is not the cause" | **wholly inside the noise band** — unreadable |
+| `+0.1 .. +0.9` → "real but minor" | **straddles it** — the lower half (0.1–0.27) is unreadable, the upper half is real |
+
+**Nothing in a result can reveal this.** A returned `+0.15` looks identical
+whether the band that interprets it is honest or not. The arm would have reported
+*"dilution is real but minor"*, and we would have believed it, and no subsequent
+inspection of the number could have found the error. Retrospective correction
+cannot catch this class **at all**.
+
+The only detector is setting the threshold **before the number exists**, and
+deriving it from the window the measurement will actually be taken in. Now
+pre-registered in the config itself, so it is read at launch rather than living
+in a conversation:
+
+> `≥ +1.00` major · `+0.27 .. +1.00` real but minor · `−0.27 .. +0.27`
+> **unresolved — inside one-seed noise, needs a second seed** · `≤ −0.27` worse,
+> check train/val divergence
+
+Two details of how it was reached, because both generalise:
+
+1. **A constant is not a threshold.** The first proposal was a flat ±0.4, chosen
+   sensibly but not derived. The correct value depends on *where the arm is
+   read* — ±0.39 at 21k–33k, ±0.265 at 51k–69k. A constant would have been wrong
+   by a third, in the direction that makes the arm unable to resolve the effect
+   it exists to measure.
+2. **Put it in the artifact, not the conversation.** A threshold agreed in
+   discussion can be revisited after seeing the result, without anyone intending
+   to. One written into the config is read at launch.
+
+**And the uncomfortable part, which belongs here.** This was catchable only
+because the arm had not run. The shared GPU was taken by another user, so
+`DERAIN-ONLY-W16` sat queued long enough for someone to read its docstring. Had
+the card stayed free it would have been training since 03:00, and a `+0.15` would
+have entered the record as a finding. The catch was scheduling luck, not process
+— which is the argument for making pre-registration routine rather than
+fortunate.
+
+*Jointly found: the reading bands were proposed on one side, the derivation from
+the read window and the requirement to fix it in the artifact on the other.*
+
 ---
 
 ## Practical rules
@@ -313,7 +373,11 @@ and the third is structurally unavailable *because of our own leak fix*.
 8. **Watch the monitor's own footprint.** It is part of the system it observes.
 9. **Check claims against the printed values, not against your model of them.**
    Twice tonight the refuting value was on screen when the wrong claim was made.
-10. **Distinguish a bound from a null.** Establishing that an effect EXISTS needs
+10. **Pre-register the reading bands before the run, derived from the window
+    the result will be read in, and write them into the config.** This is the
+    only rule here that catches a failure *prospectively*; every other rule
+    fires after a wrong reading exists (see Coda 2).
+11. **Distinguish a bound from a null.** Establishing that an effect EXISTS needs
     it to exceed seed noise; establishing that one is ABSENT needs the noise band
     to be tight. With one seed per arm, an observed 0.005 dB supports *"under
     ~0.35 dB"*, never *"nothing"*.
