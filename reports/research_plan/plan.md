@@ -1682,3 +1682,66 @@ clean image gives an input the teacher can produce a target for, with no ground
 truth required. That converts a 200-image supervised problem into an unbounded
 distillation problem — which is what KD is actually for, and is a far cheaper
 lever than any architectural change costed in this plan.
+
+---
+
+## The unlimited-data distillation route — CLOSED, 2026-09-01, one GPU-minute
+
+fyp-6e proposed the gate: before building anything, measure whether the teacher
+is competent on our synthetic rain. It is the right gate, and asking it properly
+closes the route decisively.
+
+### First attempt, and its error
+
+The first run compared the teacher against **itself** — 37.143 dB on our
+synthetic rain versus 38.760 on real Rain100L — and declared the route closed on
+a `within 1.0 dB` threshold **I invented in the script**. Both halves were wrong:
+the comparison was against the wrong reference, and the bar was underived. That
+is the same failure this project has logged all day, committed inside the very
+script written to test something else.
+
+**Distillation does not require the teacher to be at its own best. It requires
+the teacher to be better than the student on the data being labelled.**
+
+### The gate asked correctly
+
+Teacher and student on identical inputs, exact GT (we synthesise the rain), 50
+images each, student = `B0V3` GT-only 3-task @90k:
+
+| | input | teacher | student | **gap (t − s)** |
+|---|---:|---:|---:|---:|
+| our synthetic rain | 29.242 | 37.143 | 37.135 | **+0.008** |
+| real Rain100L | 25.178 | 38.760 | 35.685 | **+3.075** |
+
+> **Our synthetic rain retains 0% of the real-rain teaching signal.**
+
+The route fails, but not for the reason expected. The teacher is **not**
+incompetent on synthetic rain — 37.143 dB is a good restoration. The problem is
+that **the student is already just as good there**. Labelling unlimited synthetic
+rain would teach the student something it can already do, at a gap of eight
+thousandths of a decibel.
+
+This is the direct consequence of S0.1's measurement that our synthetic rain is
+**3.8× more linearly removable** than real RainTrainL (+0.848 vs +0.22 dB). It is
+an easier problem, and both models have already solved it.
+
+### The finding that outlives the proposal
+
+This is a sharper characterisation of the derain gap than we had:
+
+> The student **matches** the teacher on synthetic rain (+0.008 dB) and trails it
+> by **+3.075 dB** on real rain. So the derain gap is **not** about rain removal
+> in general — it is specific to the structure of *real* rain.
+
+Every architectural idea in Phase 3 was aimed at rain removal as a generic
+operator. This says the deficit lives somewhere narrower: whatever distinguishes
+real streak statistics from `add_rain`'s composite. That is a much better-posed
+target, and it is also the reason S0.1's oriented-kernel oracle looked so
+different on the two corpora.
+
+It also retires a standing worry. Synthetic-rain results in this project — the
+`+0.848 dB` linear ceiling, TEST07-B's derain arm — are measured on a task the
+student has *saturated*. They were never evidence about the real gap.
+
+**Scripts:** `scripts/teacher_on_synth.py` (teacher alone),
+`scripts/gap_on_synth.py` (the gate, as it should have been asked).
