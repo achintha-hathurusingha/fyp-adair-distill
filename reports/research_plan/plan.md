@@ -2073,3 +2073,78 @@ making it **agree with Rain100L's compositing choice** — legitimate and worth
 doing if the goal is in-distribution training data for this benchmark, but **not a
 step toward realism** and it must not be written as one. Matching the benchmark,
 deliberately and explicitly, is the honest justification.
+
+---
+
+## The luminance coupling IS the operative factor — and it reopens the route
+
+Tested without editing `degradations.py`, because the screen composite is
+algebraically invertible:
+
+```
+add_rain does   out = clean + layer * (1 - clean/255)
+so              layer = (out - clean) / (1 - clean/255)
+additive is     clean + layer
+```
+
+**Critical control:** removing the suppression factor raises total rain energy,
+and *rain amount* is the other factor fyp-6e measured. So the additive layer is
+rescaled per image to match the screen version's residual energy. **Only the
+spatial arrangement relative to luminance changes; the amount is held fixed.**
+
+| condition | input | energy | corr_luma | teacher | student | **gap** |
+|---|---:|---:|---:|---:|---:|---:|
+| REAL Rain100L | 25.18 | 5.91 | **−0.026** | 38.760 | 35.685 | **+3.075** |
+| SYNTH **screen** | 24.11 | 6.07 | **−0.139** | 32.607 | 33.194 | **−0.587** |
+| SYNTH **additive** | 24.71 | 6.00 | **−0.032** | 37.455 | 34.287 | **+3.168** |
+
+**One line of compositing moves the gap by 3.755 dB**, from −0.587 to +3.168 —
+landing within **0.09 dB** of Rain100L's +3.075. The additive condition's
+luminance correlation (−0.032) also matches Rain100L's (−0.026) almost exactly.
+
+### This corrects the earlier "student generalises better" finding
+
+Look at who moves. Changing only the compositing operator:
+
+- **teacher: 32.607 → 37.455, +4.85 dB**
+- student: 33.194 → 34.287, +1.09 dB
+
+**The student was never generalising better.** The synthetic rain carried an
+artifact that specifically damaged *the teacher*, by roughly 4.5× as much as it
+damaged the student. Remove the artifact — holding rain amount fixed — and the
+benchmark's teacher/student relationship reappears essentially exactly.
+
+So the earlier claim is withdrawn. The correct statement is narrower and more
+interesting: **the teacher is highly sensitive to the compositing operator and the
+student is not.** That is still a robustness asymmetry, but it is about one
+specific artifact rather than off-distribution behaviour in general.
+
+It also completes fyp-6e's two-factor account, and settles the weights: rain
+amount is a real trend (r ≈ 0.22, ~5% of variance) but **matching it moved
+nothing**; the compositing operator moved 3.755 dB and accounts for the whole
+reversal.
+
+### And it reopens the unlimited-data route, against both pre-registered gates
+
+| gate | bar | additive synthetic | |
+|---|---|---|---|
+| mine: teacher−student gap | **≥ +1.0 dB** | **+3.168** | ✅ **clears decisively** |
+| fyp-6e's: teacher absolute within ~1 dB of 38.760 | ≥ ~37.76 | **37.455** (−1.305) | ⚠️ **marginally outside** |
+
+The gap gate clears by 3×. The absolute-competence clause — added precisely to
+catch a gap that opens because *both* models degrade — is missed by 0.305 dB
+against a bar stated as approximate. That is a judgment call about whether "~1 dB"
+tolerates 1.305, and it belongs to whoever owns the decision, not to the person
+who wants the route open.
+
+**What is unambiguous:** the additive regime is *not* the failure mode that clause
+was written to catch. There the teacher fell 6.153 dB and the gap was negative.
+Here it falls 1.305 dB and the gap reproduces the benchmark to 0.09 dB.
+
+**Still requires the code decision.** Testing this needed no edit because the
+transform is invertible post-hoc; *generating training data at scale* needs
+`add_rain_additive` beside the original. Minura's call, and the rationale is now
+concrete: not "realism", but reproducing Rain100L's own compositing choice, which
+this shows recovers Rain100L's teacher/student relationship.
+
+**Script:** `scripts/additive_test.py`.
