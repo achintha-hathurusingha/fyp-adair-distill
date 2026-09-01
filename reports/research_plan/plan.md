@@ -1874,3 +1874,73 @@ Those numbers were never weak evidence about the real gap; they were evidence
 about a different and easier problem.
 
 **Scripts:** `scripts/retune.py`, `scripts/scene_matched.py`.
+
+---
+
+## Correction, and the distillation version of the robustness result
+
+### Factual correction to the entry above
+
+That section called B0V3 "the student **it is distilled from**". **B0V3 is
+GT-only** — no `distill` block in its config, which is exactly why it served as
+the un-corrected control for the 69k epoch-matched re-score. The distilled arm is
+`B0V3-KD-FEAT`.
+
+So as originally measured the result was an **architecture-and-capacity** finding,
+not a distillation one. Caught by fyp-6e. The distillation version needed one more
+checkpoint and is below.
+
+### Does the distilled student inherit the teacher's brittleness?
+
+Three models, three rain conditions, scenes byte-identical throughout
+(`add_rain` applied to Rain100L's own clean targets), n=50:
+
+| model | REAL rain | SYNTH default | SYNTH re-tuned |
+|---|---:|---:|---:|
+| teacher (AdaIR 28.78M) | 38.760 | 36.783 | 32.607 |
+| B0V3 **GT-only** 7.45M | 35.685 | 37.842 | 33.194 |
+| B0V3-**KD-FEAT** 7.45M | 35.440 | 37.730 | 32.916 |
+
+**Change from real rain — the quantity that matters:**
+
+| model | SYNTH default | SYNTH re-tuned |
+|---|---:|---:|
+| teacher | **−1.977** | **−6.153** |
+| GT-only student | **+2.156** | **−2.491** |
+| **KD student** | **+2.291** | **−2.523** |
+
+> **Distillation does not import the teacher's off-distribution fragility.** The
+> KD arm tracks the GT-only student to within **0.14 dB** and **0.03 dB**, while
+> the teacher diverges from both by **4.3** and **3.6 dB**. The resilience is
+> architectural, and response+feature KD leaves it intact.
+
+That is the version that belongs in a distillation thesis, and the answer is the
+reassuring one: KD transfers on-distribution capability without transferring
+on-distribution overfitting.
+
+### Scope, stated narrowly
+
+This is **one shift produced by one synthesiser**. What is supported is that *on
+this shift* the teacher degrades more (−6.15) than either student (−2.49, −2.52).
+**Both students also degrade heavily** — the teacher simply degrades more. A
+general claim about off-distribution robustness needs further probes;
+`severity_probe` and S4.3's rotated-rain condition would be the second and third.
+
+**One alternative not excluded.** Default `add_rain` has kurtosis 47 — sparse and
+impulsive, closer to shot noise than rain — and the student is near-parity with
+the teacher on denoise (30.794 vs 31.253), so it may be applying *denoising*
+competence rather than generalising. The re-tuned condition weakens this
+(kurtosis 17, still student-favourable at −0.587) but does not kill it: real rain
+sits at kurtosis 23 between the two synthetic conditions, and the ordering
+reverses across that narrow window, so kurtosis alone neither explains nor is
+excluded.
+
+### What survives cleanly
+
+> The **3.482 dB derain gap is a fit-to-Rain100L gap, not a capability gap.**
+> Teacher and student swap places when the rain changes and the scenes do not.
+
+That bounds what distillation can be expected to transfer, and it is the sharpest
+statement this project has about what the gap actually *is*.
+
+**Script:** `scripts/kd_brittle.py`.
