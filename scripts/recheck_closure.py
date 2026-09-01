@@ -25,8 +25,8 @@ import glob, os
 import numpy as np
 from PIL import Image
 
-IN_D = "data/Train/Derain/input"
-GT_D = "data/Train/Derain/target"
+IN_D = "data/test/derain/rain100L/input"
+GT_D = "data/test/derain/rain100L/target"
 
 
 def load(p):

@@ -2500,3 +2500,63 @@ reading the fitting path closely enough to construct the degenerate case. The
 value was not only the assertion but the reading it forced.
 
 **Scripts:** `scripts/collapse_s04b.py`, `scripts/recheck_closure.py`.
+
+---
+
+## CORRECTION to the matched-fitting table above — wrong corpus
+
+The matched-fitting numbers in the previous section were computed on
+**`data/Train/Derain`** (RainTrainL, 200 pairs). **S0.4b/f/g all use
+`data/test/derain/rain100L`** (100 pairs). I set out to correct someone else's
+result and ran it on a different corpus — the cross-corpus error that is
+instance 1 of `measurement_failure_modes.md`, and the exact thing fyp-6e's S0.4c
+was built to rule in or out earlier the same night.
+
+fyp-6e caught it by comparing **absolute** columns rather than the deltas: our
+`static(bot)` figures differed by ~0.28 dB on a quantity the correction does not
+touch, which localises a divergence upstream of the fix. That diagnostic is worth
+keeping — *when two corrections of the same result disagree, check a column the
+correction should not have moved.*
+
+**Re-run on the correct corpus, now reproducing fyp-6e's values exactly:**
+
+| geometry | B | static (bot) | static (top) | adaptive | as reported | **MATCHED** |
+|---|---:|---:|---:|---:|---:|---:|
+| radial | 4 | 25.3602 | 25.2007 | 25.3047 | −0.0554 | **+0.1040** |
+| radial | 24 | 25.6515 | 25.5150 | 25.6060 | −0.0455 | **+0.0910** |
+| oriented | 4 | 25.6777 | 25.4870 | 25.6361 | −0.0416 | **+0.1491** |
+| **oriented** | **24** | 25.8743 | 25.5692 | 25.8730 | −0.0014 | **+0.3038** |
+
+**This is materially different from what I recorded.** Oriented B=24 reaches
+**+0.3038**, which *clears* the pre-registered `≥ +0.20 → BUILD` bar rather than
+sitting at the closed/unresolved boundary.
+
+### But the closure is not reopened — it is UNRESOLVED
+
+fyp-6e's hypothesis, and the evidence is in the table above: compare
+`static(top)` against `static(bot)` for oriented B=24 — **25.5692 vs 25.8743, a
+0.305 dB drop.** That is a *single pooled alpha over 100 images* transferring from
+top halves to bottom halves. With 24 parameters over 100 images there is
+essentially no overfitting available, so a pooled alpha should transfer between
+halves of the same images almost perfectly. **It does not.**
+
+The obvious reason is that **top and bottom halves of Rain100L scenes are not
+exchangeable** — sky above, ground below, so brightness and structure differ
+systematically. If so, "fit on top, score on bottom" is not a clean holdout but a
+holdout **across a domain shift**, which penalises the adaptive arm while the
+original static-on-bottom arm escaped it. Both the original asymmetry and this
+correction would then be measuring content shift mixed with adaptivity, in
+opposite directions.
+
+**Status: S0.4f/g's closure is PROVISIONAL.** Not reopened by the corrected
+numbers — *unresolved by the disagreement between two designs, both of which have
+a known defect.*
+
+**Discriminator, being run by fyp-6e:** interleaved splitting — even rows fit, odd
+rows score. Even and odd rows are statistically exchangeable in a way top and
+bottom are not, so image-level properties still transfer while per-pixel fitting
+cannot.
+
+**What survives intact:** the collapse test passes in *both* implementations, so
+this is not an alpha-indexing bug in either. The divergence is upstream, in what
+data each arm is fitted on.
