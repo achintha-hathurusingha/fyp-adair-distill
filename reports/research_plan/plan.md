@@ -1808,3 +1808,69 @@ third of the +3.075 dB real-rain signal. Below that there is too little to
 distil to justify the data pipeline, whatever the statistics look like.
 
 **Script:** `scripts/streak_stats.py`.
+
+---
+
+## The reopening argument is refuted — by its own test, 2026-09-01
+
+I argued that re-tuning `add_rain`'s density and brightness to match real-rain
+statistics would restore a distillable gap. fyp-6e flagged the untested step:
+*the statistics establish that the distributions differ on those axes; they do not
+establish that those axes are why the gap exists.* That objection is correct and
+the test settles it against me.
+
+### Stage 1 — the statistics CAN be matched
+
+Sweeping `density` and `brightness` at the call site (no edit to
+`degradations.py`), scored against the measured real-rain targets:
+
+| density | brightness | sparsity | energy | kurtosis | rel. error |
+|---:|---:|---:|---:|---:|---:|
+| 0.020 (default) | 200 | 0.044 | 1.93 | 48.1 | 0.614 |
+| **0.070** | **255** | **0.119** | **6.36** | **17.0** | **0.120** |
+
+*(targets: sparsity 0.115, energy 5.90, kurtosis 23.2)* — a 5× improvement in
+distributional match. **The statistics were matchable. It changed nothing.**
+
+### Stage 2 — scene-matched, which removes a confound in my earlier tests
+
+Earlier runs applied synthetic rain to **BSD68** and compared against real rain on
+**Rain100L** scenes, so scene content varied alongside rain type. Applying
+`add_rain` to Rain100L's own clean targets makes the scenes byte-identical:
+
+| condition | input | teacher | student | **gap** |
+|---|---:|---:|---:|---:|
+| REAL rain (Rain100L) | 25.18 | 38.760 | 35.685 | **+3.075** |
+| SYNTH default, same scenes | 29.35 | 36.783 | 37.842 | **−1.058** |
+| SYNTH re-tuned, same scenes | 24.11 | 32.607 | 33.194 | **−0.587** |
+
+### The result is stronger than "no signal"
+
+**On identical scenes, the student BEATS the teacher on synthetic rain by ~1 dB,
+while trailing it by 3.075 dB on real rain — a 4.13 dB swing from rain type
+alone.** Scene content is excluded. Matching the residual statistics does not
+help; it degrades both models together and the gap stays negative.
+
+So the route is closed far more firmly than before. It is not that there is
+nothing to distil — **the signal is negative.** Distilling teacher labels on
+synthetic rain would actively pull the student *down* toward a worse model.
+
+### The finding that outranks the closed route
+
+> **The 7.45M convolutional student generalises better off-distribution than the
+> 28.78M teacher it is distilled from** — beating it by 1.06 dB on synthetic rain
+> while trailing by 3.075 dB on the real rain both were trained on.
+
+This reframes the project's central relationship. The teacher is not uniformly
+superior; it is superior *on its training distribution* and inferior off it. That
+is consistent with a large frequency-domain transformer fitting corpus-specific
+structure that a smaller convolutional model cannot represent and therefore
+cannot overfit — and it is a genuinely interesting result for a distillation
+thesis, because it bounds what distillation can be expected to transfer.
+
+It also strengthens the earlier retirement: every synthetic-rain measurement in
+this project is on a task where **the student already outperforms the teacher.**
+Those numbers were never weak evidence about the real gap; they were evidence
+about a different and easier problem.
+
+**Scripts:** `scripts/retune.py`, `scripts/scene_matched.py`.
