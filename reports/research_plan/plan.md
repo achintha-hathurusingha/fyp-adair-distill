@@ -538,3 +538,63 @@ and none is going to the one where we already have a large, clean effect.
 **Unchanged and still correct:** `DERAIN-ONLY-W16` is the one arm on the card
 whose reading bands were derived from its own read window before it launched. It
 is the only currently-running arm that can return a finding either way.
+
+### R1 — CORRECTED 2026-09-01 (window mismatch in the original review)
+
+The review above applied the **21k–33k** floor to S3.3's success criterion. That
+criterion is for an arm run to **90k**, which is read in the **late** window. The
+arithmetic was right; the window was not. Corrected by fyp-6e.
+
+| window | E&#124;d&#124; | sigma | n=1 | n=2 | n=3 | n=4 |
+|---|---|---|---|---|---|---|
+| 21k–33k — *read at ~30k* | 0.160 | 0.142 | ±0.393 | ±0.278 | ±0.227 | ±0.197 |
+| **51k–69k — *read at 90k*** | **0.108** | **0.096** | **±0.265** | **±0.188** | **±0.153** | **±0.133** |
+
+| bar | seeds/arm (late window) | cost |
+|---|---|---|
+| +0.070 dB *(as written in S3.3)* | **~15** | 360 GPU-h = 15 days |
+| +0.223 dB *(S0.1 oracle scale)* | **2** | **48 GPU-h = 2 days** |
+
+**Which window applies depends on the protocol, and both questions here are
+legitimate** — quoting one window's floor against the other's protocol is what
+produced the 32:
+
+- non-inferiority bound, stop at 30k → 21k–33k, n=1 gives ±0.393
+- efficacy detection, run to 90k → 51k–69k, **n=2 gives ±0.188**
+
+**The headline survives: a +0.07 bar is unreachable either way** (15 days is not a
+budget we have). **The recommendation changes.** At 48 GPU-h the efficacy run is
+half the price it was costed at, and is now affordable — so S3.3 should *not* be
+reduced to non-inferiority only. Run it as **2 seeds per arm to 90k against a
++0.23 bar**.
+
+**And reframe what it tests.** S0.1 measured that a cheap axis-aligned `rank2`
+kernel matches the full oriented bank on both corpora we hold. A 2-seed S3.3 is
+then a **confirmation that S0.1's oracle prediction transfers to the trained
+network** — a null is the *predicted* outcome and a real result, not a failed
+hunt for a win. That is a better experiment than either "chase +0.07" or "bound
+it and move on".
+
+> **Caveat, load-bearing for every number in this section.** Every sigma we have
+> comes from **B0V3** (w16, 7.45M, GT-only, 3-task). S3.3 arms are **KD** arms
+> with an extra block. That seed variance transfers is **assumed and untested**.
+> The 2-seed pair above yields one |d| per arm as a by-product — a single draw
+> (CV 0.756), so a weak check, not a measurement, but enough to falsify the
+> assumption if it comes back near 0.4 against B0V3's 0.108.
+
+### R4 · The S3.3 queue is armed and will keep firing
+
+`scripts/run_s33.sh` (**PID 319562**, alive 11h18m) is a sequential loop:
+`for ARM in B0V3-KD-K11 B0V3-KD-ORI B0V3-KD-ORI-MID`. **ORI was not launched by
+anyone** — stopping K11 at 14:50 advanced the loop.
+
+**The same thing will happen again.** Stopping ORI does not free the card; it
+starts **`B0V3-KD-ORI-MID`**. To reduce the arm count, kill **319562 first**,
+then the arm. Anyone stopping an S3.3 arm without knowing this gets a new arm
+instead of a free slot.
+
+*Also:* the script header still states `B0V3-KD-K11 was 1.335 dB behind its
+control` as its rationale. That figure is the **retracted phantom** — an
+eval-regime mismatch (control scored on the leaked `demo` sets, treatment on the
+leak-free sets), instance 1 of `reports/methodology/measurement_failure_modes.md`.
+A withdrawn number is sitting in a live script as its justification.
