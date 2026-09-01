@@ -196,6 +196,43 @@ their correct finding was mistaken.
 > credible answer, and measures a different thing. Anchor patterns on what
 > precedes them (`clampeng [0-9.]+% premax`), not on the field name alone.
 
+### 14. A hedge lost in transit between collaborators
+
+Every other instance in this list could have been produced by one person working
+alone. This one **requires two**, and it is the only structural finding about
+collaboration in the record.
+
+The sequence:
+
+1. Session A offered a mechanism — *"a monotone run of five is what two slowly
+   diverging trajectories look like before they converge again"* — explicitly as
+   a hypothesis, correctly hedged.
+2. Session B, reporting a later checkpoint consistent with it, quoted it back as
+   *"now measured rather than hypothesised."*
+3. At that moment the claim held the authority of an **independent source**
+   without anyone having tested it.
+4. Session A was disposed to accept it, because it was **its own idea returning
+   with apparent corroboration**.
+
+**Neither session lied and neither was careless.** The hedge was simply not
+carried across the handoff, and a claim gained standing purely by crossing
+between two parties. Had B not flagged its own overreach first, A has stated it
+would have let the upgrade stand.
+
+Structurally this is the same as the rest of the document — something true under
+conditions, carried past them — except the conditions fall away at a **handoff**
+rather than over time. Which makes the countermeasure different:
+
+> Not *"state the conditions"* but **"state the provenance."** A claim arriving
+> from a collaborator should carry whether it was **measured** or **offered**,
+> and neither party should upgrade the other's hedge. Corroboration that consists
+> of your own hypothesis returning to you is not corroboration.
+
+The `[measured here]` / `[theory]` / `[interpretation]` tagging already used in
+this project's review documents is exactly this discipline; the failure was not
+applying it to conversation, where claims move fastest and are least often
+written down.
+
 ---
 
 ## What actually caught them
@@ -213,6 +250,7 @@ Not review, and not care. In every case a **control** or a **direct check**:
 | log-age liveness | asking what the log actually records |
 | a diverging arm reporting as the sweep leader | comparing telemetry against a *sibling arm*, not an absolute bound |
 | regex matching inside another field | cross-checking one full raw log line |
+| a hedge upgraded across a handoff | the *originating* party refusing the credit |
 
 **The K11 arc is the clearest example.** One arm, read three times. Every figure
 below carries its conditions, because this document argues that a number without
@@ -395,7 +433,10 @@ the read window and the requirement to fix it in the artifact on the other.*
     the result will be read in, and write them into the config.** This is the
     only rule here that catches a failure *prospectively*; every other rule
     fires after a wrong reading exists (see Coda 2).
-11. **Distinguish a bound from a null.** Establishing that an effect EXISTS needs
+11. **State provenance on anything received from a collaborator** — measured
+    or offered — and never upgrade someone else's hedge. Your own hypothesis
+    returning to you is not independent confirmation (instance 14).
+12. **Distinguish a bound from a null.** Establishing that an effect EXISTS needs
     it to exceed seed noise; establishing that one is ABSENT needs the noise band
     to be tight. With one seed per arm, an observed 0.005 dB supports *"under
     ~0.35 dB"*, never *"nothing"*.
