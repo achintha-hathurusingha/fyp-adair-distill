@@ -45,7 +45,8 @@ class BalancedTaskBatchSampler(Sampler[list[int]]):
     """
 
     def __init__(self, task_ranges: dict[str, range], batch_size: int, *,
-                 num_batches: int, base_seed: int = 0) -> None:
+                 num_batches: int, base_seed: int = 0,
+                 task_weights: dict[str, float] | None = None) -> None:
         """Args:
             task_ranges: task name -> the contiguous index range it owns, as
                 returned by ``MultiTaskTrainDataset.task_ranges()``.
@@ -73,6 +74,26 @@ class BalancedTaskBatchSampler(Sampler[list[int]]):
         self.num_batches = num_batches
         self.base_seed = base_seed
         self.epoch = 0
+        # Per-task share of each batch. None => equal split, the original
+        # behaviour, reproduced exactly (see scripts/verify_sampler.py).
+        if task_weights is None:
+            self.task_weights = None
+        else:
+            missing = set(self.tasks) - set(task_weights)
+            if missing:
+                raise ValueError(f"task_weights missing tasks: {sorted(missing)}")
+            tot = float(sum(task_weights[t] for t in self.tasks))
+            if tot <= 0:
+                raise ValueError("task_weights must sum to a positive value")
+            self.task_weights = {t: task_weights[t] / tot for t in self.tasks}
+            # every task must retain at least one slot, or the arm silently
+            # becomes a different experiment than its name says
+            quota = self.quotas(0)
+            empty = [t for t, q in quota.items() if q == 0]
+            if empty:
+                raise ValueError(
+                    f"task_weights give zero slots to {empty} at "
+                    f"batch_size={batch_size}; raise the weight or the batch")
 
     def set_epoch(self, epoch: int) -> None:
         """Reshuffle for a new pass. Explicit, never auto-incremented — an
@@ -82,9 +103,17 @@ class BalancedTaskBatchSampler(Sampler[list[int]]):
     def quotas(self, batch_index: int) -> dict[str, int]:
         """Per-task slot counts for one batch. Public so tests can assert it."""
         n = len(self.tasks)
-        base, extra = divmod(self.batch_size, n)
-        counts = {t: base for t in self.tasks}
-        for k in range(extra):                  # rotate the leftovers
+        if getattr(self, "task_weights", None) is None:
+            base, extra = divmod(self.batch_size, n)
+            counts = {t: base for t in self.tasks}
+            for k in range(extra):              # rotate the leftovers
+                counts[self.tasks[(batch_index * extra + k) % n]] += 1
+            return counts
+        # Weighted: floor each share, then rotate the remainder exactly as the
+        # equal case does, so no task gets a permanent fractional advantage.
+        counts = {t: int(self.batch_size * self.task_weights[t]) for t in self.tasks}
+        extra = self.batch_size - sum(counts.values())
+        for k in range(extra):
             counts[self.tasks[(batch_index * extra + k) % n]] += 1
         return counts
 

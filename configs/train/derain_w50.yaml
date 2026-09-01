@@ -1,0 +1,162 @@
+# ############################################################################
+# DERAIN-W50 -- 3-task, GT-only, derain given 50% of every batch.
+#
+# WHY. Dilution is the largest measured effect in this project: +1.864 dB on
+# derain, epoch-matched, GT-only on both sides, with four confounds removed
+# (epochs, capacity, KD, eval regime). But DERAIN-ONLY-W16 is a SINGLE-TASK
+# model and therefore not deployable. This arm asks the question that actually
+# matters for the thesis:
+#
+#     how much of that 1.864 dB is recoverable while the model stays all-in-one?
+#
+# It interpolates between two MEASURED endpoints rather than probing blind:
+#     33% derain   b0v3 @69k          35.238  clean
+#    100% derain   DERAIN-ONLY @23k   37.102  clean
+#
+# POWER -- the reason this arm is worth a card when S3.3 was not. The
+# late-window derain single-seed 95% band is +/-0.265; the 21k-33k window gives
+# +/-0.393. Against a 1.864 dB reference effect:
+#     50% recovery  +0.932   resolvable at ONE seed
+#     33% recovery  +0.621   resolvable at ONE seed
+#     25% recovery  +0.466   resolvable at ONE seed
+# S3.3's +0.07 bar needed ~15 seeds per arm. This one can return a finding.
+#
+# NOT AN EPOCH EXPERIMENT. b0v3 at 90k has 2,400 derain epochs -- MORE than
+# DERAIN-ONLY had at its 27k peak -- and still sits 1.9 dB below it. Epochs
+# alone do not produce the effect, so this arm is not buying epochs.
+#
+# ---------------------------------------------------------------------------
+# PRE-REGISTERED BEFORE LAUNCH. Fixed here, in the config, at 2026-09-02.
+# ---------------------------------------------------------------------------
+# METRIC       derain PSNR on clean rain100L (never test/derain/demo)
+#
+# MATCHING     BOTH are fixed, and both are reported. Neither is unconfounded:
+#              epoch-matching gives this arm FEWER optimizer steps, iteration-
+#              matching gives it MORE derain exposure.
+#                PRIMARY   matched derain-epoch count vs b0v3 GT-only
+#                            arm @46,000  <->  b0v3 @69k  (1,840 epochs)
+#                            arm @60,000  <->  b0v3 @90k  (2,400 epochs)
+#                SECONDARY matched iteration vs b0v3
+#              (derain_only_w16.yaml fixed a threshold without fixing this.
+#               It is fixed here.)
+#
+# AGGREGATION  ONE number: derain at this arm's derain peak, with the peak
+#              iteration reported alongside. Not a mean over checkpoints.
+#              (S0.4g fixed a threshold without fixing this. It is fixed here.)
+#
+# SUCCESS      requires BOTH, because this arm REALLOCATES rather than adds:
+#                (a) derain gain      >= +0.40 dB
+#                (b) denoise+dehaze mean degradation <= 0.15 dB
+#              An arm gaining +0.95 derain while losing 0.6 dehaze has destroyed
+#              the all-in-one property that is the whole reason for not simply
+#              using DERAIN-ONLY. A one-sided criterion cannot see that.
+#
+#              +0.40 is derived from READABILITY, not from a fraction of 1.864:
+#              the one-seed band is +/-0.265, so anything below it is
+#              unresolvable at n=1 whatever it returns. +0.40 clears it ~1.5x.
+#              0.15 is the tighter of the two late-window one-seed bands
+#              (denoise +/-0.163, dehaze +/-0.499): a loss below it is
+#              undetectable on the tighter task and well inside noise on the
+#              looser one. A degradation we cannot detect is one we can accept.
+#
+#              The recovered FRACTION of the 1.864 is reported as an OUTPUT.
+#              It is not the bar -- anchoring the target to a non-deployable
+#              arm's result would ask the wrong question.
+#
+# READ BANDS   >= +0.932   major recovery (>= half the dilution effect)
+#              +0.393 .. +0.932   partial recovery, real
+#              -0.393 .. +0.393   UNRESOLVED, inside one-seed noise
+#              <= -0.393   worse than the control
+#              Only the +/-0.393 line gates anything and it is derived from the
+#              measured floor. The 46k read point falls in NO measured window
+#              (we have 3k-18k, 21k-33k, 51k-69k), so the conservative adjacent
+#              value 0.160 is used rather than interpolating one we never took.
+#
+# STOPPING     stop when derain declines at two consecutive checkpoints.
+#              Expected EARLY: at 8 derain/batch this arm reaches DERAIN-ONLY's
+#              2,160-epoch peak at 54k, so it should peak before the control and
+#              then decline, exactly as DERAIN-ONLY did from 27k.
+#
+# WEIGHT       50%, not 67%. At 67% the other two tasks fall to 3/16 each,
+#              below anything b0v2/b0v3 has been trained at, so a dehaze
+#              regression would be uninterpretable -- reallocation or falling
+#              off a regime we have no data for. 50% keeps both at 4/16, which
+#              is exactly b0v3's own per-task count before rotation.
+#
+# GT-ONLY      no distill block. Both endpoints are GT-only, so this compares to
+#              b0v3 with no KD correction anywhere in the chain.
+# ############################################################################
+
+experiment: derain_w50
+model: configs/model/nafnet_locked.yaml
+
+arch:
+  arch: student_v3
+  width: 16
+  enc_blk_nums: [2, 2, 4, 8]
+  middle_blk_num: 12
+  dec_blk_nums: [2, 2, 2, 2]
+  norm_type: layernorm2d
+  full_res_norm_type: affine_clamp
+  clamp_bound: 8.0
+  enc_clamp_stages: [3]
+  deep_clamp_bound: 32.0
+  use_dcp_prior: true
+  use_strip_pool: true
+  use_oriented_streak: true
+
+data:
+  patch_size: 128
+  batch_size: 16
+  sigmas: [15, 25, 50]
+  mixed_task: true
+  tasks:
+    denoise: Train/Denoise
+    derain:  Train/Derain
+    dehaze:
+      input:  Train/Dehaze/synthetic
+      target: Train/Dehaze/clear
+  # THE ONLY DIFFERENCE FROM b0v3.yaml. 2:1:1 over batch_size 16 gives
+  # derain 8, denoise 4, dehaze 4. Verified: scripts/verify_sampler.py.
+  # Omitting this key reproduces b0v3 byte-identically -- the default
+  # quota-sequence hash is unchanged at ceea6fe56abad0e9.
+  task_weights:
+    denoise: 1.0
+    derain:  2.0
+    dehaze:  1.0
+  num_workers: 6
+  cache_budget_gb: 0.75
+
+optim:
+  name: adamw
+  lr: 1.0e-3
+  weight_decay: 1.0e-4
+  betas: [0.9, 0.9]
+  grad_clip: 1.0
+
+schedule:
+  name: cosine
+  total_iters: 90000
+  warmup_iters: 3000
+  min_lr: 1.0e-6
+
+train:
+  accum_steps: 2
+  ema_decay: 0.999
+  amp: true
+  val_every: 3000
+  ckpt_every: 3000
+  seeds: [0]
+  track_clamp_engagement: true
+
+loss:
+  name: charbonnier
+  eps: 1.0e-3
+
+eval:
+  harness: src/eval/evaluate.py
+  val_tasks:
+    denoise: test/denoise/bsd68
+    derain:  test/derain/rain100L
+    dehaze:  test/dehaze/sots_clean
+  test_sets: [bsd68, rain100L, sots_clean]

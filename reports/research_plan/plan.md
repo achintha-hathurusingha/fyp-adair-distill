@@ -192,7 +192,7 @@ train fold only, 400 scenes / 1,200 samples.
   kill criterion (see there).
 - CPU, ~10 min actual. Depends: nothing.
 
-**S0.4 · Does input-adaptive band gating escape the static ceiling?** `[x]` **NO — ROUTE CLOSED**
+**S0.4 · Does input-adaptive band gating escape the static ceiling?** `[~]` **CLOSURE WITHDRAWN — S3.4 REOPENED on radial; oriented unresolved**
 `scripts/s0_4*.py` → `reports/reparam_gate/s0_4_adaptive_band_gate.md`.
 - **Premise verified exact** (1.78e-15): a band-constant spectral mask *is* an
   input-gated bank of **fixed** filters, so restoring `α_b(x)` costs nothing in
@@ -2680,3 +2680,75 @@ another, so a new design needs *both* assumptions re-checked, not just the one i
 was built to address.
 
 **Script:** `scripts/corr_length.py`.
+
+---
+
+## "Why always derain only?" — the justification does not hold up
+
+Every arm tonight targeted derain, on the grounds that **derain 3.482 dB is "the
+only real gap"** against denoise 0.460 and dehaze 0.328. Checked properly, that
+framing is wrong in three ways.
+
+### 1 · It conflated absolute size with resolvability
+
+| task | gap | its own late seed floor | **gap / floor** |
+|---|---:|---:|---:|
+| derain | 3.482 | 0.108 | **32.2×** |
+| **denoise** | **0.460** | **0.066** | **7.0×** |
+| dehaze | 0.328 | 0.203 | 1.6× |
+
+**Denoise's gap is seven times its own seed noise.** It has been dismissed as
+"within noise" throughout, which is only true when compared against *derain's*
+scale. Against its own, it is comfortably measurable — and this project's whole
+methodology is that a number must be read against the floor of the thing it
+measures.
+
+### 2 · The three tasks have opposite problems, treated as one axis
+
+Epochs over each corpus at the full 90k schedule, equal thirds:
+
+| task | training images | **epochs at 90k** |
+|---|---:|---:|
+| derain | 200 | **2,400** |
+| denoise | 5,144 | 93 |
+| **dehaze** | **72,135** | **6.7** |
+
+**Derain is overfit by two orders of magnitude; dehaze is barely trained at all.**
+These need opposite interventions — derain needs less repetition, dehaze needs
+more throughput. Nobody has asked whether dehaze's 0.328 gap would close simply
+by giving it more of the schedule, and that is a cheap unexplored question.
+
+### 3 · Distillation works on exactly the tasks that were ignored
+
+| task | KD effect (clean, 90k) |
+|---|---:|
+| **dehaze** | **+0.577** |
+| **denoise** | **+0.144** |
+| derain | **−0.388** |
+
+The project is *Distillation for Degradation Adaptive Mobile Image Restoration*.
+**KD helps dehaze most and hurts derain** — and the entire session went to the one
+task where distillation actively hurts. The tasks where the thesis's central
+mechanism demonstrably works have had no attention at all.
+
+### Consequence for `DERAIN-W50`, now running
+
+It cuts dehaze from **6.7 to 5.0 epochs** — reducing the share of the
+already-least-trained task by a further 25%. Its two-sided criterion
+(`denoise+dehaze degradation ≤ 0.15 dB`) will catch damage if it appears, so the
+arm remains readable and is **not being stopped**: it answers a measured question
+(+1.864 dB dilution) with adequate power, which little else tonight did.
+
+But the *direction* is now known to be against the grain of the corpus balance,
+and that belongs in its reading.
+
+### What this changes
+
+**Derain's priority was defensible on gap size and indefensible as "the only real
+gap."** The next arm should not be a derain arm. Two candidates, both untouched:
+
+1. **Dehaze throughput** — does the 0.328 gap close with more dehaze share, given
+   it has seen 6.7 epochs? Directly parallel to `DERAIN-W50`, opposite direction.
+2. **The KD sign reversal on the tasks where KD works** — the missing 2×2 cell is
+   still framed around derain. The same question on dehaze, where KD is worth
+   **+0.577**, is the one closest to the thesis title.

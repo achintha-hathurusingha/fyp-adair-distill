@@ -482,7 +482,8 @@ def build_multitask_loader(sources: dict[str, str | Path], *,
                            sigma_range: tuple[float, float] | None = None,
                            clean_prob: float = 0.0, num_workers: int = 8,
                            seed: int = 0, length: int | None = None,
-                           cache_budget_gb: float = 0.75
+                           cache_budget_gb: float = 0.75,
+                           task_weights: dict[str, float] | None = None
                            ) -> torch.utils.data.DataLoader:
     """Build the 3-degradation training loader with per-batch task balancing.
 
@@ -502,7 +503,8 @@ def build_multitask_loader(sources: dict[str, str | Path], *,
     # the sample budget the caller already sized against total_iters * accum.
     num_batches = max(1, len(dataset) // batch_size)
     sampler = BalancedTaskBatchSampler(dataset.task_ranges(), batch_size,
-                                       num_batches=num_batches, base_seed=seed)
+                                       num_batches=num_batches, base_seed=seed,
+                                       task_weights=task_weights)
     return torch.utils.data.DataLoader(
         dataset, batch_sampler=sampler,
         num_workers=num_workers, pin_memory=True,
