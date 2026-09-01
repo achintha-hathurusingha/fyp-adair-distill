@@ -351,7 +351,7 @@ and confirm a single Conv in the graph.
   backends. Training may proceed.
 - ~1h. Depends: S3.1. **Do not train until this passes.**
 
-**S3.3 · Train with the block, ablate placement** `[~]` **PARTIAL — K11 stopped 2026-09-01 14:50 at 42k; ORI arms never launched**
+**S3.3 · Train with the block, ablate placement** `[!]` **ABANDONED in its original form 2026-09-01 — K11 stopped 42k, ORI stopped 3k, ORI-MID never launched, orchestrator killed. See the S3.3 closure section at the end of this file.**
 4 arms, not 3: `B0V3-KD-FEAT` (no block, done) · `B0V3-KD-K11` (plain 11x11
 CONTROL) · `B0V3-KD-ORI` · `B0V3-KD-ORI-MID`. The plain-k11 control was added
 because the decoder is 3x3 and the block is 11x11, so block-vs-no-block
@@ -1035,3 +1035,64 @@ cost are lowest. Build S3.4 at **B=4 or 6**, not 16 or 24.
 **Ordering, unchanged in spirit:** `S0.4b` (done) → `S0.5` (is there local signal
 beyond global?) → `S3.4` at small B → `S3.5` only if S0.5 clears. S0.5 is CPU-only
 and can run against the current GPU contention.
+
+---
+
+## S3.3 · closed in its original form, 2026-09-01 ~17:00
+
+The stage marker read `[~] PARTIAL`, which now understates how stopped it is.
+
+| arm | fate |
+|---|---|
+| `B0V3-KD-FEAT` (no block) | done, 90k — survives as `s33_ctrl_live` |
+| `B0V3-KD-K11` (plain 11×11 control) | **stopped at 42k**, unresolved |
+| `B0V3-KD-ORI` (oriented) | **stopped at 3k** — never chosen, launched by the queue |
+| `B0V3-KD-ORI-MID` (placement) | **never launched** |
+| `scripts/run_s33.sh` orchestrator | **killed first, deliberately** |
+
+Verified on devon: two training processes only (`s33_ctrl_live` pid 359393 at
+it 39,000; `DERAIN-ONLY-W16` pid 621920 at it 9,000), no orchestrator,
+**8,798 / 24,564 MiB** GPU used — **15,766 MiB free**. ORI's `last.pth` is
+preserved (121 MB, model/optimizer/EMA/rng, `best_psnr` 25.0123) so the arm is
+resumable if it is ever wanted.
+
+**Status: `[!] ABANDONED in its original form.`** Three of four arms are stopped
+or never ran, and the placement ablation the stage existed for — middle-only vs
+decoder-only vs both — was never begun. Nothing about it is "partial"; it has no
+running component and no orchestrator to resume one.
+
+**Two separate things survive, and they should not be confused:**
+
+1. **The 2-seed / 90k / +0.23 reframe** that this review converged on is now a
+   **fresh proposal**, not a continuation. It would start from nothing running,
+   and it should be costed and approved as new work (2 arms × 2 seeds × 90k).
+2. **The block itself keeps one role.** Per D1, the static block is the
+   constant-`alpha` special case of the adaptive gate. So it is no longer
+   interesting as a treatment; it is the **control for S3.4** that separates
+   adaptivity from receptive field. It should be run *alongside* S3.4 or not at
+   all — running it on its own measures a quantity D1 already bounds.
+
+**Consequence for ordering.** With S3.3 closed, nothing in Phase 3 is running,
+and the live GPU work is `s33_ctrl_live` (the standing baseline) plus
+`DERAIN-ONLY-W16` (the only arm that can return a finding). Both now have the
+card largely to themselves, so DERAIN-ONLY's 12k and 15k checkpoints — the ones
+that decide whether its `+0.308 dB` floor doubles or saturates — arrive
+unobstructed.
+
+### The self-match hazard, logged
+
+A verification command that contains the string it searches for **matches its own
+command line**. `pgrep -af "ORI-MID"` reported ORI-MID as present when nothing had
+launched; the same pattern passed to `pkill` killed the ssh session twice earlier
+in the night.
+
+> **The generalisable form is narrower than "beware pkill".** *Any*
+> process-matching command containing its own search string self-matches. The
+> failure is **silent when listing** and **destructive when killing** — the same
+> read/write asymmetry as the artifact-edit hazard in R4b, where observing a live
+> file is safe and writing to it is not. The fix is the bracket trick:
+> `pgrep -af '[r]un_s33.sh'`.
+
+This is the third entry tonight whose lesson is *the safety of an operation
+depends on whether it reads or writes*, and in all three the reading case gave a
+confident wrong answer rather than an error.
