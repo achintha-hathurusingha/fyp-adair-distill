@@ -2560,3 +2560,50 @@ cannot.
 **What survives intact:** the collapse test passes in *both* implementations, so
 this is not an alpha-indexing bug in either. The divergence is upstream, in what
 data each arm is fitted on.
+
+---
+
+## The domain shift is real, and it is luminance — measured directly
+
+fyp-6e inferred a top/bottom domain shift from its *consequence* (a pooled alpha
+losing 0.305 dB across halves). Tested directly on the statistics, Rain100L test,
+n=100, with **even/odd rows as a control** that should show nothing:
+
+| statistic | TOP | BOTTOM | d | | EVEN | ODD | d |
+|---|---:|---:|---:|---|---:|---:|---:|
+| **luminance** | 0.4937 | 0.3960 | **−0.80** | | 0.4446 | 0.4448 | +0.00 |
+| coherence | 0.8455 | 0.8731 | **+0.62** | | 0.7754 | 0.7885 | +0.15 |
+| corr(rain, luma) | −0.0458 | −0.0196 | **+0.55** | | −0.0350 | −0.0349 | +0.00 |
+| rain energy | 0.0217 | 0.0229 | +0.11 | | 0.0223 | 0.0224 | +0.01 |
+| sparsity | 0.1200 | 0.1204 | +0.01 | | 0.1153 | 0.1163 | +0.02 |
+| contrast | 0.1760 | 0.1682 | −0.13 | | 0.1934 | 0.1932 | −0.00 |
+
+**Hypothesis confirmed, and the control is clean.** Top halves are substantially
+brighter (`d = −0.80`, a large effect — sky above, ground below), differ in
+coherence and in how rain couples to luminance. Every even/odd figure is
+`|d| ≤ 0.15`, most at `0.00`. So the shift is **spatial and real**, not an
+artefact of the statistics, and **interleaved splitting removes it.**
+
+### The mechanism connects to tonight's other finding
+
+The statistic that separates most is **luminance** — and rain's relationship to
+luminance is precisely what a band-gain vector encodes, as the compositing work
+established. So `fit on top / score on bottom` fits alphas on **bright** regions
+and applies them to **dark** ones, on a quantity known to be luminance-coupled.
+
+That is not a neutral holdout. **It confounds adaptivity with a luminance shift**,
+which is exactly why a pooled alpha — carrying no per-image information at all —
+still loses 0.305 dB across the split. Nothing about adaptivity explains that
+drop; the domain shift does.
+
+### Consequence
+
+`fyp-6e`'s pending **interleaved** run (even rows fit, odd rows score) is the
+right design, and this says so from the data rather than from the transfer
+failure. Both the original static-on-bottom asymmetry and my matched-fitting
+correction were measuring adaptivity mixed with a luminance shift, in opposite
+directions — which is why they disagreed in sign.
+
+**S0.4f/g stays PROVISIONAL until the interleaved numbers land.**
+
+**Script:** `scripts/halves.py`.
