@@ -1745,3 +1745,66 @@ student has *saturated*. They were never evidence about the real gap.
 
 **Scripts:** `scripts/teacher_on_synth.py` (teacher alone),
 `scripts/gap_on_synth.py` (the gate, as it should have been asked).
+
+---
+
+## What real and synthetic rain actually differ in — measured 2026-09-01
+
+Following the gate: the student **saturates** synthetic rain (teacher−student
++0.008 dB) while trailing +3.075 dB on real rain, so the deficit is whatever
+distinguishes real streak statistics from `add_rain`'s composite. Measured
+directly on residuals `r = degraded − clean`, real n=100 (Rain100L-200 train),
+synthetic n=68 (BSD68 + `add_rain`).
+
+| statistic | real | synthetic | ratio | Cohen d |
+|---|---:|---:|---:|---:|
+| **sparsity** (frac. of pixels lit) | 0.115 | 0.045 | **0.39** | **−2.61** |
+| **coherence** | 0.852 | 0.770 | 0.90 | **−2.51** |
+| **kurtosis** | 23.2 | 47.0 | **2.03** | **+2.39** |
+| **energy** (mean abs residual) | 5.90 | 1.88 | **0.32** | **−2.34** |
+| peak | 161.8 | 145.1 | 0.90 | −0.61 |
+| chroma | 0.147 | 0.189 | 1.29 | +0.33 |
+| **streak length along** | **7.18** | **7.02** | **0.98** | **−0.05** |
+| **streak width across** | **1.96** | **2.00** | **1.02** | **+0.29** |
+
+### The result is sharper than "they differ"
+
+**Streak *geometry* already matches.** Autocorrelation extent along the streak
+(7.18 vs 7.02 px) and across it (1.96 vs 2.00 px) are the two statistics with
+**no separation at all** (|d| ≤ 0.29). `add_rain` draws individual streaks of
+essentially the right shape.
+
+**What is wrong is density, strength and coherence:**
+
+- **2.6× too sparse** — real rain lights 11.5% of pixels, ours 4.5%
+- **3.1× too weak** — mean residual 5.90 vs 1.88
+- **2.0× too impulsive** — kurtosis 47 vs 23: ours is a few bright specks, real
+  rain is many moderate ones
+- **less coherent** — 0.770 vs 0.852, the expected consequence of sparsity
+
+Orientation is *not* the difference: circular means agree (94.3° real vs 89.2°
+synthetic), both near-vertical. *(This implementation gives real sd 19.7° against
+S0.1's 13.2° for the same corpus — a different spread estimator, not a
+contradiction, but the two are not interchangeable and S0.1's should be preferred
+where it exists.)*
+
+### This reopens the route the gate closed
+
+`add_rain(clean, rng, density=0.020, length=20, angle=None, brightness=200)` —
+**density and brightness are parameters, and they are exactly the axes that are
+wrong.** `length` governs the geometry that already matches and should not move.
+
+So the unlimited-data distillation route is not closed in principle. It is closed
+**for the current synthesiser settings**, which produce rain the student has
+already saturated *because it is too easy* — too sparse and too faint. Re-tuning
+`density` upward ~2.6× and `brightness`/opacity ~3× to match the measured
+statistics is a config change, and the gate that closed the route is the same
+script that would re-open it: re-run `gap_on_synth.py` and see whether a
+teacher−student gap appears.
+
+**Pre-registered before that runs:** the route re-opens only if the
+teacher−student gap on re-tuned synthetic rain reaches **≥ +1.0 dB** — roughly a
+third of the +3.075 dB real-rain signal. Below that there is too little to
+distil to justify the data pipeline, whatever the statistics look like.
+
+**Script:** `scripts/streak_stats.py`.
