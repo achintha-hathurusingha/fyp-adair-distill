@@ -2307,3 +2307,73 @@ independent of the route decision.
 `add_rain_additive` remains in `degradations.py` as a correct, documented, tested
 function with the original verified byte-identical. It is simply not licensed as
 a scaled training-data source.
+
+---
+
+## S0.5 · Local vs global band gating — ROUTE CLOSES, 2026-09-02
+
+The last live item of the attention route (plan §A4), pre-registered in commit
+`77ed0a8` **before any S0.4f/g result existed**. CPU only.
+
+S0.4f/g killed *per-image* band gating on both geometries. But per-image gating
+pools globally — it decides **which** frequencies matter, never **where**. That
+is the axis LKA occupies, and it was untested.
+
+### Design
+
+Each image's bottom half is tiled into 64×64 blocks. Each block splits into a
+**FIT** strip (its top half) and a **SCORE** strip (its bottom half). Both arms
+fit on the union of FIT strips and score on the union of SCORE strips — identical
+pixels, identical model, **only granularity differs**:
+
+- **GLOBAL** — one `alpha` for the whole union
+- **LOCAL** — one `alpha` per block
+
+DC pinned throughout (S0.4e).
+
+### Result
+
+| B | input | global | local | **local − global** |
+|---:|---:|---:|---:|---:|
+| 4 | 25.016 | 25.476 | 25.481 | **+0.005** |
+| 8 | 25.016 | 25.816 | 25.792 | −0.024 |
+| 16 | 25.016 | 26.074 | 25.966 | −0.108 |
+
+**Best is +0.005 dB against a pre-registered `< +0.10 → close` bar. ROUTE
+CLOSES.** Local gating adds nothing over global, and *degrades* as B rises —
+more parameters fitted per small strip, the same overfitting S0.4b saw in its
+declining surviving fraction.
+
+### Two bugs, and what caught the second
+
+- **v1** wrote ground truth into the local arm's fit region and then scored it
+  → **+3.5 dB**. Caught because the magnitude was implausible.
+- **v2** filled predictions block-by-block but scored through a boolean mask,
+  which indexes **row-major across the whole image** → prediction and target in
+  different orders → **−11.5 dB**.
+
+**v3 added a self-check that makes the class of error impossible to miss:** run
+with `BLK=512`, so the scored area is a single block and LOCAL and GLOBAL fit
+identical pixels with an identical model. They must agree to zero.
+
+| B | global | local | diff |
+|---:|---:|---:|---:|
+| 4 | 25.223 | 25.223 | **+0.0000** |
+| 8 | 25.530 | 25.530 | **+0.0000** |
+| 16 | 25.765 | 25.765 | **+0.0000** |
+
+A degenerate-parameter identity check costs one extra run and converts a silent
+ordering bug into a visible failure. **Worth making routine** — neither v1 nor v2
+would have survived it, and both produced confident, plausible-looking numbers.
+
+### The attention route is now closed end to end
+
+| item | status |
+|---|---|
+| **A1** softmax attention (MDTA) | closed — `Softmax`/`MatMul`/`ReduceL2` UNKNOWN on all three backends, measured twice |
+| **A2 / S3.4** band gate *(= SE channel attention, generalised over B bands)* | killed by S0.4f/g — adaptive advantage −0.046 radial, −0.001 oriented |
+| **A3–A4 / S0.5** local (spatial) gating | **killed here — +0.005** |
+| **A5 / S3.5** LKA-style spatial block | **closed** — it was gated on S0.5 |
+
+**Total GPU cost of closing the entire attention route: zero.** Every gate was a
+CPU oracle, and each was pre-registered before it ran.
