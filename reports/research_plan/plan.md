@@ -1607,3 +1607,78 @@ Task allocation is the **largest measured lever in the project** — larger than
 every architectural effect pursued in Phase 3, all of which sat at 0.2–0.8 dB
 against a 0.39 dB single-seed floor. The follow-up is a derain-weighted sampling
 schedule or a two-stage curriculum, not a new block.
+
+---
+
+## The derain corpus is 200 images — and it reframes the DERAIN-ONLY result
+
+### The corpora differ by 360×, and the sampler ignores that
+
+| task | training images | share of batches | **epochs at 27k iterations** |
+|---|---:|---:|---:|
+| denoise (BSD400+WED) | 5,144 | 1/3 | 28 |
+| **derain (Rain100L-200)** | **200** | 1/3 | **720** |
+| dehaze (OTS) | 72,135 | 1/3 | 2 |
+
+`MultiTaskTrainDataset` builds **equal-length per-task streams** (`length //
+n_tasks`), so "a task with 200 pairs and a task with 5,144 images contribute
+equally, with the smaller one repeating." Task share is therefore fixed at 1/3
+regardless of corpus size — which confirms the 3× exposure factor used earlier,
+but exposes something larger.
+
+**At any given iteration, derain has been seen 360× more times per unique image
+than dehaze.** Derain is deep in the memorisation regime while dehaze has barely
+completed two passes.
+
+### This explains DERAIN-ONLY's overfitting exactly
+
+At its 27k peak, `DERAIN-ONLY-W16` had drawn `27,000 × 16 = 432,000` samples from
+**200 unique pairs — 2,160 epochs.** The observed peak-then-decline
+(37.135 → 36.993, train loss still falling) is not a surprise; it is the expected
+behaviour of 2,160 passes over 200 images.
+
+### And it means the +1.588 dB is confounded with epoch count
+
+`DERAIN-ONLY` does not only get *undiluted gradients* — it gets **3× more passes
+over the same 200 images** at matched iteration. So two explanations fit:
+
+- **dilution** — derain suffers from sharing gradients with two other tasks
+- **epochs** — derain simply benefits from more passes, and a 3-task arm run 3×
+  longer would catch up
+
+**These are separable, and the comparison is already running.** Derain epochs
+match when the 3-task arm reaches **3× the iterations**:
+
+| arm | iteration | derain draws | epochs over 200 |
+|---|---:|---:|---:|
+| `DERAIN-ONLY-W16` | 27,000 | 432,000 | **2,160** |
+| `s33_ctrl_live` | **81,000** | 432,000 | **2,160** |
+
+`s33_ctrl_live` is at 69,000 and reaches 81,000 at **~Wed 01:50, in 2.7 hours**,
+on a run already scheduled to 90k. **The disambiguating measurement costs
+nothing.**
+
+- If ctrl_live's derain at 81k approaches 37 → the advantage was **epochs**, and
+  "dilution" is the wrong account.
+- If it stays near 35 → **dilution is real** at matched derain exposure, and the
+  DERAIN-ONLY result stands as recorded.
+
+*Caveat: ctrl_live is a KD arm and DERAIN-ONLY is GT-only, so this comparison
+still carries the −0.388 dB KD-on-derain penalty. Subtract it before reading, or
+prefer `b0v3` GT-only at 81k if that checkpoint can be re-scored.*
+
+### The deeper point: distillation is the only lever that breaks a 200-image ceiling
+
+The teacher trains on the **same** Rain100L-200 (`BSD400+WED / Rain100L-200 /
+OTS-72135`), so corpus size does not explain the 3.482 dB teacher-student gap.
+But it does mean **every derain result in this project is measured in a
+data-starved regime**, where generalisation, not capacity, is the binding
+constraint — which is consistent with capacity scaling having bought only
++0.71 dB from 14.5M to 29.5M.
+
+And it points at the one thing distillation uniquely enables and we have never
+used: **the teacher can label unlimited data.** Synthetic rain applied to any
+clean image gives an input the teacher can produce a target for, with no ground
+truth required. That converts a 200-image supervised problem into an unbounded
+distillation problem — which is what KD is actually for, and is a far cheaper
+lever than any architectural change costed in this plan.
