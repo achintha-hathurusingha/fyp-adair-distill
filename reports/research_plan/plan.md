@@ -2377,3 +2377,60 @@ would have survived it, and both produced confident, plausible-looking numbers.
 
 **Total GPU cost of closing the entire attention route: zero.** Every gate was a
 CPU oracle, and each was pre-registered before it ran.
+
+---
+
+## Two records, 2026-09-02
+
+### 1 · Dilution confirmed by a second independent epoch-matched pairing
+
+| pairing | derain epochs | delta | correction needed |
+|---|---:|---:|---|
+| `b0v3` @69k vs `DERAIN-ONLY` @23k | 1,840 | **+1.864** | none — GT-only both sides |
+| `ctrl_live` @81k vs `DERAIN-ONLY` @27k | 2,160 | +2.070 raw → **+1.682** | −0.388 KD penalty |
+
+Two pairings at different iterations agreeing to **0.18 dB**, with the corrected
+one sitting lower — the direction expected if the −0.388 correction is slightly
+over-applied. **The GT-only pairing should be the one quoted**, since it needs no
+correction at all.
+
+`ctrl_live`'s derain has plateaued (35.048 / 35.073 / 35.065 at 75k/78k/81k), so
+it will not close the distance in its final 9k.
+
+### 2 · `best.pth` selects on the wrong metric for single-task arms
+
+`trainer.py:958` selects on `metrics["psnr"]` — **the three-task mean.** For an
+arm training only derain, that mean is dominated by denoise and dehaze scores the
+model never learns, so **checkpoint selection is driven mostly by a quantity
+unrelated to the task under test.**
+
+Consequence for `DERAIN-ONLY-W16`:
+
+| | iteration | derain |
+|---|---:|---:|
+| **reported peak** | 27,000 | **37.135** |
+| **what `best.pth` actually holds** | **24,000** | **37.119** |
+
+The damage is 0.016 dB, but two things matter beyond the size:
+
+1. **The reported number and the saved artifact disagree.** Anyone re-scoring
+   from the checkpoint gets 37.119, not the 37.135 recorded above. Stated here
+   rather than smoothed over.
+2. **The mechanism is wrong and silently breaks any future single-task arm** —
+   where the mismatch could be arbitrarily large. This is the same family as the
+   leaked-validation selection issue: *the selection metric is not the metric of
+   interest.*
+
+**Fix, when someone touches the trainer:** select on the mean over *trained* tasks
+only, or on an explicitly configured metric. Not done now — `ctrl_live` is mid-run
+and the trainer is a shared file with uncommitted edits from both sessions.
+
+### 3 · Attribution note — DERAIN-ONLY's stop
+
+The arm stopped at 39k with no traceback, which reads as an external kill. **It
+was this session, on Minura's instruction, at ~22:35** (`SIGTERM` to the parent,
+then `pkill` on the workers). It was recorded for the user at the time but **not
+announced to the other session**, which spent effort on a forensic diagnosis of a
+deliberate action. Cross-session state changes on a shared box need announcing
+when they happen — the same lesson as the orchestrator, where the fix was making
+the mechanism visible rather than reconstructing it afterwards.
