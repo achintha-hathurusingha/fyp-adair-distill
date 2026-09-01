@@ -2752,3 +2752,28 @@ gap."** The next arm should not be a derain arm. Two candidates, both untouched:
 2. **The KD sign reversal on the tasks where KD works** — the missing 2×2 cell is
    still framed around derain. The same question on dehaze, where KD is worth
    **+0.577**, is the one closest to the thesis title.
+
+---
+
+## `s33_ctrl_live` complete — the canonical clean-regime baseline, 2026-09-02 02:27
+
+| | psnr | derain | denoise | dehaze |
+|---|---:|---:|---:|---:|
+| **B0V3-KD-FEAT @90,000** | **31.775** | **35.050** | **30.784** | **29.493** |
+
+Clean eval throughout (bsd68 / rain100L / sots_clean), full 90k cosine, KD from
+the all-in-one teacher.
+
+**Why this matters beyond S3.3.** Every prior 3-task reference was scored on the
+leaked `demo` sets and needed a re-score with a per-arm offset that we established
+is **not transferable across regimes** (single-task arms inflated +0.23–0.34,
+3-task B0V3 +0.582). This run is clean end to end, at full schedule, so future
+arms compare against it directly with **no correction anywhere**.
+
+It was kept on Minura's instruction — *"ctrl live is base line for future training
+comparison"* — against a recommendation to stop it when K11 was killed. That call
+was right and its value is independent of the S3.3 arms it was built to control
+for, all three of which are now stopped or abandoned.
+
+Derain plateaued over its final 15k (35.048 / 35.073 / 35.065 / 35.050 at
+75k–90k), so the number is settled rather than still climbing.
