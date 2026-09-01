@@ -1096,3 +1096,39 @@ in the night.
 This is the third entry tonight whose lesson is *the safety of an operation
 depends on whether it reads or writes*, and in all three the reading case gave a
 confident wrong answer rather than an error.
+
+---
+
+## Standing constraint: width is frozen at 16 (decision 2026-09-01)
+
+**Verified:** all **44 runs** on devon, **273 GPU-hours**, are `width: 16`. No
+exception in the corpus.
+
+An earlier draft of the revised plan proposed P4 as "buy derain accuracy with
+capacity", widening 7.37M to 9.68M on the grounds that +31% parameters costs only
++15% latency. **That costing was incomplete and the proposal is withdrawn.**
+
+Latency was the only cost priced. The uncosted ones are larger:
+
+1. **It orphans the comparison base.** Every baseline, every corrected teacher gap
+   (derain 3.482 / denoise 0.460 / dehaze 0.328), and every KD ablation is a
+   width-16 measurement. A width-24 arm compares against nothing.
+2. **It discards the seed floors — the decisive objection.** The derain floor
+   (0.108 late / 0.160 mid / 0.192 early window) was measured from width-16 B0V3
+   seed pairs. A wider arm has *unknown* seed variance. So the first casualty of a
+   width change is the only instrument that makes any comparison readable, in a
+   project whose central problem is precisely that effects keep landing inside
+   unmeasured noise. We would be spending GPU-hours to re-earn the floor before
+   we could read the result the hours were spent on.
+
+**Therefore:** width 16 is fixed. Capacity questions are answered with **block
+count and placement** inside the family, where the existing floors still apply.
+
+This is also the better experiment on its own terms. `reports/findings.md` F1
+shows `w32_b28` and `w32_sidd` have identical block counts and MACs within 0.6%
+yet differ **38% in latency**, purely by where blocks sit in the pyramid and
+therefore how many normalizations run at full resolution. Placement at fixed width
+is a larger latency lever than width is, and it costs nothing in comparability.
+
+**P4 is rewritten:** *buy derain accuracy with depth and placement, at fixed
+width 16.*
