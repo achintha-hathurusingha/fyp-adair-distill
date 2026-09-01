@@ -2777,3 +2777,63 @@ for, all three of which are now stopped or abandoned.
 
 Derain plateaued over its final 15k (35.048 / 35.073 / 35.065 / 35.050 at
 75k–90k), so the number is settled rather than still climbing.
+
+---
+
+## The "seed floor" is a reproducibility floor — five alternatives eliminated
+
+`b0v3_kd_feat` and `s33_ctrl_live` are the **same arm, same seed**, configs
+differing only in `eval.val_tasks`. Their derain scores differ by **0.109 dB** —
+within 0.001 of the late-window floor of **0.108** that this project has called
+the *seed* floor and used as the yardstick for every comparison.
+
+That should be zero. Each candidate explanation was tested rather than argued.
+
+| candidate | test | result |
+|---|---|---|
+| **EMA vs raw weights** — training validates on EMA, the re-score loads `ck["model"]` | scored the same checkpoint both ways | **−0.002 dB.** Not it. |
+| **Eval-implementation variance** | my own RGB PSNR gave 35.249 vs the harness's 35.159/35.050 | real (~0.09–0.20) but **both disputed numbers went through the same harness** |
+| **RNG desync from differing `val_tasks`** — 40+150 vs 100+424 images consume different amounts | compared training-loss traces | **diverge at it 3000, the FIRST checkpoint — before any validation ran.** Excluded. |
+| **Different code** — runs are a day apart | `git_commit.txt`: `a57f610` vs `14c7ae9`, diff touches `trainer.py` +59, `student_v3.py` +51 | different, so tested further |
+| **New modules consuming RNG at construction** — the classic mechanism | built the model at both commits, same seed | **identical param count and byte-identical init weights** (`2f99c82a411dbea2`). The new code is properly gated behind `use_reparam_oriented`. Excluded. |
+| **The task-selective KD path** | `kd_tasks` is `None` for this arm | mask is `None`, KD unchanged. Excluded. |
+
+### What remains
+
+Same seed, identical initial weights, unchanged code path, divergence of
+`1.19e-04` in training loss by iteration 3000 growing to `~1e-3` by 90k. That is
+the signature of **floating-point nondeterminism in the backward pass** —
+cuDNN autotuning and non-deterministic atomics — compounding over training.
+
+> **So the floors measure run-to-run reproducibility, not seed sensitivity.**
+
+### Consequences, and they are not all bad
+
+**The floors are correctly USED and incorrectly NAMED.** As the yardstick for
+"could this difference between two runs be nothing?", a reproducibility floor is
+exactly the right quantity — arguably more appropriate than a seed floor, since
+every comparison we make is between two *runs*.
+
+Three things follow:
+
+1. **`derain_only_s1` keeps its full value, but its pre-registration needs a word
+   changed.** It establishes a *reproducibility* floor for the single-task
+   regime, not a seed floor. Its purpose, its readings and its peak-iteration
+   test are all unaffected.
+2. **The "does the 3-task floor transfer to a single-task arm?" worry weakens
+   considerably.** Nondeterminism is a property of the *pipeline* — kernel
+   selection, reduction order — with no obvious reason to scale with task count.
+   Seed sensitivity might. This makes the dilution result's 4.7–6.3× margin more
+   secure, not less.
+3. **Runs from different dates are not bit-comparable even at identical seed and
+   config.** Every same-arm comparison in this project inherits a ~0.1 dB floor
+   that no amount of seeding removes.
+
+### The cheap fix nobody has applied
+
+`torch.use_deterministic_algorithms(True)` plus `cudnn.deterministic=True` would
+make this measurable rather than assumed — at some throughput cost. Not proposed
+for the running arms, but it would convert the floor from an empirical
+observation into a controlled quantity.
+
+**Scripts:** `scripts/ema_vs_raw.py`, `scripts/rng_desync.py`.
