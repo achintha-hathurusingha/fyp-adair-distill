@@ -2007,3 +2007,69 @@ differs from the real one in a **specific, identified, non-marginal way** — no
 merely "a bit easier".
 
 **Script:** `scripts/spatial_stats.py`.
+
+---
+
+## TERMINOLOGY CORRECTION: there is no "real rain" in this project
+
+`degradations.py`'s own docstring gives it away — `add_rain` is described as
+*"the standard recipe behind Rain100L-style benchmarks."* **Rain100L is itself a
+rendering.** Yang et al. (CVPR 2017) built Rain100L/Rain100H by compositing rain
+maps onto clean images; Rain100H is documented as "100 rain maps... five distinct
+types of rain streaks."
+
+There is also a decisive argument that needs no citation: **any pixel-aligned
+rainy/clean pair must be synthetic.** You cannot photograph the same instant both
+with and without rain. Rain100L has pixel-aligned pairs, therefore Rain100L is
+rendered. (This is why SPA-Data derives pseudo-GT from video instead.)
+
+### So we have been comparing two synthesisers, not real against synthetic
+
+| we wrote | what is actually true |
+|---|---|
+| "the teacher is fitted to **real** rain" | fitted to **one synthesiser's** artifacts |
+| "the student generalises **off-distribution**" | transfers **between two synthesisers** |
+| "**real** rain is close to additive" | **Rain100L's renderer** is closer to additive than ours |
+| "**real** RainTrainL is 93°±13°" | **Rain100L's renderer** produces 93°±13° |
+
+**24 occurrences in this plan, 6 in `s0_1_oriented_ceiling.md`, 1 in
+`kd_lit_review/review.md`** use "real rain" or "real RainTrainL" in this
+misleading sense. They are not being blanket-edited — several sit inside quoted
+results — but every one should be read as **"Rain100L-rendered"**.
+
+### The conclusion survives and sharpens
+
+> The 3.482 dB gap is a **fit-to-a-particular-synthesiser** gap. The teacher wins
+> on the renderer it was trained against and loses on the other.
+
+That is a *stronger* claim about overfitting than "fit to real data", because
+**there is no reason to privilege Rain100L's rendering choices over
+`add_rain`'s** — and the luminance finding shows the two disagree on a
+first-order compositing decision, so at most one can be near-physical.
+
+### Scope limit, to be stated in any write-up
+
+**Nothing in this project has ever measured performance on photographed rain.**
+`data/real_world/` holds 10 photographs (used by finding F10) and one hazy image
+— no rain, and no paired ground truth, which as argued above cannot exist.
+Neither the teacher's 38.760 nor the student's 35.685 is evidence about rain in
+the world.
+
+### Consequence for the S0.1 retirement note
+
+The earlier retirement said synthetic-rain results were measured on a task the
+student had *saturated*. There is now a **specific mechanism** to add: the
+luminance shortcut (rain absent from bright regions, `d = 2.74`) is present in
+every `add_rain` experiment and **absent from Rain100L**. Any model trained or
+probed on `add_rain` output could learn *"rain does not occur in bright regions"*
+— free information there, false on the benchmark. **That is a concrete reason
+S0.1's synthetic column diverged from its Rain100L column beyond mere
+difficulty**, and it belongs in S0.1's own note, not only here.
+
+### And it reframes the additive proposal
+
+`add_rain_additive` would **not** be "making the synthesiser correct." It would be
+making it **agree with Rain100L's compositing choice** — legitimate and worth
+doing if the goal is in-distribution training data for this benchmark, but **not a
+step toward realism** and it must not be written as one. Matching the benchmark,
+deliberately and explicitly, is the honest justification.
