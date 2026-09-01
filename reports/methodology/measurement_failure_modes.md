@@ -152,11 +152,37 @@ to 0.0%. So a **safeguard** outlived its conditions and then laundered the resul
 > The regex in instance 10 announces nothing. This one announces the **opposite
 > of the truth** — a diverging arm reporting as the best in the sweep.
 
-Stated honestly, the trend is ambiguous: `premax` ratios are *decelerating*
-(19.0× → 2.32× → 1.28×) while `maxgn` is *accelerating* (1.41× → 2.16×). The step
-change is established; runaway is **not**. It was flagged and watched, not
-stopped — no agreed criterion is met, and stopping the leading arm on an
-ambiguous instruction would be overreach.
+**RESOLVED at 21k — and the resolution is the point.** `premax` fell 435.5 → 9.199
+and `maxgn` 23.296 → 1.535, both now *below* w24 (10.76 / 2.696). The excursion
+was outlived, not a runaway. The caution recorded at 18k — *step change
+established, runaway not established* — was the right call; "w32 is diverging"
+would have needed a retraction.
+
+**Three things survive the benign outcome, and the instance stands on these, not
+on the excursion's size:**
+
+1. **The criteria were blind and still would be.** clip 0.0%, skip 0,
+   clampeng 0.05%, and the arm led the sweep on loss *and* PSNR throughout. That
+   an excursion resolved does not make rate-based blindness to rare spikes less
+   real — a *rate* cannot see events that are rare by construction.
+2. **Detection required a sibling.** No absolute bound could have caught it,
+   because the clamp *is* the absolute bound and is what hid it.
+3. **Cause unknown, recurrence not excluded.** Three consecutive checkpoints at
+   16–44× is not noise. It was outlived, not explained.
+
+**And one genuinely positive result.** PSNR rose monotonically straight *through*
+the excursion — 30.151 → 30.405 → 30.635 → 30.857. `affine_clamp(8.0)` absorbed a
+435 → 8 compression without disturbing the learning trajectory. That clamp was
+introduced to fix an earlier divergence; this is independent evidence it works
+under stress it was never tuned for.
+
+> **The tool then repeated the pattern.** The watchdog built in response listed
+> w32 as known-divergent with a raised alert bar — correct at 44×. Once w32
+> recovered, that entry *suppressed alerts for a healthy arm*: a fresh excursion
+> to 50× would have been silent, under a bar set for a condition that no longer
+> held. An exception outliving its condition is the same failure as a number
+> outliving its conditions. Fixed by making exceptions **auto-expire** after two
+> healthy checks.
 
 ### 12. A regex that matched inside another field
 
@@ -202,6 +228,28 @@ Two measurement errors in **opposite directions** around a true null. The first
 was caught only because a regime-matched control was built; the second only
 because a third checkpoint arrived. Neither was caught by inspection.
 
+
+### 13. Checking a claim against your model of the data, not the data
+
+The claim was *"derain is monotonically increasing"* — written in the same
+sentence as the sequence it describes:
+
+> monotonically increasing (+0.050, **+0.021**, +0.188, +0.245, +0.274)
+
+`0.021 < 0.050`. The refuting value was **already on screen, three words away**.
+
+This is the only instance in this list where the correct value was visible at the
+moment the wrong claim was made, and it is the cleanest example of the underlying
+substitution: what was checked was the *represented* thing — a mental model of a
+rising trend — rather than the *actual* thing printed alongside it.
+
+It is the same substitution as instance 12, where a regex read `deep`**`premax`**
+while the intended field sat in the same log line. In both cases the machinery
+worked, the output was displayed, and the reading came from expectation rather
+than from the characters present.
+
+> Re-read what you printed *as though someone else wrote it*. Proximity to the
+> data is not the same as attention to it.
 
 ---
 
@@ -263,6 +311,12 @@ and the third is structurally unavailable *because of our own leak fix*.
 7. **Report measurements and mechanisms separately**, so a wrong mechanism does
    not discredit a good measurement. Tag each `[measured]` or `[interpretation]`.
 8. **Watch the monitor's own footprint.** It is part of the system it observes.
+9. **Check claims against the printed values, not against your model of them.**
+   Twice tonight the refuting value was on screen when the wrong claim was made.
+10. **Distinguish a bound from a null.** Establishing that an effect EXISTS needs
+    it to exceed seed noise; establishing that one is ABSENT needs the noise band
+    to be tight. With one seed per arm, an observed 0.005 dB supports *"under
+    ~0.35 dB"*, never *"nothing"*.
 
 ---
 
