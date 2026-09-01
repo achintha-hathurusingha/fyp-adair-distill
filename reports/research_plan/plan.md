@@ -2434,3 +2434,69 @@ announced to the other session**, which spent effort on a forensic diagnosis of 
 deliberate action. Cross-session state changes on a shared box need announcing
 when they happen — the same lesson as the orchestrator, where the fix was making
 the mechanism visible rather than reconstructing it afterwards.
+
+---
+
+## The last collapse passes — and surfaces a fitting asymmetry that moves S0.4f/g
+
+fyp-6e identified the adaptive→static collapse as the one check still unrun in
+their work. It **passes exactly**: forcing every image to share one alpha
+reproduces the static arm to `+0.00e+00` at B=4 and B=24. The alpha machinery is
+sound.
+
+**But writing the check surfaced a design asymmetry**, and that is the more
+consequential half. In `s0_4b_holdout.py`, inherited by S0.4f/g:
+
+```python
+A_tot += Fbot.T @ Fbot ;  c_tot += Fbot.T @ ybot     # static: fitted on BOTTOM
+a_ho = solve(Ftop.T @ Ftop, Ftop.T @ ytop)           # adaptive: fitted on TOP
+```
+
+**The static baseline is fitted on the pixels it is scored on.** The adaptive arm
+is not. So static is advantaged, which *understates* the adaptive advantage.
+
+### Measured under DC pinning, both arms fitted on top
+
+| geometry | B | static (bottom) | static (top) | adaptive | **as reported** | **matched** |
+|---|---:|---:|---:|---:|---:|---:|
+| radial | 4 | 25.0825 | 24.9551 | 25.0519 | −0.0306 | **+0.0968** |
+| radial | 24 | 25.2925 | 25.1244 | 25.1703 | −0.1222 | **+0.0459** |
+| oriented | 4 | 25.2003 | 25.1376 | 25.2346 | +0.0343 | **+0.0970** |
+| oriented | 24 | 25.4197 | 25.3532 | 25.4549 | +0.0352 | **+0.1017** |
+
+The asymmetry is worth **+0.06 to +0.17 dB**, and every corrected figure is
+higher than reported.
+
+### What this does and does not change
+
+**Does not change the practical conclusion.** No cell approaches the
+pre-registered `≥ +0.20 → build` bar. The largest is `+0.1017`. **S3.4 and S3.5
+still should not be built**, and the route's *outcome* stands.
+
+**Does change the framing.** S0.4g was recorded as *"all four oriented cells
+landed under +0.10"* — a clean close. Under matched fitting that is no longer
+true: **oriented B=24 reaches +0.1017, crossing into the `+0.10..+0.20`
+unresolved band by 0.0017 dB.** Three of four still close; one does not.
+
+Stating that plainly rather than rounding it away, because the whole discipline
+here is that a bar is a bar. **The closure is now "no cell reaches build, one cell
+is unresolved" — not "cleanly closed".**
+
+Two honest qualifications, neither of which rescues the clean version:
+
+1. `+0.10` was never independently derived — it is half of `+0.20`, which is the
+   rounded early-window derain seed floor (0.192). A cell at `+0.1017` against a
+   bar of that provenance is noise against noise.
+2. The pre-registration specified a single number and S0.4g reports four B
+   values; **it never said how to aggregate them.** That is the same
+   under-specification as `derain_only_w16.yaml` fixing a threshold without
+   fixing the matching.
+
+### The point about the technique
+
+**The collapse itself passed.** Had it been run and passed, and nothing else done,
+the asymmetry would still be there. What found it was *writing* the check —
+reading the fitting path closely enough to construct the degenerate case. The
+value was not only the assertion but the reading it forced.
+
+**Scripts:** `scripts/collapse_s04b.py`, `scripts/recheck_closure.py`.
