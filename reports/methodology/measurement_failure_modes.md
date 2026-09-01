@@ -407,6 +407,73 @@ fortunate.
 *Jointly found: the reading bands were proposed on one side, the derivation from
 the read window and the requirement to fix it in the artifact on the other.*
 
+
+---
+
+## A practice that prevents rather than detects: the degenerate-parameter identity check
+
+Every rule above fires *after* a wrong number exists. Coda 2's pre-registration is
+the only prospective one, and it guards the *interpretation* of a result, not its
+*computation*. This guards the computation, and it is the cheapest thing in this
+document.
+
+**The technique.** Any comparison between a restricted and an unrestricted variant
+has a parameter setting where the restriction becomes **vacuous**. At that setting
+the two are the *same computation*, so they must agree **to floating point** — not
+"closely", not "within noise", exactly. Run it, assert `< 1e-9`, and a silent
+indexing, ordering or scoping bug becomes a visible failure.
+
+It needs **no ground truth and no threshold**, which is what makes it different
+from everything else here.
+
+**How it was found.** S0.5 compared local (per-block) against global (per-image)
+band gating. Two versions produced confident, plausible, wrong answers:
+
+| version | bug | returned |
+|---|---|---|
+| v1 | wrote ground truth into the local arm's fit region, then scored it | **+3.5 dB** |
+| v2 | filled predictions block-by-block but scored via a boolean mask, which indexes row-major across the whole image | **−11.5 dB** |
+| v3 | — | **+0.005 dB** |
+
+v1 was caught only because +3.5 dB was implausibly large. **v2 would not have been
+caught that way** — a large negative is exactly what "local overfits its small fit
+strip" predicts, and it had a ready explanation. The check that caught it: run
+with the block size large enough that the scored region is a **single block**, at
+which point local and global fit identical pixels with an identical model.
+
+```
+B=4   global 25.223  local 25.223   diff +0.0000
+B=8   global 25.530  local 25.530   diff +0.0000
+B=16  global 25.765  local 25.765   diff +0.0000
+```
+
+**Retro-validation.** S0.4f/g *closed a route* without such a check, so it was
+applied afterwards. All four hold:
+
+| check | result |
+|---|---|
+| masks tile the plane exactly once, B ∈ {1,4,8,24}, both geometries | min 1, max 1 — **OK** |
+| at B=1 radial and oriented are the same mask | identical — **OK** |
+| bands sum back to the original | ≤ 8.9e-16 — **OK** |
+| adaptive fit with target = input recovers α = 1 | ≤ 3.1e-13 — **OK** |
+
+So that closure rests on sound machinery. **It was checked because two bugs in one
+afternoon showed that "the number looks reasonable" is not evidence** — and both
+of those bugs produced numbers that looked reasonable to whoever wrote them.
+
+**Settings available in this project's own work, mostly unused:**
+
+- `B = 1` — oriented and radial gating become identical
+- one shared `alpha` for every image — the adaptive arm becomes the static arm
+- block size ≥ image — local gating becomes global gating
+- `alpha = 1` on a complete band set — reconstruction becomes the identity
+- zero-initialised fusion — a residual block becomes a pass-through
+
+> **The rule.** Before trusting a comparison between two variants, find the
+> setting where they must coincide and check that they do — to floating point.
+> If no such setting exists, the two variants may not be as related as the
+> comparison assumes, and that is worth knowing too.
+
 ---
 
 ## Practical rules
