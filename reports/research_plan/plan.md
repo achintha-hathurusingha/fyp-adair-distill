@@ -1175,3 +1175,69 @@ and tensorrt.
 Against the teacher: **7.55M vs AdaIR's 28.78M — 3.81× smaller**, and the
 student remains free of `torch.fft`, which is the reason the teacher has no NPU
 path at all.
+
+---
+
+## The KD sign reversal, and the one arm that resolves it
+
+fyp-6e re-scored the earlier single-task derain arms leak-free and found KD's
+derain effect **reverses sign between regimes**:
+
+| regime | arch | GT-only | KD | KD effect |
+|---|---|---|---|---|
+| single-task, 60k | NAFNet | `M-DERAIN` 36.445 | `M-DERAIN-KD` 36.670 | **+0.225** |
+| multi-task, 90k | StudentV3 | `B0V3` 35.547 | `B0V3-KD-FEAT` 35.159 | **−0.388** |
+| **single-task, 90k** | **StudentV3** | `DERAIN-ONLY-W16` *(running)* | **MISSING** | **?** |
+
+A **0.613 dB** swing, 3.2× the derain seed floor. Both deltas are
+**within-architecture**, which is the right design — architecture differs only
+*between* the two deltas, not inside either.
+
+**But that is exactly where the alternative explanation lives.** Two readings fit
+every number we have:
+
+- **regime-dependent** — KD helps when derain is the only task and hurts when two
+  other tasks share the network. This is what the dilution account predicts and it
+  is the case for task-selective KD.
+- **architecture-dependent** — KD helps NAFNet and hurts StudentV3. This says
+  nothing whatever about task selection.
+
+The 2×2 is missing one cell and it is the cell that separates them:
+**StudentV3 + single-task derain + KD.** Verified absent from the run corpus
+(only `demo_derain`/`demo_derain_kd` as NAFNet, and `derain_only` as StudentV3
+GT-only). One arm, ~11 GPU-h, resolves a 0.613 dB sign reversal — the best
+effect-per-GPU-hour available anywhere in this plan.
+
+**Until it runs, `kd_tasks` must not be re-specified.** The
+`b0v2_kd_denoise_only` config's `kd_tasks: [denoise]` was wrong on the old
+evidence; on this evidence the right answer may be *regime*-dependent rather than
+*task*-dependent, and those imply different configs.
+
+### A confound in DERAIN-ONLY's comparison that runs *for* it
+
+`DERAIN-ONLY-W16` at 12k has matched `M-DERAIN` at 60k on the same task and the
+same clean set (36.464 vs 36.445, **+0.019**) at one fifth the iterations. Both
+are cosine schedules, and that is the point:
+
+| | LR at the compared checkpoint |
+|---|---|
+| `DERAIN-ONLY` @ 12k of 90k | **9.74e-04 — 97% of peak** |
+| `M-DERAIN` @ 60k of 60k | **1.0e-06 — fully annealed** |
+
+So a model still at nearly full learning rate has matched a fully-annealed one.
+Cosine annealing usually delivers a substantial final gain, and DERAIN-ONLY has
+78k iterations of it still ahead. **Both of its current numbers — `+0.917` against
+B0V3 and `+0.019` against M-DERAIN — are floors taken before annealing.**
+
+Topologies are identical across all three arms (`width 16`, `enc [2,2,4,8]`,
+`middle 12`, `dec [2,2,2,2]`), so this is a clean StudentV3-vs-NAFNet comparison
+at matched task and matched capacity, which the project has never had before.
+
+### Method note, from fyp-6e's failed prediction
+
+They predicted single-task arms would memorise the 40 leaked demo images *harder*
+than a 3-task arm, seeing rain every step. Measured inflation was **+0.225 to
++0.335** against 3-task `B0V3`'s **+0.582** — the opposite. **Leak inflation is
+not monotone in task exposure**, so it must be measured per arm. Borrowing an
+offset across regimes is unsafe in *both* directions, not only the one we were
+guarding against.
