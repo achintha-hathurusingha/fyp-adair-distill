@@ -1463,3 +1463,74 @@ They are not in conflict, because they answer different questions:
 **So the fix to S1.1 is to re-run it as a closed sweep — w16 included, all arms
 clean — rather than as three arms hung off a legacy baseline in the wrong eval
 regime.** That is what makes the capacity question answerable at all.
+
+---
+
+## "A bigger student would handle 3 degradations easily" — tested, 2026-09-01
+
+A good hypothesis: it would unify three separate findings — the single-task
+advantage, the w24→w32 redistribution, and KD's sign flip — under one cause,
+capacity contention. **The data we already hold says no, and one arm settles it.**
+
+### We have already trained a 3-task student larger than the teacher
+
+| arm | params | tasks | derain @ 12k |
+|---|---:|---|---:|
+| `s11_w16_deep` | 14,469,731 | 3 | 32.40 |
+| `s11_w24` | 16,632,387 | 3 | 32.57 |
+| **`s11_w32`** | **29,458,371** | 3 | **33.11** |
+| **`DERAIN-ONLY-W16`** | **7,447,331** | **1** | **36.46** |
+| *(AdaIR teacher, for scale)* | *28,780,000* | — | — |
+
+`s11_w32` is **29.46M — larger than the 28.78M teacher**, and four times the
+current student. At matched iteration it reaches derain **33.11** while a
+**7.45M single-task** model reaches **36.46**.
+
+### The gap, stated both ways
+
+- **matched iteration: +3.35 dB** — but `DERAIN-ONLY` sees rain every step and
+  the 3-task arms see it one step in three, so this overstates the effect.
+- **matched derain exposure: ~+0.8 dB** — `s11_w32` @24k has seen 8k rain
+  batches and scores 34.73; `DERAIN-ONLY` at 8k is ~35.5. **This is the honest
+  number.**
+
+Either way: **4× the parameters, and past the teacher's own size, did not let a
+3-task model match a 7.45M single-task one on derain.**
+
+### How fast capacity actually buys derain
+
+Within the 3-task arms at 12k, going 14.47M → 29.46M buys **+0.71 dB**. Real, and
+above the seed floor — capacity *does* help. It is the *rate* that settles the
+question:
+
+| gap to close | parameters required at that rate |
+|---|---|
+| +0.8 dB (exposure-matched) | ~4× again → **~120M** |
+| +3.35 dB (matched-iteration) | ~690× → **~5.2B** |
+
+On a Snapdragon NPU target.
+
+### The decisive evidence is the redistribution, not the level
+
+At **29.46M** — larger than the teacher — adding width still causes one task to
+gain at another's expense: derain **+0.440**, dehaze **−0.496**, mean **+0.005**.
+
+**If capacity were the binding constraint, tasks would stop trading once there was
+enough of it.** They are still trading at four times the current size. That is the
+signature of *interference* between task objectives, not of a network with
+insufficient room — and interference is not fixed by adding parameters.
+
+### Caveats, and they are real
+
+Single seed on every arm; readings at 12k/24k rather than 90k; and `s11_w32`
+carries the activation divergence (`premax` 3.08 → 435.5), so its dehaze figure
+in particular may be instability rather than a capacity effect. **Suggestive, not
+conclusive** — but the direction is consistent across three arms and two
+independent comparisons.
+
+### What this redirects toward
+
+The 3.482 dB derain gap is not a capacity problem, so buying parameters will not
+close it. The measured levers that *do* move it are **task allocation**
+(+0.9 dB and climbing) and, still open, **whether distillation's sign flip is
+regime-dependent** — which the missing 2×2 cell answers for 11 GPU-hours.
