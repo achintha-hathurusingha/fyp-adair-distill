@@ -1944,3 +1944,66 @@ That bounds what distillation can be expected to transfer, and it is the sharpes
 statement this project has about what the gap actually *is*.
 
 **Script:** `scripts/kd_brittle.py`.
+
+---
+
+## What `add_rain` fails to reproduce — found, and it is one line
+
+The marginals are all matchable: geometry matches by default, density/energy/
+kurtosis match after re-tuning, and the teacher/student reversal survives all of
+it. So the operative difference is something no per-pixel marginal measures.
+fyp-6e listed three candidates. Measured on the **same 50 Rain100L scenes**, with
+synthetic using the **re-tuned** settings so the marginals already agree:
+
+| statistic | real | synthetic | Cohen d | candidate |
+|---|---:|---:|---:|---|
+| **corr(residual, luminance)** | **−0.026** | **−0.139** | **+2.95** | ✅ |
+| **corr(block energy, block luminance)** | **−0.085** | **−0.466** | **+2.74** | ✅ |
+| block energy CV (spatial heterogeneity) | 0.614 | 0.570 | +0.55 | weak |
+| corr(residual, scene gradient) | 0.002 | −0.003 | +0.18 | no |
+| local streak-to-streak orientation sd | 2.470 | 2.747 | −0.16 | **excluded** |
+
+**Two of the three candidates are answered and one is excluded.** Content
+coupling is real and it is specifically **luminance**, not texture. Streak-to-
+streak coherence matches. Spatial arrangement separates only weakly.
+
+### The mechanism, verified in the source
+
+`degradations.py`, the final line of `add_rain`:
+
+```python
+out = out + layer[..., None] * (1.0 - out / 255.0)
+```
+
+A screen-style composite. **The rain contribution is scaled by
+`(1 − clean/255)`** — at a white pixel *zero* rain is added, at a black pixel the
+full layer is. The anti-correlation with luminance is imposed by construction.
+
+Real rain is close to additive and independent of background: **−0.085 ≈ 0**
+against synthetic's **−0.466** at block scale.
+
+> So synthetic rain carries a **luminance cue that real rain does not have**:
+> rain is systematically absent from bright regions. That is a shortcut available
+> in every synthetic-rain experiment in this project, and absent from the real
+> benchmark both models are trained on.
+
+### Why this one cannot be fixed the way density was
+
+`density` and `brightness` are parameters and were tunable at the call site with
+no edit to a shared file. **The compositing is hardcoded**, so removing the
+luminance coupling means changing `degradations.py` itself — the file imported by
+S0.1, `oriented_angle_control`, `build_rain_angles` and `severity_probe`. Editing
+it in place would silently alter four completed experiments.
+
+The safe shape is a *new* function alongside it (`add_rain_additive`), leaving the
+original untouched. That is a change to someone else's code and is Minura's call.
+
+### Standing implication regardless
+
+Every synthetic-rain result in this project was produced with this coupling
+present. Combined with the earlier finding that the student *outperforms* the
+teacher on synthetic rain, synthetic-rain measurements here describe a task that
+differs from the real one in a **specific, identified, non-marginal way** — not
+merely "a bit easier".
+
+**Script:** `scripts/spatial_stats.py`.
