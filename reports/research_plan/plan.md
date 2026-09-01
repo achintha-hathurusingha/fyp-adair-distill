@@ -192,6 +192,25 @@ train fold only, 400 scenes / 1,200 samples.
   kill criterion (see there).
 - CPU, ~10 min actual. Depends: nothing.
 
+**S0.4 · Does input-adaptive band gating escape the static ceiling?** `[x]` **PASS**
+`scripts/s0_4*.py` → `reports/reparam_gate/s0_4_adaptive_band_gate.md`.
+- **Premise verified exact** (1.78e-15): a band-constant spectral mask *is* an
+  input-gated bank of **fixed** filters, so restoring `α_b(x)` costs nothing in
+  exportability. Reparameterization removed exactly the `α_b(x)`.
+- **Result:** held-out adaptive − static = **+0.510 dB** (B=24), **2.7×** the
+  0.192 derain floor, both arms fitted on each image's top half and scored on the
+  bottom. Adaptivity is a real image-level signal, not fitted noise.
+- **Design steer:** surviving fraction falls 55% → 47% as B goes 4 → 24, so the
+  marginal band is increasingly noise. **Prefer small B** — cheapest in ops too.
+- **Corrects S3.4's reference ceiling.** S0.1's **+0.22** applies to a
+  **mean-preserved** family (`oriented_ceiling.py:133` pins DC) measured on
+  128×128 crops. `AdaptiveBandGate` does not pin the mean, so it is not in that
+  family. The right bar is the static band-gain ceiling at deployment
+  resolution, **+0.789 dB** — harder, not easier.
+- **Bounds availability, not reachability.** Every figure is an oracle with GT
+  access; a deployed gate predicts α from the degraded image alone.
+- CPU, ~1h. Depends: nothing.
+
 ---
 
 ### PHASE 1 — Scaling (now the centre of the plan)
@@ -914,3 +933,105 @@ should be read as `holdout_adaptive − holdout_static`, both re-measured.
 *available*, not what is *reachable*. A deployed gate predicts `alpha` from the
 degraded image alone, with no access to GT or to a residual. Nothing in S0.4 or
 S0.4b speaks to how much of the available gap a predictor can actually capture.
+
+---
+
+## A · The attention route, reconciled with today's work
+
+The attention-for-decoder-blocks review (`report/attention_decoder_review.md`,
+2026-08-31) was written but **never merged into this plan**, and it proposed its
+own `S3.4 · Gated (attention-style) decoder block` — which now collides with the
+`S3.4` added today. Both are resolved below, and they turn out to be closer than
+either document assumed.
+
+### A1 · Softmax attention is closed, now on our own measurement twice
+
+The plan already banned MDTA-style attention on `scripts/probe_mdta.py`: it lowers
+to `MatMul` / `Softmax` / `ReduceL2`, none of which appear in any of the three
+curated backend tables. That was recorded as *"unverified, not proven-bad"*.
+
+Today's Gate-G1 run on the band-gate variants confirmed it independently:
+`Softmax` returns **UNKNOWN on qnn, tflite and tensorrt** — which is why the
+deployable form uses **sigmoid** gating. So the ban now rests on two separate
+measurements against the same tables, and the sigmoid choice in D4 is the same
+finding arriving from the other direction.
+
+### A2 · The two questions converged: our band gate *is* attention
+
+The review's framing was "attention **instead of** frequency mining". That
+disjunction dissolved today.
+
+`AdaptiveBandGate` computes `sigmoid(FC(GAP(x)))` and multiplies it into band
+outputs. **That is SE-style channel attention.** And FcaNet (ICCV'21) proves SE
+attention is the **DC-only special case of a DCT band decomposition** — a single
+band, the lowest.
+
+So the ladder is one mechanism at three widths:
+
+| | bands | what it gates | status |
+|---|---|---|---|
+| NAFNet `SCA` | 1 (DC) | channel gain | **already in the model, load-bearing** |
+| `AdaptiveBandGate` (D4) | B | per-band channel gain | Gate-G1 clean, untrained |
+| AdaIR frequency mining | continuous | per-frequency mask | needs FFT; and inert in the teacher |
+
+We are not adding a mechanism. We are **widening one the model already has, along
+the frequency axis** — which is a considerably easier claim to defend than
+introducing frequency processing, and it explains why the op cost is so low
+(D4 adds `Conv/GlobalAveragePool/Mul/Relu/Sigmoid`, all of which `SCA` already
+uses except the bank).
+
+### A3 · What attention still offers that the band gate does not: locality
+
+The one axis genuinely not covered. `AdaptiveBandGate` pools globally, so it
+decides **which frequencies** matter for the whole image. LKA gates **per pixel**,
+so it decides **where** matters. Orthogonal, and composable:
+
+```
+LKA        y = x * Conv1x1(DWConv_dil(DWConv(x)))     per-pixel, all frequencies
+BandGate   y = SUM_b a_b(x) * (g_b conv x)            per-image,  per-frequency
+```
+
+Rain is spatially non-uniform — streaks occupy part of a frame, not all of it —
+so per-pixel gating is *a priori* plausible for our one real gap. But the review's
+own §5 records a tension that still stands: **LKA's long-range term is a dilated
+depthwise convolution, and our rain is local (3–10 px streaks), sparse and
+oriented.** The canonical LKA recipe may be actively wrong for the task we need it
+for. That was flagged as needing resolution empirically, and it still does.
+
+### A4 · The measurement that decides it — `S0.5`, and why it must have a holdout
+
+S0.4b measured the ceiling for **per-image** adaptivity: `+0.510 dB` held out at
+B=24, 2.7× the 0.192 derain floor. **Nobody has measured the per-pixel ceiling**,
+and the lit review cannot supply it.
+
+**`S0.5 · Local band-gain oracle` `[ ]`** — S0.4b's design with one change: fit
+`alpha` per **spatial block** rather than per image, same top-half/bottom-half
+holdout, same corpus, same basis. Read `local_holdout − global_holdout`.
+- If local gating beats global held-out, LKA-style spatial attention is worth
+  building and A3's tension needs resolving.
+- If it does not, the global gate is sufficient and LKA adds ops for nothing.
+
+**The holdout is not optional here, and the reason is quantitative.** S0.4b showed
+the surviving fraction of the in-sample gap **falls as free parameters rise**:
+55% at B=4 → 47% at B=24. Per-block gains multiply the parameter count by the
+block count, so an in-sample local oracle would return a large number that is
+almost entirely fitting. Without the spatial split this experiment would produce
+a confident, meaningless result — the same failure S0.4 hit before fyp-6e caught
+it.
+
+### A5 · Renumbering, and a design finding that is already actionable
+
+- `S3.4` = **Train with `AdaptiveBandGate`** (today's, D4/D5). Keeps the number.
+- `S3.5` = **Gated spatial (LKA-style) decoder block** — the review's proposal,
+  renumbered, and now **gated on S0.5** rather than on the literature.
+
+**Already actionable from S0.4b:** the surviving fraction declining with B
+(55% → 47%) is a design result, not only a caveat. The marginal band is
+increasingly fitted noise, so it argues for **small B**. B=4 retains 55% of its
+in-sample gap; B=24 retains 47% for 6× the parameters. That points at the cheap
+end of the D4 table — `B = 4..6` — which is also where the op count and parameter
+cost are lowest. Build S3.4 at **B=4 or 6**, not 16 or 24.
+
+**Ordering, unchanged in spirit:** `S0.4b` (done) → `S0.5` (is there local signal
+beyond global?) → `S3.4` at small B → `S3.5` only if S0.5 clears. S0.5 is CPU-only
+and can run against the current GPU contention.
