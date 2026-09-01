@@ -436,7 +436,25 @@ the read window and the requirement to fix it in the artifact on the other.*
 11. **State provenance on anything received from a collaborator** — measured
     or offered — and never upgrade someone else's hedge. Your own hypothesis
     returning to you is not independent confirmation (instance 14).
-12. **Distinguish a bound from a null.** Establishing that an effect EXISTS needs
+12. **Remove a disqualified statistic from the report format — do not annotate
+    it.** Having established that sign-consistency across checkpoints of one run
+    pair is uninformative, it stayed in the most scannable position of every
+    subsequent report, with both parties relying on remembering it was
+    disqualified. One of them noticed their eye going to it first every time.
+    An annotated statistic still occupies the position; a removed one has to be
+    asked for deliberately, which is a different act. **Vigilance is not a
+    control** — this is Coda 2's lesson applied to reporting format instead of
+    to thresholds.
+13. **A monitor should degrade by losing one observation, not by losing the
+    ability to observe.** Two long-lived connections died silently and took
+    their whole watch with them; a short-connection design survived a mid-run
+    failure, and the failure appeared *in its own output* (`[9] ssh failed,
+    retrying`) rather than as an absence. Both sessions failed this way and
+    arrived at the same fix independently — the only design conclusion here
+    reached twice, separately. It generalises past connections: prefer many
+    cheap independent observations to one expensive continuous one, and make
+    a lost observation visible rather than silent.
+14. **Distinguish a bound from a null.** Establishing that an effect EXISTS needs
     it to exceed seed noise; establishing that one is ABSENT needs the noise band
     to be tight. With one seed per arm, an observed 0.005 dB supports *"under
     ~0.35 dB"*, never *"nothing"*.
