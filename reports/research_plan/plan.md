@@ -579,8 +579,11 @@ it and move on".
 > comes from **B0V3** (w16, 7.45M, GT-only, 3-task). S3.3 arms are **KD** arms
 > with an extra block. That seed variance transfers is **assumed and untested**.
 > The 2-seed pair above yields one |d| per arm as a by-product — a single draw
-> (CV 0.756), so a weak check, not a measurement, but enough to falsify the
-> assumption if it comes back near 0.4 against B0V3's 0.108.
+> (CV 0.756), so it is **falsification-capable but not
+> confirmation-capable**: a KD-arm spread returning near 0.4 against B0V3's
+> 0.108 would falsify the transfer assumption, but a spread returning near
+> 0.108 would **not** confirm it — at n=1 that is one draw from a distribution
+> with CV 0.756, and agreement is as likely to be luck as evidence.
 
 ### R4 · The S3.3 queue is armed and will keep firing
 
@@ -598,3 +601,38 @@ control` as its rationale. That figure is the **retracted phantom** — an
 eval-regime mismatch (control scored on the leaked `demo` sets, treatment on the
 leak-free sets), instance 1 of `reports/methodology/measurement_failure_modes.md`.
 A withdrawn number is sitting in a live script as its justification.
+
+#### R4b · The edit hazard is real, but it is inode-scoped — measured, not assumed
+
+The concern: bash reads a script incrementally **by byte offset**, so editing a
+running script can make it resume at a shifted offset and execute fragments. On a
+live orchestrator driving GPU jobs that is a genuine corruption risk.
+
+Both halves measured on devon rather than assumed:
+
+- **bash does hold the script open:** `/proc/319562/fd/255 →
+  .../scripts/run_s33.sh`. It reads by offset from that descriptor, on that
+  inode (56230555).
+- **`sed -i` on this host replaces the inode** (probe: 6045998 → 6045999). It
+  writes a temp file and renames.
+
+So the hazard applies to **same-inode writes** — `>` truncate-and-rewrite, or an
+editor configured to write in place. It does **not** apply to rename-based edits:
+after a `sed -i` or a write-new-then-`mv`, fd 255 still points at the *old*
+inode, which is unlinked but intact, and the running loop reads it to completion
+unaffected.
+
+**Practical consequence.** The stale `1.335 dB` header comment *can* be corrected
+safely right now with a rename-based edit. The running process would keep the old
+text until it exits — irrelevant, it is a comment. What must not happen is a
+truncating in-place write.
+
+> **The shape worth keeping.** Not "a stale number in a live artifact cannot be
+> corrected" — that was the assumed version, and it is too strong. It is: *the
+> safety of correcting a live artifact depends on a mechanism detail, so measure
+> the mechanism instead of reasoning from the general principle.* The general
+> principle ("don't edit running scripts") would have deferred a safe fix
+> indefinitely; the measurement says which edits are safe and which are not.
+
+*The correction is left unmade regardless — nobody has asked for it, and there is
+no reason to touch the box for a comment mid-run.*
