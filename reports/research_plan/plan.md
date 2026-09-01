@@ -2607,3 +2607,76 @@ directions — which is why they disagreed in sign.
 **S0.4f/g stays PROVISIONAL until the interleaved numbers land.**
 
 **Script:** `scripts/halves.py`.
+
+---
+
+## The rain residual is strongly anisotropic — which decides the holdout design
+
+Interleaved splitting (even rows fit, odd rows score) **failed**: it returned
+`+0.4121` where top/bottom gave `+0.1040`, four times higher rather than lower.
+Adjacent rows are one pixel apart and rain streaks are extended, so interleaving
+fixes exchangeability and **destroys independence**. Three designs now bracket the
+true value:
+
+| design | radial B=4 | what is broken |
+|---|---:|---|
+| top/bottom | **+0.1040** | exchangeability (luminance `d = 0.80`) |
+| interleaved | **+0.4121** | independence (1 px separation) |
+| in-sample | +0.6860 | no holdout at all |
+
+### The measurement that settles the design
+
+Residual autocorrelation by lag, Rain100L test, n=100:
+
+| lag | vertical | horizontal |
+|---:|---:|---:|
+| 1 | 0.954 | 0.640 |
+| 2 | 0.854 | 0.234 |
+| 4 | 0.629 | **0.032** |
+| 7 | 0.398 | 0.002 |
+| 16 | **0.162** | 0.001 |
+| 32 | **0.059** | −0.001 |
+
+| threshold | vertical | horizontal |
+|---|---:|---:|
+| first lag < 0.10 | **23 px** | **3 px** |
+| first lag < 0.05 | **36 px** | **4 px** |
+
+Streaks are near-vertical (93°), so correlation persists **along** the streak and
+dies almost immediately **across** it. **The 7.18 px figure quoted from the
+streak-statistics table is the vertical half-life, not an independence
+distance** — the true vertical figure is 5–9× larger.
+
+**This rules out the checkerboard as proposed.** A 16 px block still has vertical
+autocorrelation `0.162` between fit and score; even 32 px sits at `0.059`. On a
+321-row image no affordable block size reaches independence, and a sensitivity
+sweep would show the advantage still falling without revealing whether a plateau
+existed.
+
+### The anisotropy is also the fix
+
+**Split by columns, not blocks — alternating vertical strips spanning the full
+image height.**
+
+- **exchangeability** — every strip spans sky *and* ground, so the `d = 0.80`
+  luminance shift is shared equally. This is what top/bottom got wrong.
+- **independence** — horizontal correlation is `0.032` at 4 px and `0.002` at
+  7 px, so strips need only be a few pixels wide. This is what interleaving got
+  wrong; **interleaving is the degenerate case of this design at width 1**, where
+  correlation is `0.640`.
+
+Add a **4 px guard margin** discarded on each side of every strip, since the
+nearest opposite-class pixel at a boundary is 1 px away at `0.640`. Sweep strip
+width 8/16/32/64 at fixed guard: flat across widths means independence is
+achieved; still falling means the guard is too small.
+
+### Method note
+
+Interleaving was endorsed here on the exchangeability argument alone, **while the
+correlation length sat in this project's own streak-statistics table**, measured
+hours earlier by the same session that endorsed it. Having a number is not the
+same as applying it — and a fix that repairs one assumption will often break
+another, so a new design needs *both* assumptions re-checked, not just the one it
+was built to address.
+
+**Script:** `scripts/corr_length.py`.
