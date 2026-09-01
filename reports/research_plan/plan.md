@@ -2198,3 +2198,55 @@ for the **next** teacher-labelling proposal, not used to settle this one.)*
 - **[judgement]** whether a bar written as "~1 dB" tolerates 1.305
 
 The last line is the whole of what remains, and it belongs to Minura.
+
+---
+
+## PRE-REGISTRATION — written and committed BEFORE the run, 2026-09-02
+
+Minura delegated the gate call ("do most good option"). Neither session would
+adjudicate the missed clause, and re-deciding it on the data that missed it is
+the negotiated retreat this project has refused all day. So the call is: **do not
+adjudicate it at all — re-run under a criterion fixed in advance, on data neither
+criterion has seen.**
+
+### The data
+
+The additive test used **Rain100L test scenes 1–50**. Both existing criteria have
+now seen those. This runs on **scenes 51–100**, untouched by either.
+
+### The criterion, fixed now
+
+Using `add_rain_additive` (appended to `degradations.py` today; the original
+`add_rain` verified byte-identical by md5 of its function body **and** by output
+hash) at `density=0.070, brightness=255`, energy-matched per image to the screen
+composite:
+
+**Both conditions must hold. Either failing closes the route.**
+
+1. **Signal.** teacher − student gap **≥ +1.0 dB**.
+2. **No damage.** teacher degradation ≤ student degradation, each measured
+   against that model's own score on the *same 50 scenes* under real Rain100L.
+
+Condition 2 is fyp-6e's own reformulation — the damage condition stated directly
+rather than proxied by an absolute-PSNR floor. **They flagged it as post-hoc and
+declined to apply it to the earlier result. That objection is honoured: it is not
+being used to re-decide scenes 1–50. It is being pre-registered for fresh data,
+which is the use they proposed.**
+
+Condition 2 needs no tolerance parameter, which is what made the original clause
+unadjudicable: "~1 dB" missed by 0.305 has no principled resolution, whereas
+"teacher degrades no more than student" is a fact.
+
+### What each outcome means
+
+- **both hold** → the route is open on terms nobody argued after the fact.
+  `add_rain_additive` becomes a legitimate source of teacher-labelled training
+  data for this benchmark.
+- **either fails** → closed, and no further re-derivation. Three attempts is
+  enough.
+
+### What this does not decide
+
+The earlier `scenes 1–50` result stands as reported: gap gate cleared, absolute
+clause missed by 0.305, differential degradation 2.9% of the gap. **This run does
+not retroactively pass or fail it** — it is a separate test on separate data.
