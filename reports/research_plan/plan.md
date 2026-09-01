@@ -2250,3 +2250,60 @@ unadjudicable: "~1 dB" missed by 0.305 has no principled resolution, whereas
 The earlier `scenes 1–50` result stands as reported: gap gate cleared, absolute
 clause missed by 0.305, differential degradation 2.9% of the gap. **This run does
 not retroactively pass or fail it** — it is a separate test on separate data.
+
+---
+
+## HELD-OUT RESULT — route CLOSED on its pre-registered terms, 2026-09-02
+
+Run on Rain100L scenes 51–100, criterion fixed in commit `ebfa472` before the run.
+
+| condition | teacher | student | gap |
+|---|---:|---:|---:|
+| REAL Rain100L | 38.075 | 35.260 | +2.814 |
+| ADDITIVE synthetic | 36.230 | 33.505 | **+2.725** |
+
+| pre-registered condition | result | |
+|---|---|---|
+| 1. gap ≥ +1.0 dB | **+2.725** | **PASS** |
+| 2. teacher degradation ≤ student's | **1.845 vs 1.756** | **FAIL** |
+
+**VERDICT: ROUTE CLOSED.** The pre-registration said *"either failing closes the
+route"* and *"no further re-derivation — three attempts is enough."* That stands.
+
+### The observation that must not be used to reopen it
+
+On scenes 1–50 the teacher degraded **less** than the student (1.305 vs 1.398).
+On scenes 51–100 it degraded **more** (1.845 vs 1.756). **The differential flips
+sign between random halves of the same test set**, at a magnitude of ±0.09 dB
+either way.
+
+So condition 2 turned on a quantity smaller than its own between-split
+instability. **That is a defect in the criterion, and it is being recorded as a
+lesson for the next pre-registration — not as grounds to overturn this one.**
+Arguing that a failed criterion was badly chosen, *after seeing it fail*, is the
+negotiated retreat in its purest form. The route is closed.
+
+For future criteria: a pass/fail condition must be checked against its own
+sampling variability **before** it is registered. Neither of the two criteria
+proposed for this route was — mine had an arbitrary threshold, fyp-6e's had no
+threshold but rested on a difference of differences with no stability estimate.
+
+### What survives, and it is not small
+
+The **additive composite reproduces the benchmark relationship consistently**,
+across both halves and now on data used to fix nothing:
+
+| | scenes 1–50 | scenes 51–100 |
+|---|---:|---:|
+| real Rain100L gap | +3.075 | +2.814 |
+| additive synthetic gap | +3.168 | +2.725 |
+| **difference** | **+0.093** | **−0.089** |
+
+Under the screen composite the same comparison gave **−0.587** — the ordering
+reversed. So the finding that the **compositing operator, not rain amount,
+governs the teacher/student relationship** is confirmed on held-out data and is
+independent of the route decision.
+
+`add_rain_additive` remains in `degradations.py` as a correct, documented, tested
+function with the original verified byte-identical. It is simply not licensed as
+a scaled training-data source.
