@@ -530,3 +530,56 @@ of those bugs produced numbers that looked reasonable to whoever wrote them.
 
 *Compiled jointly by two Claude Code sessions working the same repository. Every
 instance is from this project's own logs and is reproducible from them.*
+
+---
+
+## A preventive screen: is this difference measurable before you compute it?
+
+Four failures tonight share one arithmetic. Subtracting two estimates that each
+carry relative error `r`, where the true difference is a fraction `f` of their
+magnitude:
+
+> **`rel_err(difference) ≈ r · √2 / f`**
+
+*Derivation:* two estimates of magnitude `M` with `SD = rM` each; independent, so
+`SD(A−B) = rM√2`; the true difference is `fM`; the ratio is `r√2/f`.
+
+| case | r | f | rel. error | |
+|---|---:|---:|---:|---|
+| floor decomposition | 1.51 | 0.48 | **445%** | not measurable |
+| S3.4 criterion | 0.76 | 0.06 | **1791%** | not measurable |
+| single-draw floor as a threshold | 0.76 | 1.00 | **107%** | not measurable |
+| peak-vs-neighbour selection | 0.76 | 0.02 | **5374%** | not measurable |
+| **dilution result** | 0.76 | **10.0** | **11%** | **measurable** |
+
+Both inputs are known **in advance**: `r` from the estimator's construction
+(`0.756` for a single `|d|` draw, `≈1.51` for a variance built from one, by the
+delta method), and `f` from the effect size you hope to see. **So this runs before
+the experiment, which is where the other four would have been caught.**
+
+The last row is what makes it a criterion rather than a story about failures: the
+same formula, applied to the one result that *worked*, returns 11%.
+
+### It is a screen, not a calculator
+
+Checked against the only case with an independent empirical answer — the Monte
+Carlo on the floor decomposition:
+
+| | relative error |
+|---|---:|
+| Monte Carlo (95% interval 7–344%, centred 52%) | **~165%** |
+| formula | **445%** |
+
+**A factor of 2.7 apart.** Two reasons, and neither rescues the difference:
+the formula assumes independence where the two variance estimates partly share a
+component, and the Monte Carlo's interval is heavily right-skewed so a
+symmetric SE understates it.
+
+So the formula must not be quoted as a predicted error bar. **What it does
+reliably is answer the only question that matters: is this above or below 100%?**
+Both methods put the decomposition far above and the dilution result far below.
+
+> **The rule.** Before computing a difference of two estimates, evaluate
+> `r·√2/f`. Above ~100%, the difference is not measurable and the subtraction
+> should not be done — not "done with a caveat", not done. Below, proceed and
+> measure the actual interval properly.
