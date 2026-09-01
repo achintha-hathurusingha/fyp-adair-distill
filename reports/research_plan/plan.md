@@ -1132,3 +1132,46 @@ is a larger latency lever than width is, and it costs nothing in comparability.
 
 **P4 is rewritten:** *buy derain accuracy with depth and placement, at fixed
 width 16.*
+
+---
+
+## S3.4 concrete spec: the new student, at width 16
+
+Baseline `StudentV3` (`width 16`, `enc [2,2,4,8]`, `middle 12`, `dec [2,2,2,2]`)
+= **7,447,331** params. Decoder stage widths are `[128, 64, 32, 16]`; middle is
+`256`.
+
+`AdaptiveBandGate` cost per placement (`r=4`):
+
+| placement | B | K | added | **new total** | delta |
+|---|---:|---:|---:|---:|---:|
+| **decoder, all 4 stages** | **4** | **7** | **98,544** | **7,545,875** | **+1.32%** |
+| decoder, deepest only | 4 | 7 | 63,136 | 7,510,467 | +0.85% |
+| decoder, all 4 stages | 6 | 7 | 134,032 | 7,581,363 | +1.80% |
+| decoder, all 4 stages | 4 | 11 | 167,664 | 7,614,995 | +2.25% |
+| middle, one gate | 4 | 7 | 200,000 | 7,647,331 | +2.69% |
+| decoder + middle | 4 | 7 | 298,544 | 7,745,875 | +4.01% |
+
+**Recommended: decoder all stages, B=4, K=7 → 7,545,875 params (+1.32%).**
+Every parameter choice is forced by a measurement we already hold:
+
+- **width 16** — frozen; see the standing constraint above.
+- **decoder placement** — the only real gap is derain (3.482 dB), and S2.1's DFC
+  representation is computed on *decoder* features, so the supervision target and
+  the gate sit on the same tensors.
+- **B = 4** — S0.4b measured the surviving fraction of the oracle gap falling
+  **55% → 47%** as B went 4 → 24. The marginal band is increasingly fitted noise,
+  so B=4 keeps most of the signal for a sixth of the parameters.
+- **K = 7** — S0.1 measured `oriented4 − iso` on real rain at **+0.274 / +0.278 /
+  +0.281** for k = 7 / 11 / 15. Flat. K=7 buys the same inductive bias for 49
+  taps instead of 121, cutting the bank to 40% of its K=11 cost.
+
+**Device cost is negligible and this is the point of Fact 1.** The addition is
+depthwise convolution plus a pooled 1×1 gate, and convolution is **3.4%** of NPU
+cycles. No new op types: Gate-G1 verified the block emits only
+`Conv / GlobalAveragePool / Mul / Relu / Sigmoid`, all SUPPORTED on qnn, tflite
+and tensorrt.
+
+Against the teacher: **7.55M vs AdaIR's 28.78M — 3.81× smaller**, and the
+student remains free of `torch.fft`, which is the reason the teacher has no NPU
+path at all.
