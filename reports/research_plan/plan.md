@@ -477,7 +477,7 @@ in): `E|d| = 0.160` → `sigma = 0.142` → `SD(diff, n=1) = 0.200` → **95% ba
 
 - To resolve **+0.07 dB**: **~32 seeds per arm** — 768 GPU-h, **32 days** on one
   card. Not a budget question; the experiment as specified cannot be run.
-- To resolve **+0.223 dB** (the size of S0.1's real-rain linear oracle):
+- To resolve **+0.22 dB** (the size of S0.1's real-rain linear oracle):
   **~3 seeds per arm** — 96 GPU-h, **4 days**. Achievable.
 
 **The plan already says "on a second seed", and that is still not enough.** Two
@@ -553,7 +553,7 @@ arithmetic was right; the window was not. Corrected by fyp-6e.
 | bar | seeds/arm (late window) | cost |
 |---|---|---|
 | +0.070 dB *(as written in S3.3)* | **~15** | 360 GPU-h = 15 days |
-| +0.223 dB *(S0.1 oracle scale)* | **2** | **48 GPU-h = 2 days** |
+| +0.22 dB *(S0.1 oracle scale)* | **2** | **48 GPU-h = 2 days** |
 
 **Which window applies depends on the protocol, and both questions here are
 legitimate** — quoting one window's floor against the other's protocol is what
@@ -652,7 +652,7 @@ The idea is sound; the implementation removed the part that carries the value.
 `PlainLargeKernelBlock` merges to one conv at deploy *because* it is linear.
 A merged linear filter is **fixed** — its weights cannot depend on the input.
 S0.1 measured the **best possible** fixed linear filter on real rain at
-**+0.223 dB**. That is not a property of our block; it is the ceiling of the
+**+0.22 dB**. That is not a property of our block; it is the ceiling of the
 entire model class the block belongs to. Against a 2-seed resolution of ±0.188
 (late window), the experiment was built to detect an effect bounded by its own
 noise floor.
@@ -688,7 +688,7 @@ This is the whole repair. Reparameterization removed the `alpha_b(x)`; restoring
 them costs nothing in exportability, because every convolution stays static and
 only scalars move.
 
-**Consequence that matters most: S0.1's +0.223 dB ceiling no longer applies.**
+**Consequence that matters most: S0.1's +0.22 dB ceiling no longer applies.**
 That oracle is the best *single* fixed filter. A gated bank realises a *different
 effective filter per image*, so it is a strictly larger hypothesis class. A
 constructed two-input case where the optimal band gains are opposite confirms the
@@ -767,8 +767,8 @@ Reference implementation, exactly as gated:
 **`S0.4 · Adaptive band-gain oracle` `[ ]` — DO THIS FIRST, and it is cheap.**
 S0.1 measured the best *static* filter. Measure the best *per-image* band gains on
 Rain100L: the exact ceiling of the class D2 defines. CPU-only, hours.
-- **Proceed if** the adaptive oracle materially exceeds S0.1's `+0.223 dB`.
-- **Kill the route honestly if** it lands near +0.223 — that would mean rain's
+- **Proceed if** the adaptive oracle materially exceeds S0.1's `+0.22 dB`.
+- **Kill the route honestly if** it lands near +0.22 — that would mean rain's
   band structure genuinely does not vary per image, and the negative is
   publishable and cheap.
 - This is the decision that should gate every GPU-hour below it. Running it
@@ -845,3 +845,72 @@ enough signal to be worth predicting at all.
 bands (can we compute the target cheaply, no GT?) → `S3.4` (can a network predict
 it and does it buy PSNR?). Each stage's output is the next stage's input, and the
 first two are CPU-only.
+
+---
+
+## C3 · The linear-ceiling figure: challenged, checked, upheld with one repair
+
+fyp-6e challenged the `+0.22 dB` real-rain ceiling used throughout the sections
+above, on the grounds that the only `0.223` in the S0.1 report is a **negative**
+cell in the angle table (line 124, 67.5°), a different quantity — and that S0.1's
+real-rain figures are `oriented4 − iso = +0.274/+0.278/+0.281`.
+
+**Both observations are true; the conclusion drawn from them is not.** S0.1
+reports *two different quantities*, and the challenge found the wrong one.
+
+Line 206–207 of `reports/reparam_gate/s0_1_oriented_ceiling.md`, verbatim:
+
+> **Small envelope.** The full linear ceiling is +0.85 dB (synthetic rain) and
+> only **+0.22 dB** on real rain. Everything here lives inside that.
+
+That is exactly the quantity cited: *best achievable linear filter over the
+degraded input*. It is corroborated in `reports/freq_spatial_review/review.md`
+(the full filter buys `+0.87 dB` on synthetic derain). `oriented4 − iso` is a
+**filter-family comparison** — how much an isotropy constraint costs — and is not
+a ceiling over the input. Both figures are real; they answer different questions.
+
+**The repair.** The source says **`+0.22`**. The third decimal in `+0.223` is not
+in the report and is not recoverable from
+`s0_1_oriented_ceiling.json` (whose `derain` entry holds the synthetic rows only).
+It was false precision. **Every use of `+0.223` above should read `+0.22`.**
+Nothing downstream changes — no criterion turns on the third decimal — but a
+document arguing that numbers must carry their conditions should not invent a
+digit.
+
+### C3b · A contamination in S0.4 that is broader than reported
+
+S0.4 (adaptive band-gain oracle, 100 Rain100L pairs) returned
+`adaptive − static = +0.652 → +1.036` as `B` grew 4 → 24, and fyp-6e correctly
+withdrew it: the adaptive arm fits `B` parameters **per image** against that
+image's own GT and scores on the same pixels, so the growth with `B` is fitting
+capacity, not class advantage.
+
+**The static arm is contaminated too, and that is not yet in the writeup.** It is
+also fit on the same 100 images it scores. Its low parameter count makes the
+inflation small, but it is not zero, so `adaptive − static` is a difference of
+two fit-on-test quantities rather than a clean contrast.
+
+The sharper symptom: S0.4's **static** arm reaches `26.239 − 25.521 = +0.718 dB`
+over its input at `B=24`. S0.1's **full linear ceiling** on real rain is
+`+0.22 dB`. A *band-gain* family is strictly more constrained than the full
+linear filter, so it cannot legitimately exceed that ceiling — yet here it does,
+by 3×. Two candidate explanations, and they are distinguishable:
+
+1. **Corpus.** S0.4 uses Rain100L test (input 25.521); S0.1 used RainTrainL,
+   fitting on 150 pairs and holding out 50. Comparing across them is the
+   cross-corpus error this project has already logged twice.
+2. **Holdout.** S0.1 held out; S0.4 did not.
+
+**Concrete check, cheap:** run S0.4's *static* arm on S0.1's corpus and split. If
+it lands near `+0.22`, the discrepancy is corpus and holdout, and S0.4b's design
+fixes it. If it does not, one of the two measurements is wrong and that must be
+resolved before either gates anything.
+
+**S0.4b's design is right** — fit `alpha` on each image's top half, score on the
+bottom — and it repairs both arms at once, not just the adaptive one. Its result
+should be read as `holdout_adaptive − holdout_static`, both re-measured.
+
+**Standing caveat, unchanged and important:** an oracle bounds what is
+*available*, not what is *reachable*. A deployed gate predicts `alpha` from the
+degraded image alone, with no access to GT or to a residual. Nothing in S0.4 or
+S0.4b speaks to how much of the available gap a predictor can actually capture.
