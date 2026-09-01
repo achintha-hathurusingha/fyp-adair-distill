@@ -1313,3 +1313,75 @@ obviously manufacture per-image structure where none exists.
 `+0.20` is chosen as the early-window derain seed floor (0.192) — an effect a
 trained arm could not resolve below that is not worth 98,544 parameters against a
 3.482 dB gap. **S3.4 does not return without clearing it.**
+
+---
+
+## S0.4g · the spatial-frequency route, closed — with a dissociation, not a null
+
+All four oriented cells landed under the pre-registered `+0.10` bar, so the route
+closes on both geometries. But the *static* column carries the actual result.
+
+| geometry | B | input | static | holdout | adaptive advantage |
+|---|---:|---:|---:|---:|---:|
+| radial | 24 | 25.333 | 25.652 | 25.606 | **−0.046** |
+| **oriented** | 24 | 25.333 | **25.874** | 25.873 | **−0.001** |
+
+The radial rows reproduce S0.4f exactly, so the DC-pinning and holdout logic are
+*identical* between scripts rather than merely similar.
+
+**The dissociation:**
+
+- orientation helps the **static** filter — `25.874 − 25.652 = **+0.222 dB**`
+- orientation adds **nothing adaptive** — `−0.001` against radial's `−0.046`
+
+**Orientation is a corpus-level property, not a per-image one.** A single fixed
+filter exploits the corpus's mean streak angle; there is no per-image *variation*
+worth gating on. The mechanism was already in S0.1: real RainTrainL has circular
+sd **13.2°**, too narrow for per-image adaptation to buy anything.
+
+This agrees with S0.1's `oriented4 − iso` of `+0.274/+0.278/+0.281` — the same
+effect measured in a coarser family, so the two independent measurements
+corroborate. *(They are not the same quantity — oriented-vs-radial **bands** is
+not oriented-vs-isotropic **kernels** — but both are orientation-aware minus
+orientation-blind, and they land in the same range.)*
+
+**This is a better negative than "no signal found", because it says where the
+signal went:** into the static filter, which S3.1's block already implements.
+
+### What this means for the static block — marginal, not dead
+
+The oriented block is **not refuted**. It is shown to be a *static* mechanism
+whose value S0.1 already bounded. So the question is only whether that bound is
+resolvable, and it is close to the line:
+
+| seeds/arm | 95% resolution (90k, late window) | share of the +0.274 oracle training must realise |
+|---:|---:|---:|
+| 2 | ±0.188 | **68%** |
+| 3 | ±0.153 | 56% |
+| 4 | ±0.133 | 48% |
+| 6 | ±0.108 | 40% |
+
+A trained network does not reach a closed-form oracle. So the static block is
+resolvable at 2 seeds *only if* training captures roughly **two thirds** of a
+ceiling it will not attain. **That fraction is the argument anyone must win before
+proposing this block again** — not "does orientation help", which is settled at
++0.222, but "can we see it".
+
+### Scope, stated rather than left implied
+
+This holds on corpora whose rain is **near-vertical and narrow**. S4.3's
+rotated-rain condition (0/22.5/45/67.5/90°) has wide per-image orientation **by
+construction**, and there an adaptive gate could plausibly pay. The honest scope
+is **closed on the corpora we have**, and S4.3 is where the question legitimately
+reopens — which is exactly what S0.1 said about the oriented bank itself.
+
+### Closure statement
+
+> Input-adaptive band gating carries no per-image information beyond a global mean
+> correction, on **radial or oriented** geometry, measured as an oracle *with*
+> ground-truth access — so no predictor can do better. Orientation is real but
+> corpus-constant at sd 13.2°. **Cost: zero GPU-hours.**
+
+**Pre-registration decided this twice today** — here, where all four oriented
+cells landed under a bar fixed before the run, and on `DERAIN-ONLY-W16`, whose
+original bands would have read `+0.15` as a finding.
