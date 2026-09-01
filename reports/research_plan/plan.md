@@ -636,3 +636,152 @@ truncating in-place write.
 
 *The correction is left unmade regardless — nobody has asked for it, and there is
 no reason to touch the box for a comment mid-run.*
+
+---
+
+## Spatial frequency mining — diagnosis and repair, 2026-09-01
+
+The review above recommended closing this route. That was wrong, and the reason
+it was wrong is specific: **we built the static projection of an adaptive
+mechanism, then measured it against a ceiling that only binds static filters.**
+The idea is sound; the implementation removed the part that carries the value.
+
+### D1 · Why the current block cannot show an effect — two structural reasons
+
+**(a) Reparameterization forces linearity, and linearity forces staticness.**
+`PlainLargeKernelBlock` merges to one conv at deploy *because* it is linear.
+A merged linear filter is **fixed** — its weights cannot depend on the input.
+S0.1 measured the **best possible** fixed linear filter on real rain at
+**+0.223 dB**. That is not a property of our block; it is the ceiling of the
+entire model class the block belongs to. Against a 2-seed resolution of ±0.188
+(late window), the experiment was built to detect an effect bounded by its own
+noise floor.
+
+**(b) Its justification was already refuted by our own earlier work.** The block
+exists to transfer AdaIR's frequency mining. But `test01` / `test05_5` established
+that **AdaIR's frequency mask is mathematically zero at the resolution it trains
+at**, and that repairing the mask and retraining with a control was worth
+**~0.00 dB** (recorded in `src/models/student_v3.py`, which deletes
+`LaplacianFrequencyGate` on exactly these grounds). **There is no adaptive
+spectral gating in the teacher to distill.** So the block was a static
+approximation of a mechanism that is inert in the source.
+
+Neither reason says frequency-selective processing is worthless. Both say *this
+construction* cannot express it.
+
+### D2 · The repair, stated exactly
+
+Adaptive spectral masking with a band-constant mask is **exactly** an
+input-gated bank of **fixed** spatial filters:
+
+> Let the spectrum be partitioned into bands `1_b`, and let the mask be
+> band-constant, `M(x) = SUM_b alpha_b(x) * 1_b`. Then
+>
+> `IFFT( M(x) . FFT(x) )  =  SUM_b alpha_b(x) * (g_b conv x)`, where `g_b = IFFT(1_b)`.
+>
+> The `g_b` are **fixed**. All input dependence lives in `B` scalars.
+
+**Verified numerically to 8.9e-16** over random gates and inputs (4 radial bands,
+64x64, partition-of-unity check included).
+
+This is the whole repair. Reparameterization removed the `alpha_b(x)`; restoring
+them costs nothing in exportability, because every convolution stays static and
+only scalars move.
+
+**Consequence that matters most: S0.1's +0.223 dB ceiling no longer applies.**
+That oracle is the best *single* fixed filter. A gated bank realises a *different
+effective filter per image*, so it is a strictly larger hypothesis class. A
+constructed two-input case where the optimal band gains are opposite confirms the
+static optimum cannot reach the adaptive solution. *(That demonstration is
+adversarial by construction — it establishes class separation, not magnitude.
+Magnitude is what S0.4 below must measure.)*
+
+### D3 · Literature alignment — this is a live SOTA line, not a workaround
+
+**SFNet, ICLR 2023** (*Selective Frequency Network for Image Restoration*, Cui et
+al.) — cloned and read at `~/refs/SFNet`. Confirmed by grep: **no FFT, DCT or
+wavelet anywhere in the model.** Its `SFconv` is literally
+`SUM_b alpha_b(x) * band_b` with `alpha` from global pooling then FC then softmax.
+It reports SOTA on deraining, dehazing, deblurring and desnowing — our exact task
+set. `FSNet` (TPAMI) and `EvoIR` follow the same line; `student_v3.py`'s own
+header already cites them as having dropped forward-pass FFT.
+
+**Where we must differ, and why.** SFNet's `dynamic_filter` predicts *arbitrary*
+kernel weights from pooled features and applies them with `F.unfold`. I
+export-tested it: it does export (torch decomposes `unfold`, no `Im2Col`), but
+emits **19 op types** including `Shape`, `Range`, `ConstantOfShape`, `Gather`,
+`Slice`, `Transpose` — dynamic-shape machinery, the classic cause of NPU CPU
+fallback — plus a large im2col intermediate. **Restricting adaptivity to mixing
+coefficients over a fixed bank keeps the same expressiveness class with 5 op
+types.** That restriction is our contribution, and it is forced by our target.
+
+Related: `CondConv` (NeurIPS'19) and `Dynamic Convolution` (CVPR'20) are the same
+`SUM alpha_i(x) W_i` algebra, motivated by capacity rather than by frequency;
+`SKNet` (CVPR'19) is its two-branch kernel-size case; `FcaNet` (ICCV'21) shows SE
+attention is the DC-only special case of a DCT band decomposition — i.e. channel
+attention is *already* degenerate frequency selection, which is why this is a
+natural generalisation rather than a new mechanism.
+
+### D4 · Deployable form — passes the repo's own Gate-G1, measured not asserted
+
+```python
+class AdaptiveBandGate(nn.Module):          # C channels, K kernel, B bands
+    bank = nn.Conv2d(C, B*C, K, padding=K//2, groups=C, bias=False)  # B fixed kernels/channel
+    sq, ex = nn.Conv2d(C, C//r, 1), nn.Conv2d(C//r, B*C, 1)
+    mix = nn.Conv2d(B*C, C, 1, groups=C, bias=False)                 # the sum over b
+    out = nn.Conv2d(C, C, 1)
+    def forward(self, x):
+        a = sigmoid(ex(relu(sq(global_avg_pool(x)))))                # n, B*C, 1, 1
+        return out(mix(bank(x) * a))
+```
+
+Run through `src/export/op_coverage.py` (Gate-G1, opset 17):
+
+| variant | verdict |
+|---|---|
+| softmax gate + GELU | `Softmax`, `Erf`, `Gather` **UNKNOWN**; `Div` CAUTION — all 3 backends |
+| sigmoid gate + GELU | `Erf`, `Squeeze`, `Unsqueeze` UNKNOWN; `Slice` CAUTION |
+| sigmoid + ReLU, sliced | `Squeeze`, `Unsqueeze` UNKNOWN; `Slice` CAUTION |
+| **grouped-conv form above** | **ops = Conv, GlobalAveragePool, Mul, Relu, Sigmoid — ALL SUPPORTED on qnn/tflite/tensorrt, zero UNKNOWN, zero CAUTION** |
+
+Three design choices are **forced by the gate, not by taste**: sigmoid rather
+than softmax (`Softmax` is UNKNOWN on all three backends), ReLU rather than GELU
+(`Erf` UNKNOWN), and the grouped-conv formulation to eliminate
+`Slice`/`Squeeze`/`Unsqueeze`. Sigmoid also happens to be the better model: it
+lets band gains vary independently instead of forcing the gains to sum to 1,
+which is closer to a general spectral mask than SFNet's softmax.
+
+Cost: **41,820 params** at `C=48, K=11, B=6` (5,800 at `C=32, K=5, B=4`) —
+against a 7.46M student.
+
+**Our own measurement enters through the bank.** The `g_b` initialise as
+**separable oriented** band-pass filters, the geometry that measured **98.3%**
+degradation ID against radial 97.5% and square 93.3% — a result nothing in SFNet
+uses.
+
+Reference implementation, exactly as gated:
+`reports/adaptive_band_gate/gate_g1_verified.py`.
+
+### D5 · Plan changes
+
+**`S0.4 · Adaptive band-gain oracle` `[ ]` — DO THIS FIRST, and it is cheap.**
+S0.1 measured the best *static* filter. Measure the best *per-image* band gains on
+Rain100L: the exact ceiling of the class D2 defines. CPU-only, hours.
+- **Proceed if** the adaptive oracle materially exceeds S0.1's `+0.223 dB`.
+- **Kill the route honestly if** it lands near +0.223 — that would mean rain's
+  band structure genuinely does not vary per image, and the negative is
+  publishable and cheap.
+- This is the decision that should gate every GPU-hour below it. Running it
+  before more training is the whole point of having found D1(a).
+
+**`S3.3` is re-framed, not killed.** The static block is the constant-alpha
+special case of D2 — it becomes the **ablation control** that isolates how much of
+any gain comes from adaptivity versus from receptive field. The S3.2 merge gate
+remains valid: the bank is still fixed convs.
+
+**`S3.4 · Train with AdaptiveBandGate` `[ ]`** — 2 seeds per arm to 90k against a
+**+0.23 dB** bar (late-window floor, ±0.188 at n=2). Gate-G1 **already passed**,
+so S3.2's "do not train until export clears" precondition is satisfied.
+
+**Ordering:** S0.4, then (if it clears) S3.4 with S3.3 as control. Nothing here
+needs the GPU until S0.4 returns.
