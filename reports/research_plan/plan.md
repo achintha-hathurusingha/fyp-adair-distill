@@ -2837,3 +2837,75 @@ for the running arms, but it would convert the floor from an empirical
 observation into a controlled quantity.
 
 **Scripts:** `scripts/ema_vs_raw.py`, `scripts/rng_desync.py`.
+
+---
+
+## The reproducibility floor, measured properly — and one conclusion that over-reached
+
+The `0.109 dB` figure that started this compared a **re-score** (raw weights,
+rescore path) against **in-training validation** (EMA weights, harness path). Two
+different evaluation paths, so it was never a clean same-seed comparison — my own
+RGB PSNR on the same checkpoint gave 35.249 against those two numbers' 35.159 and
+35.050, i.e. **eval implementation alone is worth ~0.09–0.20 dB.**
+
+### A first attempt that was wrong, and why
+
+Pooling every same-arm same-seed pair returned **1.51 dB**. That figure is
+meaningless: the comparison excluded `eval` when matching configs (correct —
+`val_tasks` does not affect training weights) and then compared **psnr**, which
+*depends* on eval. For the `B0V3-KD-FEAT` pair, one validating on the leaked
+`demo` sets, that returned the **leak offset**.
+
+*The lesson is the one from earlier tonight, in a new place: a quantity may be
+independent of a config key for one purpose and dependent on it for another.*
+
+### The measurement that survives
+
+**Exactly one same-seed pair in the corpus shares an eval set** — `B0V3-KD-K11`
+(`s33_b0v3_kd_k11` vs `_v2`), 5 matched iterations, window 3k–15k:
+
+| it | A psnr | B psnr | abs diff | derain diff |
+|---:|---:|---:|---:|---:|
+| 3000 | 24.9467 | 24.9807 | 0.0340 | 0.0356 |
+| 6000 | 28.2330 | 28.1755 | 0.0575 | 0.1631 |
+| 9000 | 29.4320 | 29.4350 | 0.0030 | 0.0021 |
+| 12000 | 29.7912 | 29.8758 | 0.0846 | 0.2859 |
+| 15000 | 30.2427 | 30.1670 | 0.0757 | 0.2066 |
+
+**Mean |d|: 0.0510 on the 3-task mean, 0.1387 on derain.**
+
+Training-loss divergence confirms both pairs are genuinely independent runs, not
+resumes: relative divergence `9.95e-04` (KD-FEAT) and `7.73e-03` (K11) **at the
+first checkpoint**, before any validation.
+
+### What it supports, and what it does not
+
+Against the two-seed derain floor **in the same early window** (3k–18k, 0.192):
+
+> **Reproducibility 0.139 vs seed-pair 0.192 — nondeterminism is ~72% of the
+> measured floor.**
+
+- **Supported:** nondeterminism is the *dominant* term. The floors are
+  substantially a property of the pipeline rather than of the seed.
+- **Supported, and strengthened:** the plan-wide **0.07 dB** rule is far below
+  this. At 0.139 the one-run 95% band is **±0.341**. S3.3's success bar, S2.2's
+  kill criterion and the plan's general "under ~0.07 is not a result" were never
+  measurable on this codebase. *This is the third independent route to that
+  conclusion.*
+- **NOT supported:** that a second seed and a repeat at the same seed are *the
+  same experiment*. 72% is not 100%, and **n = 5 matched iterations from a single
+  pair** cannot distinguish them — one `|d|` draw has CV 0.756. `derain_only_s1`
+  remains a genuine seed experiment, not merely a replicate.
+
+### The determinism setting is half-applied
+
+`src/utils/seeding.py:39` sets `torch.backends.cudnn.deterministic = True`.
+There is **no** `torch.use_deterministic_algorithms(True)` and no
+`CUBLAS_WORKSPACE_CONFIG` anywhere in `src/` or `configs/`. cuDNN's flag
+constrains only cuDNN's own algorithm choice, not non-deterministic ATen kernels
+or backward atomics — which is where the compounding divergence comes from.
+
+**The half-measure is worse than nothing**: the codebase reads as deterministic
+and is not.
+
+**Scripts:** `scripts/repro_floor2.py`, `scripts/k11_window.py`.
