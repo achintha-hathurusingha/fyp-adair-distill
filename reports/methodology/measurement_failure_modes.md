@@ -222,11 +222,29 @@ them is not a fact:
 |---|---|---|---|
 | phantom-negative | **−1.335 dB** combined mean (**−3.026 dB** on dehaze alone) | `B0V3-KD-K11` v1 vs `B0V3-KD-FEAT`, it 15,000 | **mismatched eval regimes** — control scored on the leaked `demo` sets, treatment on the leak-free sets |
 | apparently-positive | **+0.234 dB** combined mean | `B0V3-KD-K11` v2 vs `s33_ctrl_live`, it 9,000, both leak-free | judged against a **single-draw** noise floor (CV 0.756) |
-| no consistent effect | deltas oscillate, sign reverses | same pair, 3 matched checkpoints (3k/6k/9k), windowed floors | *(the honest reading)* |
+| no consistent effect | deltas oscillate, sign reverses | same pair, 3 matched checkpoints, windowed floors | *(correct)* |
+| apparent signal | derain +0.050→+0.274, same sign 5/5 | same pair, 5 checkpoints | **sign-consistency across checkpoints of ONE run pair** — five observations of one comparison, not five comparisons |
+| unresolved | derain drops to +0.074, dehaze +0.267→+0.035 | same pair, 6 checkpoints | *(back to correct)* |
 
-Two measurement errors in **opposite directions** around a true null. The first
-was caught only because a regime-matched control was built; the second only
-because a third checkpoint arrived. Neither was caught by inspection.
+**Four readings of one comparison, and the second was right all along.** Two
+measurement errors in *opposite* directions, then a third that re-invented the
+first mistake with the sign flipped.
+
+The decisive detail is which statistic moved. Floor-clearing counts — the
+statistic derived from *seed* variation, the thing that actually varies between
+independent draws — went 2/5 → 2/6 on derain and 4/5 → 4/6 on dehaze: **stable
+across the entire episode**. Sign-consistency and trend, which are not derived
+from seed variation, swung from "no effect" to "first real signal" and back to
+nothing.
+
+> **The choice of statistic, not the quantity of data, was doing the work.** Six
+> checkpoints of one run pair answered nothing three could not. The missing
+> control was a second *seed*, and no number of checkpoints substitutes for it.
+
+One caution the episode does *not* license: that the effect is zero. A real effect
+can fluctuate, and a single pair cannot distinguish "converging trajectories" from
+"fluctuating around a real difference". Calling K11 dead would be the same error
+with the sign reversed. **Unresolved** is the whole of it.
 
 
 ### 13. Checking a claim against your model of the data, not the data
