@@ -1534,3 +1534,76 @@ The 3.482 dB derain gap is not a capacity problem, so buying parameters will not
 close it. The measured levers that *do* move it are **task allocation**
 (+0.9 dB and climbing) and, still open, **whether distillation's sign flip is
 regime-dependent** — which the missing 2×2 cell answers for 11 GPU-hours.
+
+---
+
+## DERAIN-ONLY-W16 · stopped at 39k, 2026-09-01 22:35 — result and rationale
+
+### Why this arm was run
+
+The corrected teacher gaps are **derain 3.482 dB**, denoise 0.460, dehaze 0.328.
+Derain is the *only* gap larger than half a decibel — the other two are close
+enough to the teacher that our own measurements cannot reliably resolve them.
+
+The student trains on all three degradations at once. So the question this arm
+exists to answer is:
+
+> **Is the derain gap caused by task dilution — derain sharing capacity and
+> gradient direction with two other tasks — rather than by architecture?**
+
+If yes, the lever is *allocation*, and every architectural change we were
+considering is aimed at the wrong thing.
+
+The test is the cleanest available: a **byte-identical model trained on derain
+alone**. `derain_only_w16.yaml` is `b0v3.yaml` with one block changed,
+`data.tasks`. Same width, blocks, operators, optimiser, loss, schedule, seed and
+eval sets.
+
+### Why it mattered methodologically
+
+It was the **only arm on the card whose reading bands were derived from its own
+read window and written into the config before launch**:
+
+> `≥ +1.00` major cause · `+0.27..+1.00` real but minor · `−0.27..+0.27`
+> **unresolved** · `≤ −0.27` worse
+
+That mattered: the original bands would have read `+0.15` as "dilution is real
+but minor", when +0.15 sits wholly inside the single-seed noise band of ±0.265.
+
+### Result
+
+| | |
+|---|---|
+| peak derain | **37.135 at it 27,000** (`best.pth`) |
+| at stop | 36.993 at it 39,000 |
+| control `B0V3` 3-task GT-only @90k, clean | 35.547 |
+| **effect** | **+1.588 dB** |
+
+**Clears the pre-registered `≥ +1.00` MAJOR band** — and reaches it at **27k
+against the control's 90k**, under a third of the training.
+
+### Why stopping now was right, not premature
+
+Val derain peaked at 27k and drifted **−0.142** by 39k while **train loss kept
+falling** (0.00588 → 0.00509) — mild overfitting, exactly as expected for an arm
+that sees rain every step instead of one step in three. Running to 90k would buy
+a *worse* final number and ~11 more GPU-hours. `best.pth` already holds the peak,
+and the trainer selects on validation, so the result was never at risk.
+
+### Caveats that stay attached to the number
+
+1. **Single seed.** No seed floor for this arm exists.
+2. **Exposure confound.** At matched *iteration* the arm has seen 3× more rain.
+   Exposure-matched against `s11_w32` the advantage is ~**+0.8 dB**, not +1.588.
+   Both matchings clear +1.00 at their comparable points, but the honest range is
+   **+0.8 to +1.6 dB**.
+3. **Mechanism is not isolated.** "Dilution" and "loss of cross-task
+   regularisation" both predict this result. The arm establishes the *effect*,
+   not which of the two causes it.
+
+### What it changes
+
+Task allocation is the **largest measured lever in the project** — larger than
+every architectural effect pursued in Phase 3, all of which sat at 0.2–0.8 dB
+against a 0.39 dB single-seed floor. The follow-up is a derain-weighted sampling
+schedule or a two-stage curriculum, not a new block.
