@@ -2148,3 +2148,53 @@ concrete: not "realism", but reproducing Rain100L's own compositing choice, whic
 this shows recovers Rain100L's teacher/student relationship.
 
 **Script:** `scripts/additive_test.py`.
+
+---
+
+## Decomposing the additive-rain gap — what the clause is actually deciding
+
+Both sessions declined to adjudicate fyp-6e's absolute-competence clause: I
+declined because I want the route open, they declined because they wrote the bar
+and the result is attractive. That is the correct outcome — the author of a
+criterion is the worst-placed person to rule on its tolerance, and this is exactly
+the "negotiated retreat" failure logged earlier today.
+
+But the case can be sharpened with arithmetic that needs no judgement.
+
+**The clause guards against a gap *manufactured* by differential degradation** —
+both models degrading, the teacher degrading less, so a gap opens that reflects
+damage rather than teaching signal. That mechanism is exactly measurable:
+
+| | |
+|---|---:|
+| benchmark gap (Rain100L) | **+3.075** |
+| additive-synthetic gap | **+3.168** |
+| **change** | **+0.093** |
+| teacher degradation | −1.305 |
+| student degradation | −1.398 |
+| **differential** | **−0.093** *(identical to the gap change, necessarily)* |
+
+> **Of the +3.168 dB gap, differential degradation contributes 0.093 dB — 2.9%.
+> The pre-existing benchmark relationship contributes 3.075 dB — 97.1%.**
+
+So the mechanism the clause exists to catch accounts for **under 3%** of the gap.
+The teacher does degrade less than the student, which is the *direction* that
+manufactures a spurious gap — but at a magnitude 34× too small to explain it.
+
+*(fyp-6e also proposed a cleaner criterion — the teacher's degradation must not
+exceed the student's, which is the damage condition directly rather than an
+absolute-PSNR proxy. They correctly flagged it as **post-hoc** and declined to
+apply it here: replacing a missed criterion with a better one the same data passes
+is the move this project has spent the day refusing. It should be pre-registered
+for the **next** teacher-labelling proposal, not used to settle this one.)*
+
+### The decision, stated on its own terms
+
+- **[measured]** gap gate `≥ +1.0 dB` → **+3.168**, clears by 3×
+- **[measured]** absolute clause `teacher within ~1 dB of 38.760` → **37.455**,
+  missed by **0.305 dB**
+- **[measured]** the failure mode the clause targets accounts for **2.9%** of the
+  gap
+- **[judgement]** whether a bar written as "~1 dB" tolerates 1.305
+
+The last line is the whole of what remains, and it belongs to Minura.
