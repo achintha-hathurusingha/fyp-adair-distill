@@ -192,7 +192,7 @@ train fold only, 400 scenes / 1,200 samples.
   kill criterion (see there).
 - CPU, ~10 min actual. Depends: nothing.
 
-**S0.4 · Does input-adaptive band gating escape the static ceiling?** `[x]` **PASS**
+**S0.4 · Does input-adaptive band gating escape the static ceiling?** `[x]` **NO — ROUTE CLOSED**
 `scripts/s0_4*.py` → `reports/reparam_gate/s0_4_adaptive_band_gate.md`.
 - **Premise verified exact** (1.78e-15): a band-constant spectral mask *is* an
   input-gated bank of **fixed** filters, so restoring `α_b(x)` costs nothing in
@@ -1385,3 +1385,81 @@ reopens — which is exactly what S0.1 said about the oriented bank itself.
 **Pre-registration decided this twice today** — here, where all four oriented
 cells landed under a bar fixed before the run, and on `DERAIN-ONLY-W16`, whose
 original bands would have read `+0.15` as a finding.
+
+---
+
+## "Why not just use a bigger NAFNet?" — what we know, 2026-09-01
+
+A fair question, and the honest answer is that **the experiment which settles it
+exists, is halted, and is mis-designed on its baseline.**
+
+### It was planned — S1.1 is exactly this test
+
+`w16 → w16-deeper → w24 → w32`, GT-only, matched schedule, with the stated kill
+criterion *"PSNR saturates before the gap closes → capacity is not the binding
+constraint."* Halted 2026-09-01 at 15k/24k/24k when qbits was taken.
+
+### What it shows so far, using only mutually-comparable arms
+
+`w24` vs `w32`, both at 24k, both GT-only, both scored **clean**, identical block
+counts — so width is the only variable:
+
+| task | w24 | w32 | delta |
+|---|---:|---:|---:|
+| **MEAN** | 30.850 | 30.855 | **+0.005** |
+| derain | 34.286 | 34.726 | **+0.440** |
+| denoise | 30.474 | 30.546 | +0.072 |
+| dehaze | 27.791 | 27.294 | **−0.496** |
+
+**The flat mean hides a redistribution, and that is the finding.** Width does not
+saturate — it *reallocates*. Derain gains 0.440 and dehaze loses 0.496, almost
+exactly cancelling. Reading the mean alone would have recorded "capacity is
+exhausted"; per-task it says capacity helps the task we care about and costs one
+we do not.
+
+*Caveat with teeth:* `w32` is the arm carrying the activation divergence
+(`premax` 3.08 → 435.5, `maxgn` → 23.3). Its dehaze figure may be instability
+rather than a capacity effect, and that has to be resolved before the
+redistribution is claimed.
+
+### Why the sweep cannot answer w16-vs-w24 as built
+
+Its baseline is `b0v3`, whose `val_tasks` are `test/derain/demo` and
+`test/dehaze/demo` — **the leaked sets**. The `s11` arms score on
+`rain100L` / `sots_clean`. **The baseline and the treatment arms are in different
+eval regimes**, which is the K11 phantom exactly. Comparing them produces a
+−1.326 dB "capacity penalty" that is entirely eval regime.
+
+And it is not recoverable by re-scoring: `b0v3` kept only `best.pth` and
+`last.pth`, with no 15k or 24k checkpoints. **A clean-eval w16 arm has to be
+re-run** for the sweep to have an internal baseline.
+
+### The prior reason for distilling rather than scaling
+
+An independent controlled backbone study (arXiv:2310.11881) ran NAFNet, SwinIR
+and Restormer on identical tasks and found **NAFNet loses 1.7 dB on derain and
+2.9 dB on dehaze** to Restormer-class. That is an *architectural* deficit, and
+capacity does not obviously close an architectural gap. Our own derain gap of
+**3.482 dB** is the same order.
+
+### But the deployment argument for staying small is weaker than assumed
+
+Convolution is **3.4%** of NPU cycles; across the family MACs span **4.26×**
+while latency spans **2.11×**. Bigger models cost far less on-device than
+parameter counts imply. **The 7.4M ceiling was never justified by a measured
+latency budget** — it was inherited from the family selection.
+
+### How this coexists with the width-16 freeze
+
+They are not in conflict, because they answer different questions:
+
+- **Comparison arms stay at width 16.** The 44-run corpus and — decisively — the
+  seed floors are width-16 measurements. Anything read against them must match.
+- **A capacity sweep is self-contained by construction.** It carries its own
+  internal baseline at every width, all scored clean, so it never touches the
+  legacy corpus and never needs the width-16 floors. Its own floors come from
+  within it.
+
+**So the fix to S1.1 is to re-run it as a closed sweep — w16 included, all arms
+clean — rather than as three arms hung off a legacy baseline in the wrong eval
+regime.** That is what makes the capacity question answerable at all.
