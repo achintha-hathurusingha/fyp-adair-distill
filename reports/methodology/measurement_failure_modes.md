@@ -2,7 +2,7 @@
 
 **A methodological finding from one night's work, 2026-08-31 → 09-01.**
 
-Two sessions ran experiments on this project overnight and produced eight
+Two sessions ran experiments on this project overnight and produced twelve
 incorrect conclusions between them. Every one was caught. What makes them worth
 recording is that **almost none involved a false statement**.
 
@@ -125,6 +125,51 @@ to completion and produced a clean number while differing from its control in
 > Unlike the others, this one announces nothing. A silent wrong answer is worse
 > than a loud failure.
 
+### 11. A safeguard that laundered a divergence
+
+`s11_w32` shows a step change at iteration 12,000 that has not reverted:
+
+| | 3k | 6k | 9k | **12k** | 15k | 18k |
+|---|---|---|---|---|---|---|
+| w32 `premax` | 3.082 | 6.342 | 7.756 | **147.1** | 340.9 | **435.5** |
+| w24 `premax` | 3.021 | 6.697 | 8.031 | 8.879 | 9.741 | 9.942 |
+| w32 `maxgn` | 2.665 | 1.095 | 1.007 | **7.675** | 10.808 | **23.296** |
+
+Clamp configuration is byte-identical across arms and the two agree at
+checkpoint 1 (3.082 vs 3.021), so this is a **trajectory** divergence, not a
+config or init difference. By 18k w32's pre-clamp activation maximum is **43.8×**
+its sibling's.
+
+**Every stop criterion is blind to it, precisely because the clamp works:**
+NaN none · skip 0 · clip **0.0%** · clampeng **0.05%**. And w32 has the *lowest
+loss* and *highest PSNR* in the sweep.
+
+This adds a turn to the pattern. Clip-rate and skip-count are themselves correct
+measurements carried past their conditions — both assume failures are **frequent**.
+Against rare-but-growing spikes a *rate* is structurally blind: 1 in 3,000 rounds
+to 0.0%. So a **safeguard** outlived its conditions and then laundered the result.
+
+> The regex in instance 10 announces nothing. This one announces the **opposite
+> of the truth** — a diverging arm reporting as the best in the sweep.
+
+Stated honestly, the trend is ambiguous: `premax` ratios are *decelerating*
+(19.0× → 2.32× → 1.28×) while `maxgn` is *accelerating* (1.41× → 2.16×). The step
+change is established; runaway is **not**. It was flagged and watched, not
+stopped — no agreed criterion is met, and stopping the leading arm on an
+ambiguous instruction would be overreach.
+
+### 12. A regex that matched inside another field
+
+Verifying instance 11, `grep -oE 'premax [0-9.]+'` returned w32 premax as
+10.69 → 18.47 rather than 3.082 → 435.5, because the log line contains **both**
+`premax` and `deep`**`premax`** and the pattern matched inside the latter. The
+values were plausible, monotonic, and wrong — and were used to tell a colleague
+their correct finding was mistaken.
+
+> The same shape as instance 3's `ls | wc -l`: a check that runs, returns a
+> credible answer, and measures a different thing. Anchor patterns on what
+> precedes them (`clampeng [0-9.]+% premax`), not on the field name alone.
+
 ---
 
 ## What actually caught them
@@ -133,27 +178,79 @@ Not review, and not care. In every case a **control** or a **direct check**:
 
 | failure | what caught it |
 |---|---|
-| eval-regime mismatch (a phantom −3.026 dB) | a regime-matched control |
+| eval-regime mismatch (the phantom above) | a regime-matched control |
 | single-draw floor (an apparent +0.234) | the *third* matched checkpoint |
 | dangling symlinks | calling the loader instead of `ls` |
 | undefined correlation | reading the source of the other experiment |
 | wrong-machine edit | `git status` on the machine that mattered |
 | dropped config keys | diffing the generated artifact against its control |
 | log-age liveness | asking what the log actually records |
+| a diverging arm reporting as the sweep leader | comparing telemetry against a *sibling arm*, not an absolute bound |
+| regex matching inside another field | cross-checking one full raw log line |
 
-**The K11 arc is the clearest example.** One measurement, read three times:
-**phantom-negative** (−1.335 dB, an eval-regime artifact) → **apparently-positive**
-(+0.234 dB, a single-draw floor artifact) → **no consistent effect** (the honest
-reading). Two measurement errors in *opposite directions* around a true null. The
-first was caught only because a matched control was built; the second only
-because a third checkpoint arrived.
+**The K11 arc is the clearest example.** One arm, read three times. Every figure
+below carries its conditions, because this document argues that a number without
+them is not a fact:
+
+| reading | figure | conditions | what was wrong |
+|---|---|---|---|
+| phantom-negative | **−1.335 dB** combined mean (**−3.026 dB** on dehaze alone) | `B0V3-KD-K11` v1 vs `B0V3-KD-FEAT`, it 15,000 | **mismatched eval regimes** — control scored on the leaked `demo` sets, treatment on the leak-free sets |
+| apparently-positive | **+0.234 dB** combined mean | `B0V3-KD-K11` v2 vs `s33_ctrl_live`, it 9,000, both leak-free | judged against a **single-draw** noise floor (CV 0.756) |
+| no consistent effect | deltas oscillate, sign reverses | same pair, 3 matched checkpoints (3k/6k/9k), windowed floors | *(the honest reading)* |
+
+Two measurement errors in **opposite directions** around a true null. The first
+was caught only because a regime-matched control was built; the second only
+because a third checkpoint arrived. Neither was caught by inspection.
+
+
+---
+
+## Coda: a true claim whose scope was unstated
+
+The twelve above are wrong conclusions. This one is not — which is why it sits
+apart, and why it may be the most useful entry for anyone writing up results.
+
+The harness validation, the sentence that underwrites every other number in this
+project, read:
+
+> *"Our teacher reproduces AdaIR's published table exactly — denoise 31.2534
+> (paper 31.253) and derain 38.6412 (paper 38.64). Two independent exact
+> matches."*
+
+Every figure is correct. But it names **two** tasks out of three and gives no
+reason for the third's absence. That is the most probeable sentence in the
+document: a reader asks what happened to dehaze, and every available inference is
+unflattering — tried and failed, or quietly dropped.
+
+**It is neither, and the real reason makes the claim stronger.** Dehaze *cannot*
+be compared. Our `sots_clean` split is deliberately reduced — **75 of
+SOTS-outdoor's 492 scenes were removed** because they also occur in OTS training
+(verified by content correlation at 1.0000), leaving **417 scenes / 424 images**.
+The published figure is for the *full* set including those 75. Comparing our
+number against it would be a different-set comparison — precisely the error that
+produced the phantom in instance 1's table.
+
+Denoise (BSD68) and derain (Rain100L-test, 100 pairs) use the published sets
+**unmodified**, which is exactly *why* they are the checkable ones.
+
+So the validation is not two out of three. It is **two out of two available**,
+and the third is structurally unavailable *because of our own leak fix*.
+
+> **The extension to rule 1.** Conditions attach not only to the numbers you
+> report but to the comparisons you *omit*. An unexplained absence reads as a
+> failure the author chose not to mention; the same absence with its reason
+> stated is evidence that the method was applied consistently. Say why a
+> comparison is missing, or a reader will supply a worse explanation than the
+> true one.
 
 ---
 
 ## Practical rules
 
 1. **State the conditions with the number, every time.** "0.035 dB" is not a
-   fact; "0.035 dB, combined mean, seeds 0/1, iterations 51k–66k" is.
+   fact; "0.035 dB, combined mean, seeds 0/1, iterations 51k–66k" is. This
+   applies equally to comparisons you omit — say *why* one is absent (see the
+   coda), or a reader will supply a worse reason than the true one.
 2. **Never compare across eval regimes.** Confirm both sides read the same paths
    before computing any delta.
 3. **Verify through the consumer, not the filesystem.** Call the loader. `ls`
