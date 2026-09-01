@@ -49,7 +49,7 @@ a claim we can make; "deployable and cheaper at resolution" is.**
 
 | our measurement | what it licenses |
 |---|---|
-| KD effect tracks the teacher-student gap (r = -0.987 / -0.9999) | a **bigger student** shrinks the gap, so KD should get *more* useful, not less |
+| KD effect tracks the teacher-student gap — monotonic across all three tasks (dehaze +0.577 / denoise +0.144 / derain −0.388 against gaps 0.328 / 0.459 / 3.482). **n = 3, single comparison; no coefficient quoted** — at n = 3 the minimum attainable two-tailed p is 0.333, so a correlation cannot be a test here | a **bigger student** shrinks the gap, so KD should get *more* useful, not less. **S1.1 is the direct test of this** and is not readable before ~30k |
 | B0V3-KD-FEAT leads both parents on the CORRECTED sets (90k: +0.233 vs KD arm, +0.111 vs GT-only v3) | the architecture x distillation interaction is real, but **KD is worth 0.111 dB, not 0.265** — and it **HURTS derain by 0.388 dB** (GT-only v3 wins that task). Keep KD, but it is now a per-task question, not a global one |
 | 7x7-11x11 kernels reproduce the full optimal frequency filter | frequency mining **can** be done spatially |
 | separable oriented bands 98.3% vs radial 97.5% vs square 93.3% (dims matched at 24) | the band geometry should be **separable and oriented** |
@@ -117,8 +117,15 @@ implicit to **explicit, measurable** degradation coordinates.
 
 ## Staged plan
 
-Every stage has a **kill criterion**. The 0.035 dB seed-noise floor is the
-yardstick: anything under ~0.07 dB is not a result.
+Every stage has a **kill criterion**. The yardstick is the seed-noise floor —
+but it is **per-task and per-iteration**, not one number. **0.035 dB is the
+CONVERGED figure** (combined mean, seeds 0/1, 51k–66k) and does not transfer to
+earlier training: the same two seeds differ by 0.211 on the mean and **0.674 on
+dehaze at 3k**. Use the windowed per-task floors in `SESSION_CONTEXT.md` §3
+(early 3k–18k: denoise 0.121 / derain 0.192 / dehaze 0.166; late 51k–69k:
+0.066 / 0.108 / 0.203), and for a single-seed pair the 95% band is
+**≈±0.16 / ±0.27 / ±0.50** late. "Anything under ~0.07 dB is not a result" holds
+only at convergence.
 
 Status: `[ ]` not started · `[~]` running · `[x]` done · `[!]` killed
 
@@ -189,7 +196,7 @@ train fold only, 400 scenes / 1,200 samples.
 
 ### PHASE 1 — Scaling (now the centre of the plan)
 
-**S1.1 · Width/depth scaling sweep, GT-only** `[ ]`
+**S1.1 · Width/depth scaling sweep, GT-only** `[~]` **HALTED 2026-09-01 09:08–09:15, resumable — see SESSION_CONTEXT §3**
 w16 (have) → w16-deeper → w24 → w32, GT-only, 90k, matched schedule. Literature
 says prefer **depth over width** per parameter, so w16-deeper and w24-deeper are
 the efficient candidates.
@@ -221,7 +228,7 @@ dilution.
 
 ### PHASE 2 — Richer degradation representation
 
-**S2.1 · DFC-style representation from decoder features** `[ ]`
+**S2.1 · DFC-style representation from decoder features** `[~]`
 **← criterion REDEFINED on severity; stage is live**
 Band-wise residual-to-degraded ratios on *decoder features*, using the
 **separable oriented** bands S0.1 validated. Residual estimated as
@@ -325,14 +332,33 @@ and confirm a single Conv in the graph.
   backends. Training may proceed.
 - ~1h. Depends: S3.1. **Do not train until this passes.**
 
-**S3.3 · Train with the block, ablate placement** `[~]` **RUNNING**
+**S3.3 · Train with the block, ablate placement** `[~]` **PARTIAL — K11 stopped 2026-09-01 14:50 at 42k; ORI arms never launched**
 4 arms, not 3: `B0V3-KD-FEAT` (no block, done) · `B0V3-KD-K11` (plain 11x11
 CONTROL) · `B0V3-KD-ORI` · `B0V3-KD-ORI-MID`. The plain-k11 control was added
 because the decoder is 3x3 and the block is 11x11, so block-vs-no-block
 confounds orientation with receptive field. Launched 2026-08-31 23:14,
 sequential, ~12h each (`scripts/run_s33.sh`).
 Middle-only vs decoder-only vs both, one variable at a time.
-- **Success:** > +0.07 dB over the matched no-block control.
+- **Success:** > +0.07 dB over the matched no-block control, **on a second
+  seed** — see the sampling note below.
+- **⚠️ This arm needs a SEED, not a longer run.** At 15k the K11-vs-control
+  derain delta was positive at all five checkpoints and rising (+0.050, +0.021,
+  +0.188, +0.245, +0.274), which reads as an emerging signal. **It is not
+  evidence.** Five checkpoints of one run pair are *one comparison observed five
+  times*, not five draws: two trajectories sitting slightly apart agree in sign
+  at every checkpoint trivially. Sign-consistency across checkpoints cannot
+  distinguish "K11 helps derain" from "these two runs landed slightly apart".
+  - The coin-flip null (2·(1/2)⁵ = 0.0625, ≈0.18 across three tasks) is already
+    unremarkable — and it is *too generous*, because it assumes an independence
+    checkpoints do not have.
+  - What varies between genuine draws is the **seed**. The windowed per-task
+    floor (denoise 0.121 / derain 0.192 / dehaze 0.166, from the two B0V3 seeds)
+    is the only reference sampling that variation. Against it derain cleared
+    **2 of 5** — a count that did not move between 3 and 5 checkpoints.
+  - **Therefore:** running to 30k makes this pair's difference more *precise*
+    without making it more *informative*. A second seed of the K11 arm is the
+    only thing that answers the question. Budget accordingly — and treat "same
+    sign through 30k" as a **continue** criterion, never an establishing one.
 - **Caution from S0.1 — read before believing a positive.** On both corpora we
   have (synthetic ±15°, real RainTrainL 93°±13°) a cheap axis-aligned `rank2`
   kernel scores the same as the full oriented bank; the bank's advantage only
@@ -394,9 +420,13 @@ cheap checks that prevent building on an unexportable design.
    breaks the merge and the NPU advantage evaporates. S3.2 is the guard.
 3. **Scaling works against the deployment target.** w32 is ~4x w16's compute and
    our INT8 latencies were already seconds. Latency column mandatory.
-4. **Capacity may not be the binding constraint.** 3.54 dB on derain is far more
-   than scaling typically buys. S1.1's kill criterion exists to detect this
-   early, and S1.3 is the fallback.
+4. **Capacity may not be the binding constraint.** **3.482 dB** on derain
+   (leak-free) is far more than scaling typically buys. S1.1's kill criterion
+   exists to detect this early, and S1.3 is the fallback. **Partial evidence is
+   already in:** at 24k, w24 (16.6M) and w32 (29.5M) sat **0.005 dB** apart —
+   a 77% parameter increase bounded at **< ~0.27 dB** on the combined mean,
+   which excludes the 0.3–0.5 dB scaling would predict. Single seed each, so it
+   is a bound and not a null.
 5. **Four architecture interventions have produced four nulls.** This may be a
    fifth. Kill criteria exist so that costs days, not a month — and S3.3's
    negative would itself be reportable.
@@ -421,3 +451,90 @@ cheap checks that prevent building on an unexportable design.
 **Our measurements this plan is built on:** `reports/kd_lit_review/review.md`,
 `reports/dfc/`, `reports/freq_spatial_review/`, `reports/student_v3/`,
 `teacher-experiments/test18/`, `scripts/freq_to_spatial.py`, `scripts/dfc_geom.py`.
+
+---
+
+## Plan review — 2026-09-01, after K11 was stopped at 42k
+
+Three findings. The first is the one that changes what we run tonight.
+
+### R1 · S3.3's success bar is unreachable, by about two orders of magnitude in GPU time
+
+S3.3 asks for **> +0.07 dB over the matched control**. Costing that against the
+seed floor we measured:
+
+Derain seed-to-seed floor, **window 21k–33k** (the window these arms are read
+in): `E|d| = 0.160` → `sigma = 0.142` → `SD(diff, n=1) = 0.200` → **95% band
+±0.393 dB** for a one-seed-vs-one-seed comparison.
+
+| seeds / arm | smallest delta resolvable at 95% |
+|---|---|
+| 1 | ±0.393 dB |
+| 2 | ±0.278 dB |
+| 3 | ±0.227 dB |
+| 4 | ±0.197 dB |
+| 10 | ±0.124 dB |
+
+- To resolve **+0.07 dB**: **~32 seeds per arm** — 768 GPU-h, **32 days** on one
+  card. Not a budget question; the experiment as specified cannot be run.
+- To resolve **+0.223 dB** (the size of S0.1's real-rain linear oracle):
+  **~3 seeds per arm** — 96 GPU-h, **4 days**. Achievable.
+
+**The plan already says "on a second seed", and that is still not enough.** Two
+seeds per arm resolves ±0.278 — which does not reach +0.07 either. The seed
+requirement was added to S3.3 correctly, but the *number* was never costed
+against the bar it has to clear.
+
+**Fix:** raise the S3.3 bar from `+0.07` to **`+0.23`** and budget **3 seeds per
+arm**. An effect below ~0.22 dB is not distinguishable from run-to-run noise at
+any seed count we can afford, and is not worth deploying an 11×11 block for.
+
+### R2 · `B0V3-KD-ORI` as launched will reproduce K11's outcome exactly
+
+ORI started 14:50 as a **single seed against `s33_ctrl_live`** — the same design
+that produced K11's four-way-readable, finally-unresolved result. It will consume
+~12 h and land inside ±0.393. Nothing about swapping the plain kernel for the
+oriented one changes the resolution of the comparison.
+
+Compounding it: the plan's own S0.1 caution says a win here **is not coming from
+the mechanism S0.1 measured** — on both corpora we hold (synthetic ±15°, real
+RainTrainL 93°±13°) a cheap axis-aligned `rank2` kernel scores the same as the
+full oriented bank. So ORI is testing orientation **on data containing no
+off-axis rain**, with a design that cannot resolve the result, against a bar
+nothing can clear. Three independent reasons the arm cannot produce a finding.
+
+### R3 · Phase 2 is untouched and holds our strongest measured result
+
+`S2.1` and `S2.2` have never been started. Phase 2 is the DFC representation
+work — where our own numbers are **separable oriented 98.3% / DFC 97.5% / raw
+spectrum 87.5%** degradation ID, a 10.8-point margin measured on real data, not a
+0.2 dB delta fighting a 0.39 dB floor. Meanwhile Phase 3 currently holds two of
+devon's three GPU slots.
+
+The allocation is backwards: GPU time is going to the question we cannot resolve,
+and none is going to the one where we already have a large, clean effect.
+
+### What follows
+
+1. **Re-scope S3.3, do not extend it.** Split the question in two:
+   - *Efficacy* (does the block help PSNR?) → **move to S4.3**, on off-axis rain,
+     which is the only corpus where S0.1 says the mechanism can show. Needs a
+     corpus we have to build.
+   - *Non-inferiority + deployment* (does the block cost anything, and does it
+     merge and export?) → **this S3.3 can answer at n=1**. A bound of
+     `|delta| < 0.393` at 30k is a real result: the block is free. Paired with
+     S3.2's already-passed gate (exact merge, one Conv node, zero UNKNOWN on
+     three backends), that is the deployable claim, and it does not need a
+     PSNR win.
+2. **Let ORI run to ~30k for the non-inferiority bound, then stop it** — not to
+   36k+ chasing a delta. Under (1) its job is a bound, and 30k gives that.
+3. **Start S2.1.** It is CPU-heavy at the front (decoder feature extraction) and
+   does not contend for the card the way a fourth arm would.
+4. **S1.1 needs a decision, not a queue slot.** Halted at 15k/24k/24k since 09:08.
+   It gates S1.2, S1.3 and S4.1's "best size", so nothing in Phase 4 can start
+   while it sits. Resume on devon after DERAIN-ONLY finishes, or move it to qbits
+   if the vLLM there is ever released.
+
+**Unchanged and still correct:** `DERAIN-ONLY-W16` is the one arm on the card
+whose reading bands were derived from its own read window before it launched. It
+is the only currently-running arm that can return a finding either way.
