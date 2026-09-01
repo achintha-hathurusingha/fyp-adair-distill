@@ -785,3 +785,63 @@ so S3.2's "do not train until export clears" precondition is satisfied.
 
 **Ordering:** S0.4, then (if it clears) S3.4 with S3.3 as control. Nothing here
 needs the GPU until S0.4 returns.
+
+---
+
+## Correction to R3, and the S2.1 ↔ S3.4 link
+
+### C1 · R3 was wrong: Phase 2 was already live
+
+The 2026-09-01 review (`eb32f3e`) stated *"S2.1 and S2.2 have never been
+started"* and its commit message says *"Phase 2 untouched"*. **Both are false.**
+Commit `6684cb1` — *"S2.1 headroom test: severity is NOT saturated, so the stage
+lives"* — **predates that review**. S2.1 was already `[~]` with step (1)
+complete: `scripts/severity_probe.py` → `reports/reparam_gate/s2_1_severity.md`.
+
+The DFC reimplementation itself predates it further: `scripts/dfc.py`,
+`scripts/dfc_geom.py`, `reports/dfc/` (2026-08-31).
+
+R3's *recommendation* — that Phase 2 deserves priority over Phase 3's GPU
+spend — survives, and is in fact strengthened: the stage is not merely worth
+starting, it is running and has already cleared its headroom test. But the
+premise it was argued from was stale, and the stale premise was read off a
+`[ ]` marker rather than the commit log.
+
+### C2 · DFC and the adaptive gate are the same object, and the plan does not say so
+
+DFC (Huang et al., arXiv:2605.17506), Eq. 4–5, as implemented in `scripts/dfc.py`:
+
+> `R~_b = SUM(E_r^b) / SUM(E_y^b)` — residual energy over degraded energy in
+> band `b`; then `R_b = R~_b / SUM_j R~_j`.
+
+So a DFC curve **is a per-band scalar vector saying how much of each band is
+degradation**. The `AdaptiveBandGate` of D2/D4 predicts `alpha_b(x)` — **a
+per-band scalar vector saying how much of each band to keep**. These are the
+same type of object, and one is close to the pointwise complement of the other.
+
+That gives three concrete couplings the plan should record:
+
+1. **DFC is the supervision target for the gate.** `alpha_b` currently learns
+   from the restoration loss alone. DFC gives a directly computable target for
+   it, which is a far denser signal than end-to-end PSNR.
+2. **DFC's no-GT trick is what makes that usable at inference.** DFC estimates
+   the residual as *degraded minus intermediate restoration*. That is exactly
+   the quantity a decoder-side gate already has access to — so the supervision
+   does not need ground truth at deployment.
+3. **The band geometry must match across both.** `scripts/dfc_geom.py` measured
+   **separable oriented 98.3% > radial 97.5% > square 93.3%**, the gain entirely
+   on rain. DFC as implemented uses 24 **radial** Gaussian bands. If the gate's
+   bank is oriented (as D4 specifies) then DFC must be recomputed on the same
+   oriented bands, or the target and the predictor are indexed on different
+   decompositions.
+
+**Consequence for sequencing.** S2.1 and S3.4 were listed as independent items in
+different phases. They are not: S2.1 produces the signal S3.4's gate should be
+trained against, on a band geometry both must share. S0.4's adaptive band-gain
+oracle sits upstream of both — it measures whether per-image band gains carry
+enough signal to be worth predicting at all.
+
+**Revised order:** `S0.4` (is there per-image band signal?) → `S2.1` on oriented
+bands (can we compute the target cheaply, no GT?) → `S3.4` (can a network predict
+it and does it buy PSNR?). Each stage's output is the next stage's input, and the
+first two are CPU-only.
