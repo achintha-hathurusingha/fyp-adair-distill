@@ -2909,3 +2909,70 @@ or backward atomics — which is where the compounding divergence comes from.
 and is not.
 
 **Scripts:** `scripts/repro_floor2.py`, `scripts/k11_window.py`.
+
+---
+
+## The pipeline/seed decomposition is not measurable with the data we have
+
+fyp-6e's algebra is right — variances add, so
+`var(seed) = var(two-seed pair) − var(same-seed pair)`, giving **52.2% pipeline /
+47.8% seed** and correcting my "mostly reproducibility". They flagged the inputs
+as `n=5` and `n=6` and said to treat it as *comparable* rather than two
+significant figures. Quantifying that flag closes the question.
+
+Monte Carlo over the sampling distributions of both estimates (200,000 trials;
+each `|d|` is `|X₁−X₂|` for two draws from `N(0, σ²)`, so `E|d| = 1.1284σ` with
+`CV = 0.756`), propagated through the subtraction:
+
+| quantile | pipeline share of variance |
+|---|---:|
+| 2.5% | **7%** |
+| 25% | 27% |
+| **50%** | **52%** |
+| 75% | 97% |
+| 97.5% | **344%** |
+
+> **95% interval: 7% to 344%.** And **24% of the time the subtraction goes
+> negative** — the same-seed variance estimate exceeds the two-seed one, making
+> "seed" unmeasurable rather than small.
+
+The point estimate is fine. The interval spans "seed dominates" to a physically
+impossible value, so **the data cannot decompose the floor at all.** Neither my
+"mostly reproducibility" nor the corrected "roughly half each" is supported —
+the honest statement is that the split is unknown.
+
+**This is the fourth time tonight an estimator's own variability turned out to
+swamp the quantity it was estimating** — after the single-draw floor, the
+S3.4 criterion that turned on a ±0.09 differential flipping sign between random
+halves, and the peak-selection question. The pattern is now unmistakable: *this
+project computes small differences of small noisy quantities and has repeatedly
+forgotten to ask what the difference's own spread is.*
+
+### What this does not change
+
+**Nothing that matters.** We always compare **two runs**, so the quantity we need
+is the **total** floor — 0.192 derain in the early window, measured — and that
+does not depend on its composition. The decomposition was never load-bearing.
+
+Also unaffected:
+
+- **Nondeterminism is established**, independently of its share: training loss
+  diverges at the *first* checkpoint in both same-seed pairs, before any
+  validation, at identical initial weights.
+- **The 0.07 rule remains unmeasurable** — that follows from the total floor.
+- **`derain_only_s1` keeps its stated purpose exactly.** It measures the total
+  floor for the single-task regime, which is what its pre-registration claims.
+  Whether that floor is mostly seed or mostly pipeline is precisely the question
+  this section shows is unanswerable, and its value does not rest on the answer.
+
+### The deliberate pair, specified
+
+If a reproducibility number is to appear in a write-up it needs a purpose-built
+pair, not an accidental one: **same arm, same seed, same eval sets, same commit,
+same host, 6k iterations, two runs.** That isolates nondeterminism with no
+eval-path and no code confound — the two things that contaminated the accidental
+pair. Queued behind `DERAIN-W50` and `derain_only_s1`, both of which can return
+findings and neither of which should be slowed for a number measurable at any
+time.
+
+**Script:** `scripts/decomp_ci.py`.
