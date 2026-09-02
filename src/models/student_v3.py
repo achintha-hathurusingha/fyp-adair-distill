@@ -126,6 +126,7 @@ from src.models.theory_blocks import (
 __all__ = ["StudentV3", "build_student_v3"]
 
 
+from src.models.decoder_freq_mining import DecoderFreqMiningGate  # noqa: E402
 from src.models.reparam_oriented import (  # noqa: E402
     PlainLargeKernelBlock, ReparamOrientedBlock,
 )
@@ -167,6 +168,9 @@ class StudentV3(nn.Module):
         # Default OFF so every pre-existing arm stays byte-identical; S3.3
         # turns it on and ablates placement one variable at a time.
         use_reparam_oriented: bool = False,
+        use_decoder_freq_mining: bool = False,
+        dfmg_bands: int = 4,
+        dfmg_kernel: int = 7,
         reparam_k: int = 11,          # fixed by S0.1's oracle ceiling
         reparam_stages: tuple[int, ...] | list[int] | None = None,
         reparam_middle: bool = False,
@@ -289,6 +293,21 @@ class StudentV3(nn.Module):
         else:
             self.streak_gates = None
 
+        # Decoder Frequency-Mining Gates (DFMG). FFT-free frequency mining +
+        # modulation via the Plancherel band-power identity (conv->square->
+        # pool). Placed at the two highest-resolution decoder stages, like the
+        # streak gates. Default OFF so existing arms are unchanged.
+        self.use_decoder_freq_mining = use_decoder_freq_mining
+        if use_decoder_freq_mining:
+            fstages = (len(dec_blk_nums) - 2, len(dec_blk_nums) - 1)
+            self.freq_gates = nn.ModuleDict({
+                str(i): DecoderFreqMiningGate(decoder_channels[i],
+                                              bands=dfmg_bands, kernel=dfmg_kernel)
+                for i in fstages
+            })
+        else:
+            self.freq_gates = None
+
         # S3.1 block. Placed by default at the same two highest-resolution
         # decoder stages as the streak gates: S0.1 measured orientation as
         # worth +0.385 dB on derain and ~0 on denoise/dehaze, and rain streaks
@@ -350,6 +369,8 @@ class StudentV3(nn.Module):
                 x = self.dec_strip(x)
             if self.streak_gates is not None and str(i) in self.streak_gates:
                 x = self.streak_gates[str(i)](x)
+            if self.freq_gates is not None and str(i) in self.freq_gates:
+                x = self.freq_gates[str(i)](x)
             if self.reparam_blocks is not None and str(i) in self.reparam_blocks:
                 x = self.reparam_blocks[str(i)](x)
 
@@ -383,6 +404,9 @@ def build_student_v3(cfg: dict, **overrides) -> StudentV3:
         use_dcp_prior=cfg.get("use_dcp_prior", True),
         use_strip_pool=cfg.get("use_strip_pool", True),
         use_oriented_streak=cfg.get("use_oriented_streak", True),
+        use_decoder_freq_mining=cfg.get("use_decoder_freq_mining", False),
+        dfmg_bands=cfg.get("dfmg_bands", 4),
+        dfmg_kernel=cfg.get("dfmg_kernel", 7),
         mid_strip_every=cfg.get("mid_strip_every"),
     )
     kwargs.update(overrides)

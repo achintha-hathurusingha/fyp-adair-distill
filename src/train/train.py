@@ -289,6 +289,56 @@ ARMS: dict[str, dict] = {
                  "enc_clamp_stages": [3], "deep_clamp_bound": 32.0},
               "config": "configs/train/s11_w24.yaml",
               "desc": "S1.1 scaling: w24, GT-only"},
+    # DERAIN-W50: 3-task GT-only with derain given 50% of every batch (2:1:1).
+    # Dilution is worth +1.864 dB epoch-matched but DERAIN-ONLY is single-task
+    # and not deployable; this asks how much is recoverable while staying
+    # all-in-one. Control is b0v3 (GT-only, already trained). Two-sided
+    # criterion and both matchings pre-registered in the config header.
+    "DERAIN-W50": {"norm": {"arch": "student_v3",
+                 "width": 16,
+                 "enc_blk_nums": [2, 2, 4, 8],
+                 "middle_blk_num": 12,
+                 "dec_blk_nums": [2, 2, 2, 2],
+                 "use_dcp_prior": True,
+                 "use_strip_pool": True,
+                 "use_oriented_streak": True,
+                 "norm_type": "layernorm2d",
+                 "full_res_norm_type": "affine_clamp",
+                 "clamp_bound": 8.0,
+                 "enc_clamp_stages": [3], "deep_clamp_bound": 32.0},
+              "config": "configs/train/derain_w50.yaml",
+              "desc": "derain-weighted 50% sampling, GT-only, control is b0v3"},
+    # B0V3-DFMG: StudentV3 + Decoder Frequency-Mining Gate (the novelty block).
+    # Identical arch to b0v3 plus 2 DFMG gates (+22,184 params, +0.30%); control
+    # is b0v3. FFT-free frequency mining via the Plancherel band-power identity.
+    "B0V3-DFMG": {"norm": {"arch": "student_v3","width":16,
+                 "enc_blk_nums":[2,2,4,8],"middle_blk_num":12,"dec_blk_nums":[2,2,2,2],
+                 "use_dcp_prior":True,"use_strip_pool":True,"use_oriented_streak":True,
+                 "use_decoder_freq_mining":True,"dfmg_bands":4,"dfmg_kernel":7,
+                 "norm_type":"layernorm2d","full_res_norm_type":"affine_clamp",
+                 "clamp_bound":8.0,"enc_clamp_stages":[3],"deep_clamp_bound":32.0},
+              "config":"configs/train/b0v3_dfmg.yaml",
+              "desc":"StudentV3 + Decoder Frequency-Mining Gate; control is b0v3"},
+    # S1.2: the w24 student WITH KD re-attached. Identical to S11-W24 in every
+    # architectural respect -- same width, blocks, dcp/strip/streak operators,
+    # norms and clamps -- so S11-W24 is its matched GT-only control and no
+    # control needs to be trained. The only difference is the distill block in
+    # its config. Tests whether the KD derain penalty (-0.388 dB at w16
+    # multi-task) is capacity contention or task interference.
+    "S11-W24-KD": {"norm": {"arch": "student_v3",
+                 "width": 24,
+                 "enc_blk_nums": [2, 2, 4, 8],
+                 "middle_blk_num": 12,
+                 "dec_blk_nums": [2, 2, 2, 2],
+                 "use_dcp_prior": True,
+                 "use_strip_pool": True,
+                 "use_oriented_streak": True,
+                 "norm_type": "layernorm2d",
+                 "full_res_norm_type": "affine_clamp",
+                 "clamp_bound": 8.0,
+                 "enc_clamp_stages": [3], "deep_clamp_bound": 32.0},
+              "config": "configs/train/s11_w24_kd.yaml",
+              "desc": "S1.2: w24 + response+feature KD, control is S11-W24"},
     # S1.1 scaling: w32, GT-only (29,458,371 params)
     "S11-W32": {"norm": {"arch": "student_v3",
                  "width": 32,
@@ -317,6 +367,17 @@ ARMS: dict[str, dict] = {
                "desc": "Student v3 + MULTI-LEVEL global context (strip pooling "
                        "every 4th middle block), GT-only"},
     # Single-task derain, StudentV3 w16, GT-only -- isolates three-task dilution (control: B0V3)
+    # Single-task derain WITH KD. One variable from B0V3-KD-FEAT: task set.
+    "DERAIN-ONLY-KD": {"norm": {"arch": "student_v3",
+                 "use_dcp_prior": True,
+                 "use_strip_pool": True,
+                 "use_oriented_streak": True,
+                 "norm_type": "layernorm2d",
+                 "full_res_norm_type": "affine_clamp",
+                 "clamp_bound": 8.0,
+                 "enc_clamp_stages": [3], "deep_clamp_bound": 32.0},
+          "config": "configs/train/derain_only_kd.yaml",
+          "desc": "Single-task derain + KD (all_in_one) -- separates regime from architecture in the KD derain sign reversal"},
     "DERAIN-ONLY-W16": {"norm": {"arch": "student_v3",
                  "use_dcp_prior": True,
                  "use_strip_pool": True,
@@ -345,7 +406,19 @@ ARMS: dict[str, dict] = {
                      "config": "configs/train/b0v2_kd_feat.yaml",
                      "desc": "B0V2 CONTROL: + response+feature KD from all_in_one "
                              "teacher, no degradation-conditioning"},
-    # Task-selective KD. reports/kd_lit_review/review.md finds KD's effect is
+    # Task-selective KD. DO NOT LAUNCH AS-IS -- see the block in
+    # configs/train/b0v2_kd_denoise_only.yaml. The rationale below is WITHDRAWN
+    # (2026-09-01): the gaps were leaked pre-correction values, the r's are
+    # gone (n=3, min two-tailed p = 0.333), and the "two independent
+    # experiments" was TEST07-B, which is NAFNet on synthetic DIV2K and not on
+    # this axis at all. Decisively, this arm withholds KD from dehaze on a
+    # recorded -1.027 whose corrected value is +0.577 -- the sign is reversed,
+    # so it excludes the task KD helps MOST. Corrected effects: dehaze +0.577,
+    # denoise +0.144, derain -0.388, i.e. the arm meant kd_tasks:
+    # [denoise, dehaze]. Left unchanged: that is a design call, not cleanup.
+    #
+    # ORIGINAL, RETAINED AS THE RECORD OF WHY IT WAS WRONG:
+    # reports/kd_lit_review/review.md finds KD's effect is
     # ordered by the per-task teacher-student gap: it HELPS denoise (gap
     # 0.567dB) and HURTS derain (2.897dB) and dehaze (2.283dB), r = -0.987 /
     # -0.9999 with identical ordering in two independent experiments. This arm
@@ -437,6 +510,7 @@ ARM_GEOMETRY = {"M-A": W16_SIDD, "M-F": W16_SIDD, "B0": W16_SIDD,
                 "S11-W24": W16_SIDD,
                 "S11-W32": W16_SIDD,
                 "B0V3M": W16_SIDD,
+                "DERAIN-ONLY-KD": W16_SIDD,
                 "DERAIN-ONLY-W16": W16_SIDD,
                 "B0V3": W16_SIDD,
                 "B0V2-KD-DENOISE-ONLY": W16_SIDD,
@@ -708,7 +782,8 @@ def main() -> None:
         loader = build_multitask_loader(
             resolve_task_sources(tasks, data_root),
             sigma_range=tuple(sigma_range) if sigma_range else None,
-            clean_prob=cfg["data"].get("clean_prob", 0.0), **common)
+            clean_prob=cfg["data"].get("clean_prob", 0.0),
+            task_weights=cfg["data"].get("task_weights"), **common)
     else:
         loader = build_train_loader([data_root / "Train" / "Denoise"], **common)
 
