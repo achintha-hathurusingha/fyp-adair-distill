@@ -1,0 +1,69 @@
+# Two-Paper Research Plan — Frequency Mining for a Deployable Restoration Student
+### v1, 2026-09-03. From the PI's two-paper vision, broken down by a 3-agent analysis + the project record.
+
+## 0. The core insight, verified
+
+- **AdaIR's frequency mining is a per-image scalar → an axis-aligned BOX in the spectrum** (`net/model.py:345`: one `sigmoid(conv(GAP(x)))` threshold sets a rectangular window). In space that box is a full-support **2D sinc with ringing — isotropic, directionally blind by construction.**
+- **A plain CNN is already a frequency analyzer** — Plancherel, verified 1.97e-16: `conv → square → global-pool = per-band spectral power`, no FFT. This is the bridge from AdaIR's FFT mask to a deployable spatial block.
+- **THE GAP (both mechanism agents ranked it #1):** AdaIR mines an *isotropic, global, boxy* mask, but its hardest task — **derain — is oriented and spatially local.** A successor that computes *oriented, local* band power without any FFT attacks the one place AdaIR's geometry cannot reach.
+
+## 1. The attention question — ANSWERED (the PI's question)
+
+**The student needs zero softmax attention anywhere the teacher has it.** The teacher's attention is two different things:
+
+| teacher attention | what it does | student needs it? |
+|---|---|---|
+| **MDTA** (every transformer block) | channel mixing, inherited from Restormer "without independent justification" — *not* frequency | **No** — already replaced by NAFNet SCA (softmax-free), load-bearing in our decoder |
+| **FreModule cross-attention** | the frequency-refinement step; AdaIR's ablation: **+1.58 of +3.03 dB is linear gating**, only the final **+0.72 dB** is nonlinear | **Mostly no** — DFMG rebuilds the linear +1.58 FFT-free; the +0.72 residual, *if real*, is served by **softmax-free LKA**, never MDTA |
+
+So: **no MDTA, no softmax. A softmax-free multiplicative gate (LKA-style) only where a linear block is provably capped** (S0.1's +0.22 dB linear ceiling vs the 3.48 dB derain gap) — and that cap is an experiment, not an assumption.
+
+---
+
+## PAPER 1 — "An FFT-free oriented frequency-mining block for deployable all-in-one restoration"
+*Teacher-free. The module + the derivation + the deployment.*
+
+**Contribution.** DFMG-G: oriented **Plancherel** band-power mining (`conv→square→pool`, no FFT) + a softmax-free **LKA refine** stage, NPU-exportable (Gate-G1 clean, 6 ops, +0.30% params, reparameterizes to one conv). Novelty vs AdaIR: the selection signal is measured from the network's own convolutions, oriented and local, not a global image FFT box. Vs SFNet/FSNet: B scalar gains + one small gate over a *static* bank, not per-pixel dynamic-unfold kernels (6 ops vs 19).
+
+| stage | what | cost | gate |
+|---|---|---|---|
+| **P1.0** | **Oriented-band oracle pre-check** — rerun the strip-holdout probe at W=96/128 on ORIENTED geometry (S0.4 left it non-converged, still falling at W=64) | **0 GPU, CPU mins** | **GO only if oriented adaptive advantage plateaus ≥ +0.20 dB. If it keeps falling, the mining half inherits S0.4's null and only LKA refine can carry the paper.** |
+| P1.1 | Train `B0V3-DFMG` (DFMG-G) vs two controls: S3.3 linear-only block, and plain LKA. Primary task **derain** | ~1 GPU-day ×3 arms | beat linear control by **> derain floor** (0.108 late / 0.192 early), pre-registered |
+| P1.2 | Ablate mining vs refine (DFC-aux λ=0 vs λ>0; refine on/off) — attribute any gain | ~1 GPU-day | isolate what carries the effect |
+| P1.3 | NPU export + real AI Hub latency (FP32/INT8) of the merged graph | 0 GPU | must not blow the operator budget |
+| P1.4 | Multi-seed + no-regression check on denoise/dehaze (≤ 0.07 dB) | ~2 GPU-days | reportable at n≥2 |
+
+**Claim, scoped narrowly:** surpass the linear-block control on **Rain100L derain** at a deployable INT8 budget. Stretch headline (not the pass bar): match/beat the AdaIR teacher's absolute derain at ~4× fewer params.
+
+**Risk:** the oriented geometry may not converge (P1.0 is the cheap gate for exactly this). Mitigation: if mining is null, the paper narrows to "a softmax-free LKA refine recovers AdaIR's nonlinear frequency residual, deployably."
+
+---
+
+## PAPER 2 — "Distilling frequency-selection decisions across representations: an FFT teacher into a spatial band-power student"
+*The distillation method + the empirical when-it-helps. Built as increments on Paper 1's best arm — never redefines the module.*
+
+**Contribution.** The **ρ-alignment**: AdaIR's FreModule already emits spatial `low`/`high` tensors; apply the *same Plancherel identity* to get a teacher ratio **ρ_T = P_low/(P_low+P_high)** per block at zero added FFT cost; the student's `band_power()` coarsened to low-vs-oriented-high gives **ρ_S** in identical currency. The FFT mask and the spatial band-power become one object — that is what makes cross-representation distillation well-posed. Loss: `SmoothL1(ρ_S, ρ_T.detach())`, augmenting feature-KD on disjoint sites.
+
+| stage | what | cost | gate |
+|---|---|---|---|
+| **P2.0** | **Feasibility + blocker check** — extract ρ_T via a forward hook on `fre_i.fft`; confirm the *released* teacher's mask is degenerate (`active≈0` at our resolution) and secure the fine-tuned **"soft" freqfix checkpoint** as Paper 2's teacher | **0 GPU** | **STOP if ρ_T is constant on every available teacher — no informative target, no paper.** |
+| P2.1 | Freq-KD arms on `B0V3-DFMG`, primary task **dehaze** (freq mining strongest; feat-KD already +0.577): (A) block alone, (B) +feature-KD, (C) +freq-KD, (D) both, + **shuffled-ρ_T negative control** | ~3–4 GPU-days | `(C−A)` isolates frequency-specific transfer; `(B−A)` rules out "any teacher helps"; shuffle rules out KD-as-regularizer |
+| P2.2 | Stress test on **derain** — only after the running `DERAIN-ONLY-KD` resolves the KD sign-reversal | ~1 GPU-day | derain is where KD currently *hurts*; design accordingly |
+
+**The blocker, stated up front:** the only teacher with a non-degenerate mask is the freqfix "soft" checkpoint, *not* the main teacher behind every other KD number — so Paper 2's headline must control a **"different teacher" confound**, or it reads as "a better teacher helped," not "frequency transfer helped." P2.0 is where this is settled.
+
+---
+
+## Ordering & resources
+
+**Zero-GPU gates first — both are go/no-go and cost nothing:**
+1. **P1.0** — oriented-band oracle at W=96/128. Decides whether Paper 1's mining half is alive.
+2. **P2.0** — ρ_T extraction + freqfix-checkpoint availability. Decides whether Paper 2 has a target at all.
+
+**Then GPU** (placement pending the capacity check now running; devon reserved for the PI's other process): P1.1 is the first training, once P1.0 clears.
+
+**Currently running (unchanged):** `DERAIN-ONLY-KD` (devon, KD sign-reversal, feeds P2.2), `b0v3_s2` (qbits, S4.2 3rd seed, the Paper-1 control's multi-seed).
+
+## The two headlines, if both land
+- **Paper 1:** *A convolutional network is a frequency analyzer by Plancherel; an oriented, local, FFT-free realization beats AdaIR's isotropic frequency box on derain at a deployable INT8 budget.*
+- **Paper 2:** *Frequency-selection decisions transfer across representations — an FFT-domain teacher supervises a spatial band-power student through a shared Plancherel energy ratio — and we chart when that transfer helps vs hurts per degradation.*
