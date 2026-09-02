@@ -215,7 +215,7 @@ train fold only, 400 scenes / 1,200 samples.
 
 ### PHASE 1 — Scaling (now the centre of the plan)
 
-**S1.1 · Width/depth scaling sweep, GT-only** `[~]` **HALTED 2026-09-01 09:08–09:15, resumable — see SESSION_CONTEXT §3**
+**S1.1 · Width/depth scaling sweep, GT-only** `[x]` **KILL 2026-09-02 — capacity saturates: +77% params (w24→w32) buys +0.012 dB mean, derain +0.241 inside noise, dehaze −0.240 a resolved LOSS. See the S1.1 evaluation at the end of this file.**
 w16 (have) → w16-deeper → w24 → w32, GT-only, 90k, matched schedule. Literature
 says prefer **depth over width** per parameter, so w16-deeper and w24-deeper are
 the efficient candidates.
@@ -3029,3 +3029,76 @@ Both methods put the decomposition far above and the dilution result far below.
 > `r·√2/f`. Above ~100%, the difference is not measurable and the subtraction
 > should not be done — not "done with a caveat", not done. Below, proceed and
 > measure the actual interval properly.
+
+---
+
+## S1.1 · EVALUATION, 2026-09-02 09:56 — KILL criterion met
+
+**State:** stopped ~13 min ago at **33k / 63k / 63k** of 90k, no errors in any log,
+all three resumable from `last.pth`. Further than the `15k/24k/24k` recorded in
+the plan — the arms were resumed at some point (`/tmp/s11_w{24,32}_resume.log`).
+
+| arm | params | iter | mean | derain | denoise | dehaze |
+|---|---:|---:|---:|---:|---:|---:|
+| `s11_w16_deep` [4,4,8,16] | 14,469,731 | 33,000 | 30.967 | 34.563 | 30.447 | 27.892 |
+| `s11_w24` [2,2,4,8] | 16,632,387 | 63,000 | 31.868 | 35.993 | 30.759 | 28.854 |
+| `s11_w32` [2,2,4,8] | **29,458,371** | 63,000 | 31.881 | 36.234 | 30.795 | 28.614 |
+
+### The stage's kill criterion is met
+
+> *"PSNR saturates before the gap closes → capacity is not the binding
+> constraint."*
+
+**w24 → w32, matched at 63k, +77% parameters (16.63M → 29.46M):**
+
+| task | w24 | w32 | delta | one-run 95% band | verdict |
+|---|---:|---:|---:|---:|---|
+| derain | 35.993 | 36.234 | +0.241 | ±0.393 | **inside noise** |
+| denoise | 30.759 | 30.795 | +0.036 | ±0.285 | **inside noise** |
+| dehaze | 28.854 | 28.614 | **−0.240** | ±0.216 | **RESOLVED — a LOSS** |
+| **MEAN** | 31.868 | 31.881 | **+0.012** | — | — |
+
+**77% more parameters buys +0.012 dB overall, nothing resolvable on the two tasks
+it should help, and a resolved *loss* on dehaze.** Runs needed to resolve what is
+there: derain 2.7 per arm, denoise 62 per arm.
+
+### The curve saturates, and that is the finding
+
+Against `b0v3` (7.45M, GT-only, clean, 90k → 35.547) — the w-arms are 27k
+*short* of that, so this understates them:
+
+| params | derain | step |
+|---:|---:|---:|
+| 7.45M | 35.547 | — |
+| 16.63M | 35.993 | **+0.446** |
+| 29.46M | 36.234 | **+0.241** *(inside noise)* |
+
+A **saturating** curve: a real gain to ~16M, then nothing measurable. And
+`s11_w32` at **29.46M is larger than the 28.78M teacher**, still ~2.4 dB short of
+it on derain. **Capacity is not the binding constraint** — which is exactly what
+the stage was built to determine.
+
+### Two corrections to what was previously recorded
+
+1. **w32's divergence resolved itself.** The `premax` runaway flagged as a
+   possible failure peaked at **3,279 around 27k** and has fully recovered:
+   322 (39k) → 10.8 (51k) → **11.3 at 63k, with 0.00% clipping** and `maxgn`
+   back to 0.405. It was a transient excursion, not a runaway, so w32's
+   63k numbers are trustworthy.
+2. **The dehaze loss is the only resolved effect in the sweep** — and it is
+   consistent with the corpus-balance finding: dehaze has seen ~4.7 epochs at
+   63k, so a bigger model on a barely-visited corpus overfits the little it has
+   seen.
+
+### Verdict
+
+**S1.1 → `[x]` KILL, criterion met.** It answers its own question and does not
+need resuming to 90k for that answer: the saturation is visible at 63k and
+resolving the +0.241 derain step would take ~3 runs per arm, which is a worse use
+of a card than anything currently queued.
+
+**What it still cannot answer:** the w16→w24 step at *matched* iteration. Its
+designed baseline is `b0v3`, which validated on the leaked `demo` sets and kept
+only `best`/`last`, so no intermediate clean comparison exists. The 7.45M row
+above is a 90k-vs-63k comparison, not a matched one. That gap does not affect the
+kill — saturation between the two largest arms settles it on its own.
