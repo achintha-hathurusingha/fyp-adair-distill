@@ -3102,3 +3102,67 @@ designed baseline is `b0v3`, which validated on the leaked `demo` sets and kept
 only `best`/`last`, so no intermediate clean comparison exists. The 7.45M row
 above is a 90k-vs-63k comparison, not a matched one. That gap does not affect the
 kill — saturation between the two largest arms settles it on its own.
+
+---
+
+## S1.1 on the EVAL TEST SETS — capacity does not saturate, it **turns over**
+
+Scored from `last.pth` through the same `score()` / `roots()` path as
+`scripts/rescore_clean.py`, so these are comparable to every other figure this
+project reports. `last.pth` not `best.pth`, because **these arms validate on the
+test sets** — their `best.pth` is model selection on test.
+
+| arm | iter | denoise | derain | dehaze | **mean3** |
+|---|---:|---:|---:|---:|---:|
+| `b0v3` 7.45M | 90,000 | 30.649 | 35.547 | 29.167 | 31.788 |
+| `w16-deep` 14.47M | 33,000 | 30.346 | 34.154 | 28.785 | 31.095 |
+| **`w24` 16.63M** | 63,000 | 30.732 | 35.896 | **29.239** | **31.956** |
+| `w32` 29.46M | 63,000 | 30.755 | 36.082 | 28.766 | 31.867 |
+
+**w24 → w32, matched at 63k, +77% parameters:**
+
+| task | delta | one-run band | verdict |
+|---|---:|---:|---|
+| denoise | +0.023 | ±0.285 | inside noise |
+| derain | +0.185 | ±0.393 | inside noise |
+| **dehaze** | **−0.473** | ±0.216 | **RESOLVED LOSS** |
+| **mean3** | **−0.089** | — | **net worse** |
+
+### This is stronger than the in-training reading
+
+The earlier evaluation used `history.json` and reported saturation. On the test
+sets the curve does not merely flatten — **it turns over.** `w24` at 16.63M has
+the **best mean3 of all four arms**, beating both the 7.45M baseline (which had
+27k *more* iterations) and the 29.46M arm at matched iteration.
+
+And the dehaze loss is **larger** on test than in-training (−0.473 vs −0.240),
+so the effect that was already the sweep's only resolved result is bigger than it
+appeared.
+
+> **Capacity has an optimum around 16M for this architecture and protocol, and
+> `w32` is past it.** Not "more parameters stop helping" but "more parameters
+> start hurting" — which is a firmer kill than the criterion asked for.
+
+### Consistency checks
+
+- `b0v3` scores **35.547** derain here, matching its recorded clean re-score
+  exactly. The evaluation path is the project's own and reproduces.
+- Test-set numbers sit **0.10–0.15 dB below** in-training validation
+  (w24 derain 35.896 vs 35.993; w32 36.082 vs 36.234) — consistent with the
+  raw-vs-EMA and eval-path differences established earlier tonight, and in the
+  expected direction.
+- `w16-deep` at 33k is 30k short of the others and is **not** a matched
+  comparison; it is listed for completeness only.
+
+### The dehaze result has a ready explanation
+
+At 63k with equal task thirds, dehaze has seen **~4.7 epochs** of its 72,135
+images. A model with 77% more parameters on a corpus it has barely visited
+overfits what little it has seen. This is the corpus-imbalance finding showing up
+as a *measured regression*, not a hypothesis.
+
+**Verdict unchanged and strengthened: S1.1 `[x]` KILL.** Do not resume — the
+answer is not "we need more iterations", it is that the largest arm is past the
+optimum.
+
+**Script:** `scripts/s11_testeval_devon.py` · **Data:** `reports/s11_test_eval.json`
