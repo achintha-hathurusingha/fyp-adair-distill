@@ -67,3 +67,36 @@ So: **no MDTA, no softmax. A softmax-free multiplicative gate (LKA-style) only w
 ## The two headlines, if both land
 - **Paper 1:** *A convolutional network is a frequency analyzer by Plancherel; an oriented, local, FFT-free realization beats AdaIR's isotropic frequency box on derain at a deployable INT8 budget.*
 - **Paper 2:** *Frequency-selection decisions transfer across representations — an FFT-domain teacher supervises a spatial band-power student through a shared Plancherel energy ratio — and we chart when that transfer helps vs hurts per degradation.*
+
+---
+
+## P1.0 RESULT — oriented mining oracle: GO (2026-09-03)
+
+Gate for Paper 1's mining half. Oriented per-IMAGE band-gain vs GLOBAL, DC-pinned,
+vertical-strip holdout, extended to wide strips (S0.4 left it "falling at W=64"):
+
+| strip W | oriented adaptive − global (dB) | self-check (=0) |
+|---:|---:|---:|
+| 32 | +0.948 | 0.0e+00 |
+| 64 | +0.910 | 0.0e+00 |
+| 96 | +0.817 | 0.0e+00 |
+| 128 | +0.870 | 0.0e+00 |
+
+**GO — plateaus at ~+0.85 dB, well above the +0.20 bar, not decaying to zero.**
+The S0.4 "oriented never converged" concern was an artifact of narrow strips; at
+W=96/128 the oriented per-image oracle is a stable +0.82–0.95 dB.
+
+**A self-caught error, logged.** The first P1.0 averaged per-strip gains
+(`a=mean(alphas)`) and applied the mean — which collapses "adaptive" to "static"
+by construction, returning a trivial ≈0 that would have been a **false NO-GO**.
+Caught by the degenerate-collapse reasoning; the corrected per-image-vs-global
+oracle carries the **degenerate-parameter identity self-check** (replace each
+image's alpha with the global one → must equal the global score exactly → 0.0e+00
+at every width), confirming the fixed harness does not inflate.
+
+**Standing caveat:** oracle = GT-access, bounds what is AVAILABLE, not REACHABLE.
+`B0V3-DFMG` (training) is the test of how much of the +0.85 a trained,
+DFC-supervised predictor captures. Scope: Rain100L (synthetic rain).
+
+**Scripts:** `scripts/p1_0_fixed.py` (valid), `scripts/p1_0_oriented_strip.py`
+(the degenerate first attempt, kept as the failure record).
