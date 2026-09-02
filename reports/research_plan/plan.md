@@ -3166,3 +3166,80 @@ answer is not "we need more iterations", it is that the largest arm is past the
 optimum.
 
 **Script:** `scripts/s11_testeval_devon.py` · **Data:** `reports/s11_test_eval.json`
+
+---
+
+## RESULTS — both arms complete at 90k, 2026-09-02
+
+### 1 · `DERAIN-W50` — **FAILS both conditions.** Reallocation does not recover dilution
+
+Read per the pre-registration and its amendments: fixed-iteration primary,
+epoch-matched against `b0v3` GT-only clean.
+
+| | value | required | |
+|---|---:|---:|---|
+| derain gain @60k vs `b0v3`@90k | **+0.050** | ≥ +0.40 | **FAIL** |
+| denoise+dehaze mean degradation | **+0.642** | ≤ 0.15 | **FAIL — 4× over** |
+
+Final at 90k: derain **35.788**, denoise **30.555** (−0.094), dehaze **28.494**
+(**−0.673**).
+
+**The two-sided criterion is what makes this readable.** A derain-only bar would
+have returned `+0.050` and read "unresolved" — the arm would have looked
+uninformative. Two-sided, it says something definite: **the arm bought nothing on
+derain and did real damage to dehaze.**
+
+#### The finding, and it is a strong negative
+
+| derain share | derain | vs `b0v3` |
+|---:|---:|---:|
+| 33% (`b0v3`) | 35.547 | — |
+| **50% (`W50`)** | **35.597** | **+0.050** |
+| 100% (`DERAIN-ONLY`) | 37.102 | **+1.864** |
+
+> **Dilution's benefit does not interpolate.** Going from 33% to 50% — half the
+> way to full isolation — recovers **2.7%** of the effect. The benefit is not a
+> smooth function of task share; it appears to require *full* isolation, and
+> partial reweighting buys nothing while still paying the cost on the other tasks.
+
+That closes the practical route this arm was built to test: **you cannot capture
+the dilution benefit and stay all-in-one by reweighting the sampler.**
+
+### 2 · `DERAIN-ONLY` seed pair — the floor, and the peak test
+
+13 matched iterations, 3k–39k, both GT-only single-task, same eval:
+
+**`E|d| = 0.0778` → one-run 95% band ±0.191**
+
+Against the 3-task derain floors (3k–18k **0.192**, 21k–33k 0.160, 51k–69k 0.108):
+**the single-task regime is roughly 2.5× TIGHTER than the 3-task early window.**
+
+This answers the pre-registered concern in the favourable direction. The floor
+does **not** transfer between regimes — but the single-task side is *quieter*
+than assumed, so **the dilution result's margin is more secure, not less**:
++1.864 against a band of ±0.191 is nearly 10×.
+
+#### The peak-iteration test passes cleanly
+
+| | peak derain | at iteration |
+|---|---:|---:|
+| seed 0 | 37.135 | **27,000** |
+| seed 1 | 37.090 | **27,000** |
+
+**Difference: 0 iterations.** Pre-registered threshold was 3,000. So peak-reading
+is **stable at this granularity**, and every peak-based figure recorded tonight —
+including the `+1.682` epoch-matched dilution number that used seed 0's 27k peak —
+stands without restatement.
+
+*(The 3k row's `0.341` — the single early datum that looked alarming when it
+arrived — is the largest of the thirteen and pulls the mean up. Without it
+`E|d|` is 0.056. It is retained: excluding an inconvenient first observation is
+exactly the move this project refuses.)*
+
+### 3 · What this leaves
+
+- **`S1.2` is now running as `DERAIN-ONLY-KD`** — the missing 2×2 cell,
+  StudentV3 single-task derain *with* KD, launched ~2h ago. It resolves the
+  0.613 dB KD sign reversal.
+- Reallocation is closed; **task allocation only pays at full isolation**, which
+  is not deployable as an all-in-one model.
