@@ -179,6 +179,18 @@ ARMS: dict[str, dict] = {
     # B0V2-KD-FEAT. Holds the training regime fixed so the comparison
     # against B0V2-KD-FEAT isolates ARCHITECTURE alone -- the current
     # B0V3-vs-B0V2-KD-FEAT gap is confounded by differing in both.
+    # LayerNorm control for the full-res norm swap (see configs/train/b0v3_kd_feat_ln.yaml).
+    # Paired with the existing B0V3-KD-FEAT seed-0 run, which is the affine_clamp side.
+    "B0V3-KD-FEAT-LN": {"norm": {"arch": "student_v3", "width": 16,
+                 "enc_blk_nums": [2, 2, 4, 8], "middle_blk_num": 12,
+                 "dec_blk_nums": [2, 2, 2, 2],
+                 "use_dcp_prior": True, "use_strip_pool": True,
+                 "use_oriented_streak": True,
+                 "norm_type": "layernorm2d", "full_res_norm_type": "layernorm2d",
+                 "clamp_bound": 8.0, "enc_clamp_stages": [3],
+                 "deep_clamp_bound": 32.0},
+              "config": "configs/train/b0v3_kd_feat_ln.yaml",
+              "desc": "LayerNorm @ full-res control vs B0V3-KD-FEAT's affine_clamp; 3-task"},
     "B0V3-KD-FEAT": {"norm": {"arch": "student_v3",
                                 "use_dcp_prior": True,
                                 "use_strip_pool": True,
