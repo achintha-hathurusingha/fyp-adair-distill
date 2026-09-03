@@ -100,3 +100,62 @@ DFC-supervised predictor captures. Scope: Rain100L (synthetic rain).
 
 **Scripts:** `scripts/p1_0_fixed.py` (valid), `scripts/p1_0_oriented_strip.py`
 (the degenerate first attempt, kept as the failure record).
+
+---
+
+## Overnight results — 2026-09-03 (recorded 11:55)
+
+### 1. KD SIGN REVERSAL SETTLED — KD is NEUTRAL on single-task derain
+
+| arm | peak derain | @iter |
+|---|---:|---:|
+| DERAIN-ONLY (GT-only) | 37.135 | 27k |
+| DERAIN-ONLY-KD (+KD)  | 37.182 | 60k |
+| **KD effect** | **+0.047 dB** | within the 0.108–0.192 derain floor |
+
+**Interpretation.** The −0.388 dB KD derain penalty measured in the 3-task setting is
+**NOT an intrinsic property of KD on rain.** In isolation KD is neutral (+0.047, below
+floor). The penalty is a *multi-task interaction* — it appears only when the model must
+also serve denoise and dehaze. This materially changes Paper 2's premise: freq-KD is not
+disqualified on derain; it is disqualified on derain *under task competition*.
+
+### 2. DFMG early read — gains on BOTH derain and dehaze (iteration-matched, same eval)
+
+Valid control = `b0v3_s2` (identical config except the DFMG flag, identical eval sets,
+launched 36 min apart on the same card). DFMG seed0 vs control seed2:
+
+| iter | Δ derain | Δ dehaze | Δ denoise |
+|---:|---:|---:|---:|
+| 27k | +0.309 | +0.233 | ~0 |
+| 30k | +0.408 | +0.451 | −0.011 |
+| 33k | **+0.414** | **+0.492** | −0.012 |
+
+Both exceed their reproducibility floors (derain 0.108–0.192; dehaze 0.088–0.203), are
+**consistent and growing across three consecutive checkpoints**, and denoise is flat —
+exactly the designed behaviour (nothing was added for denoise).
+
+**The dehaze gain is as large as the derain gain.** This vindicates the PI's repeated
+challenge to derain-centering, and matches AdaIR's own ablation (frequency mining is
+worth most on dehaze, the smooth/global/low-frequency task).
+
+**Caveats, stated up front:** (a) SEED-CONFOUNDED — DFMG is seed0, control is seed2; a
+single |d| draw has CV 0.756, so this is one pair, not an estimate; (b) EARLY — 33k of
+90k, gaps can close; (c) the proper control is a same-seed pair, still to be run.
+
+### 3. A near-miss logged (measurement-failure catalogue)
+
+The same-seed comparison against `b0v3` seed0 showed DFMG "worse" by −0.75 derain and
+−4.23 dehaze. That is **the eval-leak signature, not a result**: seed0 (Aug 30) validated
+on `test/{derain,dehaze}/demo` (leaked) while both Sep-3 runs validate on
+`rain100L`/`sots_clean` (clean). The deltas reproduce the known leak offsets (0.58 derain,
+4.58–4.92 dehaze) almost exactly. Verified from each run's `config.yaml`, not assumed.
+**Rule reaffirmed: never compare PSNR across runs without first checking the eval roots.**
+
+### 4. Infrastructure loss and recovery
+
+hirusha's vLLM (Qwen2.5-VL-7B, `--gpu-memory-utilization 0.85` ≈ 13.9 GB) started on
+qbits ~07:20 and OOM-killed BOTH our jobs within 3 minutes (b0v3_dfmg at 33k, b0v3_s2 at
+39k) — no error in either train.log, an abrupt eviction. The overnight monitor did not
+fire between 06:07 and 11:52, so this went unhandled for ~4.5 h. Both runs were migrated
+to devon (now fully free) and **resumed from their checkpoints** — no iterations lost.
+**Lesson: qbits is not safe for unattended multi-hour runs while the vLLM server is in use.**
