@@ -301,6 +301,12 @@ class Trainer:
         # (plan_v2_decoder_film.md, modulates the decoder instead).
         self.aux_weight = float(dcfg.get("aux_weight", 0.0))
         self._aux_last = 0.0
+        # DFMG DFC-supervision term (reports/dfmg_novelty.md). Self-supervised:
+        # the target is computed from (degraded, clean) with the SAME Plancherel
+        # identity the block uses, so it needs no teacher and no FFT. Zero weight
+        # = absent, same discipline as feat_weight/freq_weight/aux_weight.
+        self.dfc_weight = float(cfg.get("dfmg", {}).get("dfc_weight", 0.0))
+        self._dfc_last = 0.0
         if (self.aux_weight > 0
                 and getattr(self.model, "degradation_head", None) is None
                 and getattr(self.model, "decoder_degradation_head", None) is None):
@@ -709,6 +715,24 @@ class Trainer:
                             task_ids)
                         loss = loss + self.aux_weight * aux
                         self._aux_last = float(aux)
+                    if self.dfc_weight > 0:
+                        # Supervise each DFMG gate's predicted band curve against
+                        # the measured Degradation Frequency Curve of THIS batch.
+                        # Without this the block's dfc_head is dead compute -- the
+                        # gains train on PSNR alone, which is what the v1 arm did.
+                        from src.models.decoder_freq_mining import (
+                            DecoderFreqMiningGate, dfc_target)
+                        preds = [m.pop_dfc() for m in self.model.modules()
+                                 if isinstance(m, DecoderFreqMiningGate)]
+                        preds = [p for p in preds if p is not None]
+                        if preds:
+                            with torch.autocast("cuda", enabled=False):
+                                tgt = dfc_target(degraded.float(), clean.float(),
+                                                 bands=preds[0].shape[1])
+                                dfc = sum(F.smooth_l1_loss(p.float(), tgt)
+                                          for p in preds) / len(preds)
+                            loss = loss + self.dfc_weight * dfc
+                            self._dfc_last = float(dfc)
                     if self.teacher is not None or self.use_cached_teacher:
                         # Response distillation: one extra term, matching the
                         # teacher's OUTPUT on the same input. No hooks, no
@@ -927,6 +951,7 @@ class Trainer:
                         # learning despite the smoke test showing gradient
                         # flow in isolation).
                         **({"aux_last": self._aux_last} if self.aux_weight > 0 else {}),
+                        **({"dfc_last": self._dfc_last} if self.dfc_weight > 0 else {}),
                     }
                     self.state.history.append(row)
                     self.tracker.log_metrics(row, step=it)

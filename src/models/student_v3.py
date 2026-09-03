@@ -171,6 +171,7 @@ class StudentV3(nn.Module):
         use_decoder_freq_mining: bool = False,
         dfmg_bands: int = 4,
         dfmg_kernel: int = 7,
+        dfmg_basis_bank: bool = False,
         reparam_k: int = 11,          # fixed by S0.1's oracle ceiling
         reparam_stages: tuple[int, ...] | list[int] | None = None,
         reparam_middle: bool = False,
@@ -302,7 +303,8 @@ class StudentV3(nn.Module):
             fstages = (len(dec_blk_nums) - 2, len(dec_blk_nums) - 1)
             self.freq_gates = nn.ModuleDict({
                 str(i): DecoderFreqMiningGate(decoder_channels[i],
-                                              bands=dfmg_bands, kernel=dfmg_kernel)
+                                              bands=dfmg_bands, kernel=dfmg_kernel,
+                                              basis_bank=dfmg_basis_bank)
                 for i in fstages
             })
         else:
@@ -407,6 +409,7 @@ def build_student_v3(cfg: dict, **overrides) -> StudentV3:
         use_decoder_freq_mining=cfg.get("use_decoder_freq_mining", False),
         dfmg_bands=cfg.get("dfmg_bands", 4),
         dfmg_kernel=cfg.get("dfmg_kernel", 7),
+        dfmg_basis_bank=cfg.get("dfmg_basis_bank", False),
         mid_strip_every=cfg.get("mid_strip_every"),
     )
     kwargs.update(overrides)

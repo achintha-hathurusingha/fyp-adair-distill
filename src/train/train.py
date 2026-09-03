@@ -319,6 +319,19 @@ ARMS: dict[str, dict] = {
                  "clamp_bound":8.0,"enc_clamp_stages":[3],"deep_clamp_bound":32.0},
               "config":"configs/train/b0v3_dfmg.yaml",
               "desc":"StudentV3 + Decoder Frequency-Mining Gate; control is b0v3"},
+    # V2: fixed-basis oriented bank (cannot drift) + wired DFC supervision.
+    "B0V3-DFMG-V2": {"norm": {"arch": "student_v3", "width": 16,
+                 "enc_blk_nums": [2, 2, 4, 8], "middle_blk_num": 12,
+                 "dec_blk_nums": [2, 2, 2, 2],
+                 "use_dcp_prior": True, "use_strip_pool": True,
+                 "use_oriented_streak": True,
+                 "use_decoder_freq_mining": True, "dfmg_bands": 4,
+                 "dfmg_kernel": 7, "dfmg_basis_bank": True,
+                 "norm_type": "layernorm2d", "full_res_norm_type": "affine_clamp",
+                 "clamp_bound": 8.0, "enc_clamp_stages": [3],
+                 "deep_clamp_bound": 32.0},
+              "config": "configs/train/b0v3_dfmg_v2.yaml",
+              "desc": "DFMG-V2: basis-parameterised bank + DFC supervision; control is b0v3_dfmg"},
     # S1.2: the w24 student WITH KD re-attached. Identical to S11-W24 in every
     # architectural respect -- same width, blocks, dcp/strip/streak operators,
     # norms and clamps -- so S11-W24 is its matched GT-only control and no
