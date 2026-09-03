@@ -195,3 +195,40 @@ quantitative reason dehaze — not derain — is the task where this block can p
 reach teacher parity, and it corroborates the PI's repeated push against derain-centering.
 **Not yet a claim:** 33k of 90k, and the control is a different seed (`b0v3_s0_clean`,
 the paired same-seed control, is now training to remove that confound).
+
+---
+
+## SIDE TASK (logged 2026-09-03, not scheduled) — is the norm swap safe on derain?
+
+**Question.** StudentV3 replaces stock NAFNet's `LayerNorm2d` with `affine_clamp` at full
+resolution (`full_res_norm_type: affine_clamp`, `clamp_bound: 8.0`, `enc_clamp_stages: [3]`,
+`deep_clamp_bound: 32.0`). Could that cost quality?
+
+**What is measured** (`reports/norm_quality.md`, Task 1.5b):
+
+| arm | normalization | BSD68 | Δ | INT8 ms |
+|---|---|---:|---:|---:|
+| Q-A | LayerNorm2d everywhere | 31.019 | +0.000 | 2.513 |
+| Q-F (**ours**) | affine @ full-res, LayerNorm deeper | 31.014 | **-0.005** | 1.580 (1.59x) |
+| Q-E / E1 / E2 / E3 | affine everywhere (+4 rescue attempts) | 25.1-26.7 | -4.3 to -5.9 | **all DIVERGED (nan)** |
+
+So the partial swap is effectively free and buys 1.59x INT8; the full swap is untrainable
+(4 variants, all nan) — which is why only full-resolution was changed.
+
+**The untested part.** That ablation is **denoise-only, w16_b8, 30k iters, single seed**.
+The report's own caveats say derain/dehaze "may respond differently to the loss of
+normalization" and that a 30k ranking "is not guaranteed to hold at full training length."
+
+**Why this matters now.** Derain is the ONLY remaining real gap (-3.482 dB to teacher),
+and it is exactly the task the norm swap was never validated on. Every current arm
+(b0v3, b0v3_dfmg, b0v3_s2, b0v3_s0_clean) carries `affine_clamp` at full-res, so if it
+does cost derain quality, that cost is inside every number we have — invisible, because
+there is no LayerNorm-everywhere 3-task control at 90k.
+
+**Cheapest resolution when a GPU frees:** one arm, `B0V3` with
+`full_res_norm_type: layernorm2d` (everything else identical), 90k, compared to the
+existing `b0v3` seed-matched control on derain. ~1 GPU-day. Until then the correct
+statement is "validated on denoise, assumed on derain."
+
+**Do not** attempt affine-everywhere again without a new stability idea — F6 already
+recorded four failures.
