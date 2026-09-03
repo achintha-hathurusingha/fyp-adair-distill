@@ -549,3 +549,71 @@ architecture, that identically-configured 90k runs differ by **0.51-0.84 dB -- l
 every DFMG delta**. The qbits pair now running is the direct remedy. Independently, the
 committee's harder question stands: **no real on-device latency or INT8 accuracy exists for
 any trained student**, which gates thesis completeness regardless of whether DFMG wins.
+
+
+---
+
+## ARM COMPLETE — B0V3 seed0 (fresh, uninterrupted), 90k, 2026-09-04
+
+The first uninterrupted 90k control. Re-scored through the identical harness.
+**It overturns the DFMG derain headline.**
+
+### 90k clean re-scores, identical harness
+
+| arm | denoise | derain | dehaze | mean |
+|---|---:|---:|---:|---:|
+| B0V3 seed0 (fresh, uninterrupted) | 30.586 | 35.328 | 28.304 | 31.406 |
+| B0V3 seed2 (OOM-killed at 39k, resumed) | 30.591 | 35.038 | 28.327 | 31.318 |
+| B0V3-DFMG v1 (OOM-killed at 33k, resumed) | 30.589 | 35.268 | 28.707 | 31.522 |
+
+### 1. Real seed variance is much SMALLER than feared — and seed1 is the outlier
+
+seed0 vs seed2 (same config, different seed):
+
+| task | diff | vs floor |
+|---|---:|---|
+| denoise | −0.005 | inside |
+| **derain** | **+0.290** | above (floor 0.108) |
+| dehaze | **−0.023** | inside (floor 0.203) |
+| mean | +0.088 | — |
+
+Earlier I reported "0.51 derain / 0.84 dehaze" same-config spread from **seed1 vs seed2**.
+Against seed0 the dehaze spread is only **0.023**. So **seed1 (dehaze 29.167) is the
+outlier**, sitting +0.86 above BOTH seed0 (28.304) and seed2 (28.327).
+
+seed1 was trained 2026-08-30; seed0/seed2 on 2026-09-03. Their saved configs differ only in
+eval roots (read-only), so the likely cause is **code drift between those dates**, not seed.
+**Consequence: seed1 should not be used as a comparator for current arms**, and the
+"0.84 dB dehaze run-to-run swing" figure is withdrawn — the honest same-config dehaze
+spread is ~0.02 dB, and derain ~0.29 dB.
+
+### 2. DFMG's derain advantage does NOT survive a fresh control
+
+| task | DFMG − seed2 (interrupted ctrl) | DFMG − seed0 (FRESH ctrl) | floor |
+|---|---:|---:|---:|
+| denoise | −0.001 | +0.004 | 0.066 |
+| **derain** | **+0.230** | **−0.060** | 0.108 |
+| **dehaze** | **+0.381** | **+0.404** | 0.203 |
+| mean | +0.203 | +0.116 | — |
+
+**Derain: the +0.230 was control-dependent and is retracted.** Against the fresh,
+uninterrupted control DFMG's derain is **−0.060 — inside the floor, i.e. no effect.** The
+apparent gain came from comparing against a control that had itself been degraded by an
+interruption (seed2's derain is 0.290 below seed0's).
+
+**Dehaze: +0.404 SURVIVES.** It reproduces across two independent controls (+0.381 and
++0.404), and is ~2x the dehaze floor. This is the block's real effect.
+
+### 3. Revised conclusion for DFMG v1
+
+**DFMG improves dehaze (~+0.39 dB, consistent across two controls) and does nothing for
+derain or denoise.** The earlier framing — an oriented, rain-targeted frequency block whose
+headline was derain — is not supported by the data. The block's benefit is on the smooth,
+global, low-frequency task, which is exactly where AdaIR's own ablation says frequency
+mining pays most, and exactly what the PI repeatedly argued when questioning the
+derain-centred framing.
+
+**Caveat retained:** both DFMG v1 and seed2 were interrupted and resumed; seed0 was not. So
+the DFMG-vs-seed0 comparison carries an interruption confound in the opposite direction —
+it may *understate* DFMG. A fresh, uninterrupted DFMG run remains the clean test, and it is
+now the single most valuable remaining experiment for Paper 1.
