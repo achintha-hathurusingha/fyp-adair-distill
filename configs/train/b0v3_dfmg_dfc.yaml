@@ -87,6 +87,7 @@ train:
 
 loss:
   name: charbonnier
+  dfc_weight: 0.05   # under loss: so build_config carries it
   eps: 1.0e-3
 
 eval:
@@ -100,5 +101,3 @@ eval:
     derain:  test/derain/rain100L    # Rain100L TEST, 100 pairs; 0/200 content overlap
     dehaze:  test/dehaze/sots_clean  # SOTS-outdoor minus the 75 scenes RESIDE leaks into OTS
   test_sets: [bsd68, rain100L, sots_clean]
-dfmg:
-  dfc_weight: 0.05

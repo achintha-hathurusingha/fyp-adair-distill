@@ -305,7 +305,11 @@ class Trainer:
         # the target is computed from (degraded, clean) with the SAME Plancherel
         # identity the block uses, so it needs no teacher and no FFT. Zero weight
         # = absent, same discipline as feat_weight/freq_weight/aux_weight.
-        self.dfc_weight = float(cfg.get("dfmg", {}).get("dfc_weight", 0.0))
+        # NB: read from cfg["loss"], NOT a top-level "dfmg" key -- build_config()
+        # only carries a fixed set of top-level sections and silently DROPS
+        # unknown ones (measured: a top-level dfmg: block never reached the
+        # trainer, so the DFC term was inert for the whole B0V3-DFMG-V2 run).
+        self.dfc_weight = float(cfg.get("loss", {}).get("dfc_weight", 0.0))
         self._dfc_last = 0.0
         if (self.aux_weight > 0
                 and getattr(self.model, "degradation_head", None) is None

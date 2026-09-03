@@ -377,3 +377,59 @@ bank should stay. If BANK is clean, the DFC target is pulling the gains off the 
 
 **v1 remains the standing DFMG result** (+0.230 derain, +0.381 dehaze vs its matched
 control, both above floor) — unaffected by this.
+
+---
+
+## BUG — the DFC loss was inert for the whole of B0V3-DFMG-V2 (found 2026-09-03 23:45)
+
+### How it was caught
+
+`B0V3-DFMG-BANK` (basis bank ON, `dfc_weight` 0) produced values **bit-identical** to
+`B0V3-DFMG-V2` (basis bank ON, `dfc_weight` 0.05) at both 3k and 6k — dn 28.904 /
+dr 28.131 / dh 26.962 — and identical deltas vs `s0_clean` to three decimals. Two configs
+differing in a loss weight cannot produce identical numbers unless the weight does nothing.
+
+### Root cause
+
+`build_config()` carries only a fixed set of top-level YAML sections and **silently drops
+unknown ones**. Measured on the run's own saved config:
+
+```
+yaml keys  : arch, data, dfmg, eval, experiment, loss, model, optim, schedule, train
+saved keys : arm, config_source, data, description, eval, loss, model, optim, ...
+DROPPED    : arch, dfmg, experiment
+```
+
+My top-level `dfmg: {dfc_weight: 0.05}` block never reached the trainer, so
+`cfg.get("dfmg", {}).get("dfc_weight", 0.0)` returned 0. Confirmed independently: neither
+run's history contains the `dfc_last` field, which is logged whenever `dfc_weight > 0`.
+
+**Same failure class as the pre-registration comment stripped by the trainer earlier** —
+putting configuration somewhere the pipeline does not carry, and getting no error.
+
+### What this changes scientifically
+
+**B0V3-DFMG-V2 was NOT two changes — it was one.** The DFC term was inert, so V2 ≡ BANK.
+Therefore the derain regression (−0.18 to −0.26 over six consecutive checkpoints vs the
+fresh control) is attributable to **the basis-parameterised bank alone**, with the data
+already in hand. No further BANK arm is needed.
+
+**Conclusion: constraining the bank to the oriented basis HURTS derain.** This supports the
+reading I under-weighted: v1's bank drifted away from the oriented basis because oriented is
+not where the optimum lies, and forcing it back costs accuracy. **The free-weight bank (v1)
+stays.**
+
+Correction to the previous note: my self-criticism there ("V2 changed two things at once")
+was wrong in an interesting way — it changed one, because the second never took effect.
+
+### Fix applied
+
+- `trainer.py` now reads `cfg["loss"]["dfc_weight"]` (the `loss` section survives
+  `build_config`), with a comment recording why.
+- `configs/train/b0v3_dfmg_dfc.yaml` moves the weight under `loss:`.
+- `B0V3-DFMG-BANK` stopped at 6k as a bit-identical duplicate of V2.
+- `B0V3-DFMG-DFC` launched 23:50 — **verified `dfc_weight: 0.05` is present in its saved
+  config**, so the term is live. Next verification: `dfc_last` must appear in its history at
+  the 3k checkpoint. If it does not, the term is still inert and the arm must be stopped.
+
+This is now the only untested DFMG change: free-weight bank (as v1) + DFC supervision.
