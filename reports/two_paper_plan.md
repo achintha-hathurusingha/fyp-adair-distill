@@ -326,3 +326,54 @@ finding until that pair lands.
 Note also the absolute numbers sit **below** the earlier uninterrupted runs
 (B0V3 seed1 derain 35.547 vs DFMG's 35.268) — consistent with an interruption penalty
 affecting both arms equally, which is why only the *delta* is interpretable here.
+
+---
+
+## ARM STOPPED — B0V3-DFMG-V2 at 24k, 2026-09-03 22:18
+
+Stopped early on a consistent derain regression against its fresh, uninterrupted control.
+
+`dfmg_v2 − s0_clean`, iteration-matched (both started fresh on devon, neither interrupted —
+the cleanest pair we have):
+
+| iter | derain | dehaze | denoise | mean |
+|---:|---:|---:|---:|---:|
+| 9k | −0.259 | +0.334 | −0.001 | +0.025 |
+| 12k | −0.204 | +0.828 | +0.005 | +0.210 |
+| 15k | −0.183 | +0.756 | +0.025 | +0.199 |
+| 18k | −0.235 | +0.269 | +0.035 | +0.023 |
+| 21k | −0.236 | +0.101 | +0.032 | −0.034 |
+| 24k | −0.201 | +0.411 | +0.038 | +0.083 |
+
+Six consecutive checkpoints, derain −0.18 to −0.26, at/above the early-window floor
+(0.192). **The opposite sign to v1**, which was **+0.386 on derain at the same 24k point**.
+Dehaze positive but swinging as expected for that task.
+
+### My methodology error
+
+**V2 changed two things at once** — the basis-parameterised bank *and* the DFC supervision
+loss — so the regression cannot be attributed. That was my mistake; this project's own
+discipline is one variable at a time, and I broke it.
+
+### The interpretation I under-weighted
+
+I diagnosed v1's bank drifting off the oriented basis (cos 0.05–0.39) as *losing valuable
+geometry*, and built v2 to prevent it. The equally consistent reading is the opposite:
+**training drifted away from oriented because oriented was not optimal**, and v2 forces the
+filters back into a subspace they had deliberately left. The P1.0 oracle showed oriented
+band-gains carry +0.85 dB of *available* headroom with GT access — it never showed that a
+*trained* network's best solution lies in that subspace.
+
+### The ablation now running
+
+| arm | basis bank | dfc_weight | isolates |
+|---|---|---|---|
+| **B0V3-DFMG-BANK** (launched 22:20) | **on** | 0.0 | change 1 — the bank |
+| B0V3-DFMG-DFC (queued) | off | 0.05 | change 2 — the supervision |
+
+Both otherwise identical to `b0v3_dfmg` (v1), seed 0, so v1 is the shared reference.
+If BANK reproduces the derain regression, the constraint is the cause and the free-weight
+bank should stay. If BANK is clean, the DFC target is pulling the gains off the PSNR optimum.
+
+**v1 remains the standing DFMG result** (+0.230 derain, +0.381 dehaze vs its matched
+control, both above floor) — unaffected by this.
