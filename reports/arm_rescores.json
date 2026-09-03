@@ -1,0 +1,22 @@
+{
+  "B0V3 seed2": {
+    "ckpt": "runs/b0v3_s2/B0V3/B0V3_seed2_20260903_024109/last.pth",
+    "iteration": 90000,
+    "clean": {
+      "psnr_denoise_s15": 33.446802388447225,
+      "ssim_denoise_s15": 0.9270711354102475,
+      "psnr_denoise_s25": 30.804133951827914,
+      "ssim_denoise_s25": 0.8788675270695349,
+      "psnr_denoise_s50": 27.520908026396356,
+      "ssim_denoise_s50": 0.7774902183576062,
+      "psnr_denoise": 30.590614788890495,
+      "ssim_denoise": 0.8611429602791295,
+      "psnr_derain": 35.03753730127514,
+      "ssim_derain": 0.964106040271773,
+      "psnr_dehaze": 28.32657649066314,
+      "ssim_dehaze": 0.9677303121023528,
+      "psnr": 31.318242860276257,
+      "ssim": 0.9309931042177517
+    }
+  }
+}

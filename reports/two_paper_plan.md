@@ -232,3 +232,44 @@ statement is "validated on denoise, assumed on derain."
 
 **Do not** attempt affine-everywhere again without a new stability idea — F6 already
 recorded four failures.
+
+---
+
+## ARM COMPLETE — B0V3 seed2 (`b0v3_s2`), 90k, 2026-09-03 18:02
+
+Re-scored from `last.pth` through the identical harness as `clean_eval_rescore.json`
+(raw `ck["model"]`, `Trainer.validate()`, clean sets) — `scripts/rescore_arm.py`,
+recorded in `reports/arm_rescores.json`.
+
+| | denoise | derain | dehaze | mean |
+|---|---:|---:|---:|---:|
+| **B0V3 seed2** (this run) | 30.591 | 35.038 | 28.327 | 31.318 |
+| B0V3 seed1 (existing reference) | 30.649 | 35.547 | 29.167 | 31.788 |
+| **difference** | −0.058 | **−0.509** | **−0.840** | −0.470 |
+| gap to teacher | −0.662 | −3.603 | −1.745 | −2.004 |
+
+### The finding, and its confound
+
+Two runs of the **same architecture and training config** (verified by diffing the runs'
+own saved `config.yaml` — every difference is in the eval section, which is read-only and
+cannot affect training) land **0.509 dB apart on derain and 0.840 dB apart on dehaze**.
+That is **4–9× the recorded reproducibility floors** (derain 0.108–0.192,
+dehaze 0.088–0.203).
+
+**But this is NOT clean seed variance.** `b0v3_s2` was OOM-killed by a collaborator's vLLM
+at 39k and resumed on a different GPU (qbits 4080S → devon 4090). So the spread conflates
+three things: seed, a mid-run interruption, and a hardware change. The floors were measured
+on uninterrupted same-host pairs, so they do not cover this case.
+
+### What this changes about how we read deltas
+
+- **Do not compare any interrupted arm against an uninterrupted reference.** The
+  `B0V3-KD-FEAT` / `B0V3` seed1 numbers came from uninterrupted runs; `b0v3_s2` and
+  `b0v3_dfmg` were both interrupted and resumed.
+- **`b0v3_dfmg` vs `b0v3_s2` remains the fairest available comparison** — both were
+  interrupted and resumed under the same circumstances, so that confound largely cancels
+  in their delta. It stays the primary DFMG read.
+- **The cleanest pair going forward is `b0v3_dfmg_v2` vs `b0v3_s0_clean`** — both started
+  fresh on devon today and have not been interrupted. That is now the comparison to trust.
+- An uninterrupted seed pair is still needed to put a real number on 90k seed variance.
+  Until then, treat any single-pair delta below ~0.5 dB as unproven.
