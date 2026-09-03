@@ -159,3 +159,39 @@ qbits ~07:20 and OOM-killed BOTH our jobs within 3 minutes (b0v3_dfmg at 33k, b0
 fire between 06:07 and 11:52, so this went unhandled for ~4.5 h. Both runs were migrated
 to devon (now fully free) and **resumed from their checkpoints** — no iterations lost.
 **Lesson: qbits is not safe for unattended multi-hour runs while the vLLM server is in use.**
+
+---
+
+## Teacher reference SETTLED — 2026-09-03 12:20 (`scripts/eval_teacher_all_tasks.py`, fresh run)
+
+**All-in-one AdaIR teacher (`adair3d.ckpt`) on the student's own clean eval sets**
+(bsd68 / rain100L / sots_clean, identical harness):
+
+| task | teacher | B0V3-KD-FEAT @90k (clean) | gap |
+|---|---:|---:|---:|
+| denoise | 31.2534 | 30.794 | 0.459 |
+| derain  | 38.6412 | 35.159 | 3.482 |
+| dehaze  | **30.0719** | 29.744 | **0.328** |
+| mean    | 33.3222 | | |
+
+**Two things resolved.**
+
+1. **The dehaze contradiction is explained: two different teachers.** `sots_clean_gap.json`
+   reports 31.330 on sots_clean — that is the **single-task dehaze SPECIALIST**
+   (`adair-single-dehaze.ckpt`). The **all-in-one** teacher scores **30.072** on the same
+   set, giving exactly the recorded 0.328 gap. Both numbers were always correct; the
+   checkpoint difference had not been noted. For an all-in-one student the correct
+   reference is **30.072**, not 31.330.
+2. **The results-audit "UNVERIFIABLE" flag on the teacher table is cleared.** denoise
+   31.2534 and derain 38.6412 are re-derived from scratch here, matching the values the
+   plan had only asserted in prose. All three corrected gaps (3.482 / 0.459 / 0.328)
+   reproduce exactly.
+
+**Consequence for DFMG.** The dehaze teacher gap is only **0.328 dB** while DFMG's
+measured dehaze gain over a matched control is **+0.492 dB** at 33k. If that gain survived
+to convergence the student's dehaze would reach ~30.24, i.e. **past the all-in-one
+teacher**. On derain the same gain closes only ~12% of the 3.482 dB gap. This is the
+quantitative reason dehaze — not derain — is the task where this block can plausibly
+reach teacher parity, and it corroborates the PI's repeated push against derain-centering.
+**Not yet a claim:** 33k of 90k, and the control is a different seed (`b0v3_s0_clean`,
+the paired same-seed control, is now training to remove that confound).
