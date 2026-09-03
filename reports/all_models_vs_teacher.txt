@@ -13,8 +13,8 @@ B0V3                                        7.45M   30.649  35.547  29.167  31.7
 S1.1 b0v3 7.45M                             7.45M   30.649  35.547  29.167  31.788   test-set eval | final @90000
 B0V2-KD-FEAT                                7.45M   30.693  35.133  29.171  31.666   clean re-score | final @90000
 B0V3-DFMG  (freq block)                     7.47M   30.590  35.268  28.747  31.535   in-training (clean) | RUNNING @90k/90k
+B0V3 seed0 (paired control)                 7.45M   30.588  35.337  28.254  31.393   in-training (clean) | RUNNING @87k/90k
 B0V3 seed2 (control)                        7.45M   30.591  35.041  28.284  31.305   in-training (clean) | RUNNING @90k/90k
-B0V3 seed0 (paired control)                 7.45M   30.516  35.056  27.841  31.138   in-training (clean) | RUNNING @54k/90k
 S1.1 w16-deep 14.47M                       14.47M   30.346  34.154  28.785  31.095   test-set eval | final @33000
 DERAIN-ONLY (GT-only, single-task)          7.45M     --    37.135    --      --     in-training (clean) | final @39k (peak @27k)
 DERAIN-ONLY-KD (+KD, single-task)           7.45M     --    37.182    --      --     in-training (clean) | final @90k (peak @60k)
@@ -33,8 +33,8 @@ B0V3                                         -0.604   -3.095   -0.905   -1.535
 S1.1 b0v3 7.45M                              -0.604   -3.095   -0.905   -1.535
 B0V2-KD-FEAT                                 -0.560   -3.508   -0.901   -1.657
 B0V3-DFMG  (freq block)                      -0.663   -3.373   -1.324   -1.787
+B0V3 seed0 (paired control)                  -0.665   -3.304   -1.818   -1.929
 B0V3 seed2 (control)                         -0.662   -3.601   -1.787   -2.017
-B0V3 seed0 (paired control)                  -0.737   -3.586   -2.231   -2.185
 S1.1 w16-deep 14.47M                         -0.907   -4.487   -1.287   -2.227
 DERAIN-ONLY (GT-only, single-task)                    -1.507                  
 DERAIN-ONLY-KD (+KD, single-task)                     -1.459                  

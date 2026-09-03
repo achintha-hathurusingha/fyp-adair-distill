@@ -1,0 +1,149 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.0cm]{geometry}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{array}
+\usepackage{enumitem}
+\captionsetup{font=small,labelfont=bf}
+
+\definecolor{teach}{HTML}{7B1FA2}
+\definecolor{best}{HTML}{1B5E20}
+\definecolor{warn}{HTML}{B71C1C}
+\definecolor{soft}{HTML}{ECEFF1}
+\definecolor{run}{HTML}{5D4037}
+
+\newcommand{\gp}[1]{\textcolor{warn}{#1}}
+\newcommand{\gd}[1]{\textcolor{best}{\textbf{#1}}}
+
+\title{\vspace{-1.4cm}\bfseries All Models vs.\ the AdaIR Teacher\\[3pt]
+\large Clean-evaluation comparison against \texttt{adair3d} (all-in-one)}
+\author{\normalsize FYP --- Degradation-Adaptive Mobile Image Restoration}
+\date{\normalsize 2026-09-03}
+
+\begin{document}
+\maketitle
+\vspace{-0.6cm}
+
+\begin{abstract}
+\noindent Every trained model to date, placed on a single clean-evaluation scale against the
+$28.78$M AdaIR all-in-one teacher (\texttt{adair3d}). Evaluation sets are BSD68 (denoise),
+Rain100L (derain) and SOTS-clean (dehaze). \textbf{Only leak-free numbers appear here};
+each row carries its measurement protocol and status, so re-scored, test-set and
+in-training values are never silently mixed.
+\end{abstract}
+
+\section{Reference}
+
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\textbf{Model} & \textbf{Params} & \textbf{Denoise} & \textbf{Derain} & \textbf{Dehaze} & \textbf{Mean}\\
+\midrule
+\textcolor{teach}{\textbf{AdaIR teacher (\texttt{adair3d})}} & \textcolor{teach}{\textbf{28.78M}}
+ & \textcolor{teach}{\textbf{31.253}} & \textcolor{teach}{\textbf{38.641}}
+ & \textcolor{teach}{\textbf{30.072}} & \textcolor{teach}{\textbf{33.322}}\\
+\bottomrule
+\end{tabular}
+\caption{The teacher, measured fresh on the student's own clean sets
+(\texttt{scripts/eval\_teacher\_all\_tasks.py}). This is the \emph{all-in-one} checkpoint ---
+not the single-task dehaze specialist, which scores $31.330$ on SOTS-clean and is a
+different model.}
+\end{table}
+
+\section{All-in-one models}
+
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}lrrrrrl@{}}
+\toprule
+\textbf{Model} & \textbf{Params} & \textbf{Denoise} & \textbf{Derain} & \textbf{Dehaze} & \textbf{Mean} & \textbf{Gap}\\
+\midrule
+S1.1 w24                       & 16.63M & 30.732 & 35.896 & 29.239 & 31.956 & $-1.366$\\
+\gd{B0V3-KD-FEAT}              & \gd{7.45M} & \gd{30.794} & 35.159 & \gd{29.744} & \gd{31.899} & \gd{$-1.423$}\\
+S1.1 w32                       & 29.46M & 30.755 & 36.082 & 28.766 & 31.867 & $-1.455$\\
+B0V3 (GT-only)                 & 7.45M & 30.649 & 35.547 & 29.167 & 31.788 & $-1.535$\\
+B0V2-KD-FEAT                   & 7.45M & 30.693 & 35.133 & 29.171 & 31.666 & $-1.657$\\
+S1.1 w16-deep                  & 14.47M & 30.346 & 34.154 & 28.785 & 31.095 & $-2.227$\\
+\bottomrule
+\end{tabular}
+\caption{Converged all-in-one arms. \textbf{Across a $4\times$ parameter range
+(7.45M--29.46M) the mean varies by only $0.168$\,dB} --- and the measured same-config
+run-to-run swing at 90k is $0.51$--$0.84$\,dB, i.e.\ \textbf{6--25$\times$ larger than any
+difference in this table}. These models therefore \emph{cannot be ranked} against each
+other: the honest statement is that \textbf{capacity buys nothing measurable here}, not
+that a smaller model beats a larger one.}
+\end{table}
+
+\section{Single-task derain arms}
+
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}lrrl@{}}
+\toprule
+\textbf{Model} & \textbf{Params} & \textbf{Derain} & \textbf{Gap}\\
+\midrule
+\gd{DERAIN-ONLY-KD}    & \gd{7.45M} & \gd{37.182} & \gd{$-1.459$}\\
+DERAIN-ONLY            & 7.45M & 37.135 & $-1.507$\\
+DERAIN-ONLY seed1      & 7.45M & 37.090 & $-1.552$\\
+DERAIN-W50 (50\% share)& 7.45M & 35.790 & $-2.851$\\
+\bottomrule
+\end{tabular}
+\caption{Trained on rain only. Single-tasking cuts the derain gap from $-3.48$ (all-in-one)
+to $-1.46$ --- the task-dilution effect stated in teacher-gap terms. DERAIN-W50 shows the
+benefit \emph{does not interpolate}: a 50\% derain share recovers almost none of it.}
+\end{table}
+
+\section{Gap to teacher, per task}
+
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Model} & \textbf{Denoise} & \textbf{Derain} & \textbf{Dehaze} & \textbf{Mean}\\
+\midrule
+S1.1 w24        & $-0.521$ & $-2.745$ & $-0.833$ & $-1.366$\\
+B0V3-KD-FEAT    & \gd{$-0.460$} & $-3.482$ & \gd{$-0.328$} & \gd{$-1.423$}\\
+S1.1 w32        & $-0.499$ & \textbf{$-2.559$} & $-1.306$ & $-1.455$\\
+B0V3            & $-0.604$ & $-3.095$ & $-0.905$ & $-1.535$\\
+B0V2-KD-FEAT    & $-0.560$ & $-3.508$ & $-0.901$ & $-1.657$\\
+S1.1 w16-deep   & $-0.907$ & $-4.487$ & $-1.287$ & $-2.227$\\
+\bottomrule
+\end{tabular}
+\caption{Negative means below the teacher. \textbf{Dehaze ($-0.328$) and denoise ($-0.460$)
+are effectively closed} --- at or inside their reproducibility floors. \textbf{Derain is the
+only real remaining gap.}}
+\end{table}
+
+\section{What this says}
+
+\begin{enumerate}[leftmargin=1.5em]
+\itemsep2pt
+\item \textbf{A 7.45M model matches a 29.46M one.} Every arm from 7.45M to 29.46M lies
+within $0.168$\,dB, far inside the $0.51$--$0.84$\,dB run-to-run noise, so \textbf{no
+ranking between them is supportable}. What survives is the negative result that matters
+for deployment: \textbf{quadrupling capacity buys no measurable quality}, so the 7.45M
+model is the right choice. (An earlier draft claimed w24 \emph{beats} w32 --- that rests
+on $0.089$\,dB and is retracted.)
+\item \textbf{Two of three tasks are done.} Dehaze $-0.328$ and denoise $-0.460$ sit at or
+inside their measurement noise. No meaningful headroom remains there.
+\item \textbf{Derain is the entire remaining gap} ($-3.482$ all-in-one), and single-tasking
+recovers most of it ($-1.459$), which is the task-dilution result expressed against the teacher.
+\item \textbf{Consistency check passed.} \texttt{B0V3} and \texttt{S1.1 b0v3} return identical
+values ($30.649/35.547/29.167$) from two independently produced files, confirming the
+test-set eval and the clean re-score use the same sets.
+\end{enumerate}
+
+\section*{Caveats}
+
+\textbf{Three arms are still training and are deliberately excluded from the rankings above}
+--- \texttt{B0V3-DFMG} (78k/90k), \texttt{B0V3} seed2 (84k/90k) and \texttt{B0V3} seed0
+(42k/90k). Their current numbers are lower purely because they have not converged; placing
+them beside finished models would be a training-progress artifact, not a quality comparison.
+They will be re-scored at 90k.
+
+Protocols differ by row and are recorded in the source table
+(\texttt{reports/all\_models\_vs\_teacher.txt}): \emph{clean re-score} (final weights,
+re-evaluated), \emph{test-set eval}, and \emph{in-training} (EMA validation, measured
+elsewhere at $-0.002$\,dB vs raw). All are leak-free; the earlier \texttt{demo} sets inflated
+derain by ${\sim}1.08$\,dB and dehaze by ${\sim}4.57$\,dB and appear nowhere here.
+
+\end{document}

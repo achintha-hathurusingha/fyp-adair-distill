@@ -433,3 +433,119 @@ was wrong in an interesting way — it changed one, because the second never too
   the 3k checkpoint. If it does not, the term is still inert and the arm must be stopped.
 
 This is now the only untested DFMG change: free-weight bank (as v1) + DFC supervision.
+
+
+---
+
+# TWO-AGENT REVIEW — 2026-09-04
+
+A plan-review agent and a targeted literature-review agent, run in parallel against the
+current state. Both produced corrections to claims this project was making.
+
+## A. The oracle-vs-regression tension is RESOLVED — they measure different axes
+
+P1.0 fixes an oriented band **geometry** and asks only whether per-image combination
+weights (alpha) beat one global alpha. That is the +0.82-0.95 dB adaptivity headroom.
+It says **nothing** about whether the filter *shapes* must stay oriented.
+
+`OrientedBasisBank` tested the different question -- constraining the depthwise filter
+shapes to a 3-atom dictionary -- and regressed derain. So the finding is
+**"an unsupervised oriented-SHAPE constraint hurts"**, NOT "adaptive band gating fails".
+
+This is consistent with the project's own S0.1 result, which already showed that at
+deployment an oriented bank and a free k x k conv have **identical capacity**
+("orientation is an inductive bias, not capacity"), and -- decisively -- that a **random
+support of the same size loses 0.86-2.05 dB**. A 3-atom basis is far more restrictive than
+oriented4's 49 taps, and v1's free bank had drifted to cosine 0.05-0.39 from its oriented
+init: gradient descent wanted something outside that span. Forcing it back in is
+structurally the wrong-subspace experiment S0.1 already showed is costly.
+
+**The literature independently confirms the regime boundary.** No paper was found where a
+fixed oriented dictionary beats free filters in restoration; every positive DCFNet/steerable
+result is *classification*. FILTRA reports steerable filters are disadvantaged on
+high-frequency-texture data; Wang et al. (ICML'22) show strict structured constraints hurt
+when the true symmetry is **imperfect** -- and rain is imperfectly oriented (curved,
+motion-blurred, continuously angled). Our -0.18 to -0.26 dB sits exactly where theory
+predicts. **This converts a failed experiment into a defensible negative result with a
+mechanism.**
+
+## B. CORRECTION -- "capacity turns over" is NOT supported, and is retracted
+
+| comparison | delta | vs run-to-run noise (0.51-0.84 dB) |
+|---|---:|---|
+| total spread 7.45M -> 29.46M (4x params) | 0.168 dB | 3-5x smaller |
+| w24 - w32 ("turnover") | **0.089 dB** | **6-9x smaller** |
+| w24 - B0V3-KD-FEAT | 0.057 dB | 9-15x smaller |
+
+Every capacity difference is far inside the noise this project measured on its own
+architecture. **We cannot rank these models.** The claim "w24 beats w32 / capacity turns
+over" is withdrawn from the comparison PDF and this plan.
+
+**What survives, and it is the claim that matters for deployment:** quadrupling capacity
+buys **no measurable quality**, so 7.45M is the right choice. That is a clean negative
+result; the ranking was never supportable.
+
+## C. Paper 1's contribution statement names an UNBUILT component
+
+The stated contribution includes "a softmax-free LKA refine stage". **No LKA class exists
+anywhere in `src/`** -- `decoder_freq_mining.py` implements bank -> power -> squeeze-excite
+-> merge -> residual only. Stage P1.2 ("ablate mining vs refine") is therefore
+**unexecutable as written**.
+
+Also: "oriented" now describes only the **initialisation**, not the trained artifact
+(cosine-to-init as low as 0.05).
+
+**Revised one-sentence claim:** *A plain depthwise gate computes its own per-band spectral
+power via a verified Plancherel identity (conv -> square -> pool), with no FFT; seeding it
+at an oriented, rain-geometry-matched init helps optimisation, but the filters must stay
+free -- constraining them to remain oriented measurably hurts derain.*
+
+## D. NOVELTY -- partly pre-empted, must be narrowed
+
+- **Pre-empted:** "a CNN can emit frequency information without an FFT" -- FcaNet (ICCV'21)
+  already proved GAP is the lowest DCT coefficient and built multi-spectral channel
+  attention from fixed-basis spatial projections with no FFT; *Learning in the Frequency
+  Domain* (CVPR'20) did FFT-free frequency-domain learning the same year. Also pre-empted:
+  "mine and modulate frequency subbands in a restoration decoder" (AdaIR / SFNet / FSNet /
+  CSNet).
+- **NOT pre-empted:** the Plancherel `conv -> square -> pool` identity as an *exact,
+  numerically verified* band-**power** estimator (not merely DCT-analogous), used for
+  decoder-stage gating in all-in-one restoration, with systematic NPU op-level export
+  verification. No source combines that triad.
+
+## E. Documentation hazard -- "+0.85 dB" names two different quantities
+
+The figure is used for BOTH S0.1's synthetic-rain linear ceiling (whose **real-rain** value
+is only +0.22-0.28 dB, and which `attention_decoder.md` explicitly says does not apply to
+the benchmark) AND P1.0's Rain100L adaptivity headroom. **Any thesis text must disambiguate
+which one it cites.**
+
+## F. Stale claims corrected
+
+`student_v3/design.md` sections 6 and 7 are falsified and now carry a dated correction:
+"Feature-KD has never helped" (B0V3-KD-FEAT is the best all-in-one model) and "Not yet
+trained". **Live consequence: both DFMG configs are GT-only on that superseded rationale,
+so DFMG has never been combined with the best model.**
+
+## G. Revised priority order
+
+1. Finish `b0v3_s0_clean` -> first uninterrupted seed-variance number (needed to interpret
+   every delta so far). *In flight.*
+2. **Confirm v1 fresh-vs-fresh** before trusting +0.230/+0.381. *In flight on qbits as
+   `b0v3_dfmg_s1` + `b0v3_ctrl_s1`, a matched same-seed pair -- this closes the gap the
+   review flagged, where the original confirmation slot had been diverted to the
+   constrained-bank variant.*
+3. Resolve the DFC arm (`dfc_last` now confirmed logging, so the term is live).
+4. **DFMG + KD-FEAT** -- untested, and the second lever on the ~2 dB of the derain gap that
+   is task competition.
+5. **Export + real INT8 latency/accuracy** -- still the single largest unmet requirement;
+   no trained student has ever been measured on device.
+6. Norm-swap-on-derain (*in flight*), then stop repeating capacity claims.
+
+## H. The biggest threat, restated
+
+Every DFMG delta reported so far is **n=1**, in a project that proved tonight, on this exact
+architecture, that identically-configured 90k runs differ by **0.51-0.84 dB -- larger than
+every DFMG delta**. The qbits pair now running is the direct remedy. Independently, the
+committee's harder question stands: **no real on-device latency or INT8 accuracy exists for
+any trained student**, which gates thesis completeness regardless of whether DFMG wins.

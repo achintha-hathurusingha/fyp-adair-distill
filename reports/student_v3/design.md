@@ -191,3 +191,21 @@ ablations the toggles enable.
 8. Cui, Zamir, Khan, Knoll, Shah & Khan. *AdaIR.* ICLR 2025. https://arxiv.org/abs/2403.14614
 9. Cui et al. *Selective Frequency Network for Image Restoration* (SFNet). ICLR 2023 · *Image Restoration via Frequency Selection* (FSNet). TPAMI.
 10. *A Comparative Study of Image Restoration Networks for General Backbone Network Design.* https://arxiv.org/abs/2310.11881
+
+---
+
+## CORRECTIONS 2026-09-04 — two sections above are now falsified
+
+**Section 6 ("Why B0V3 is GT-only") is stale.** It states *"Feature-KD has never helped on
+this protocol"*, citing kd_feature_multitask and test07_b. That is no longer true:
+**B0V3-KD-FEAT is now the best all-in-one model in the project** (mean gap -1.423 dB to the
+teacher, vs GT-only B0V3's -1.535). Feature-KD helps dehaze +0.577 and denoise +0.144; it
+costs derain -0.388, and a later single-task arm showed that derain cost is *task
+competition*, not intrinsic to KD (KD alone on derain = +0.047 dB, inside the floor).
+
+**Consequence, and it is a live gap:** both DFMG configs were made GT-only on the strength
+of this now-superseded rationale, so **DFMG has never been combined with the project's best
+model.** That combination is untested and is a priority experiment.
+
+**Section 7 ("Not yet trained") is stale.** StudentV3 has been trained many times since
+(b0v3 seeds 0/1/2, b0v3_kd_feat, b0v3_dfmg, and more).
