@@ -18,5 +18,25 @@
       "psnr": 31.318242860276257,
       "ssim": 0.9309931042177517
     }
+  },
+  "B0V3-DFMG v1": {
+    "ckpt": "runs/b0v3_dfmg/B0V3-DFMG/B0V3-DFMG_seed0_20260903_031753/last.pth",
+    "iteration": 90000,
+    "clean": {
+      "psnr_denoise_s15": 33.451845516776075,
+      "ssim_denoise_s15": 0.9266575490227331,
+      "psnr_denoise_s25": 30.800185660598487,
+      "ssim_denoise_s25": 0.8787387710283711,
+      "psnr_denoise_s50": 27.51642182274092,
+      "ssim_denoise_s50": 0.7780583494898927,
+      "psnr_denoise": 30.58948433337183,
+      "ssim_denoise": 0.8611515565136657,
+      "psnr_derain": 35.26787187325232,
+      "ssim_derain": 0.9658767929574787,
+      "psnr_dehaze": 28.707401063307948,
+      "ssim_dehaze": 0.967876203300092,
+      "psnr": 31.521585756644033,
+      "ssim": 0.9316348509237455
+    }
   }
 }

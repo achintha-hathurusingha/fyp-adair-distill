@@ -273,3 +273,56 @@ on uninterrupted same-host pairs, so they do not cover this case.
   fresh on devon today and have not been interrupted. That is now the comparison to trust.
 - An uninterrupted seed pair is still needed to put a real number on 90k seed variance.
   Until then, treat any single-pair delta below ~0.5 dB as unproven.
+
+---
+
+## ARM COMPLETE — B0V3-DFMG v1, 90k, 2026-09-03 18:21
+
+First full-length result for the frequency-mining block. Both arms re-scored from
+`last.pth` through the identical harness (`scripts/rescore_arm.py`, raw weights, clean
+sets), so this is a like-for-like comparison.
+
+| arm (90k, clean) | denoise | derain | dehaze | mean |
+|---|---:|---:|---:|---:|
+| **B0V3-DFMG v1** | 30.589 | **35.268** | **28.707** | **31.522** |
+| B0V3 seed2 (matched control) | 30.591 | 35.038 | 28.327 | 31.318 |
+| **delta** | −0.001 | **+0.230** | **+0.381** | **+0.203** |
+
+### Against the seed-noise floors (late window)
+
+| task | delta | floor | ratio | verdict |
+|---|---:|---:|---:|---|
+| derain | +0.230 | 0.108 | **2.1×** | above floor |
+| dehaze | +0.381 | 0.203 | **1.9×** | above floor |
+| denoise | −0.001 | 0.066 | 0.0× | flat — as designed (nothing added for denoise) |
+
+### Gap to the AdaIR teacher
+
+| | denoise | derain | dehaze | mean |
+|---|---:|---:|---:|---:|
+| DFMG v1 | −0.664 | −3.373 | −1.364 | **−1.801** |
+| control | −0.663 | −3.604 | −1.745 | −2.004 |
+
+The block closes **0.203 dB of the mean teacher gap** relative to its own control, with the
+gain split across derain (+0.230) and dehaze (+0.381) and denoise untouched — exactly the
+designed behaviour.
+
+### Verdict: promising, NOT established
+
+Both task deltas clear their floors by ~2×, and the denoise null is a good sign the effect
+is not a global shift. **But this is a single pair (n=1)**, and today's `b0v3_s2` completion
+showed that two same-config runs can differ by **0.51 derain / 0.84 dehaze** at 90k — larger
+than these deltas — once an interruption is involved.
+
+Mitigating that: **DFMG v1 and its control were both OOM-killed and resumed under the same
+circumstances**, so that confound largely cancels in their delta. This is the fairest
+comparison currently available.
+
+**Confirmation comes from `b0v3_dfmg_v2` vs `b0v3_s0_clean`** — both started fresh on devon,
+neither interrupted. If that pair reproduces a positive delta of similar size, the effect is
+real; if it collapses, this was run-to-run variation. Do not quote +0.230/+0.381 as a
+finding until that pair lands.
+
+Note also the absolute numbers sit **below** the earlier uninterrupted runs
+(B0V3 seed1 derain 35.547 vs DFMG's 35.268) — consistent with an interruption penalty
+affecting both arms equally, which is why only the *delta* is interpretable here.
