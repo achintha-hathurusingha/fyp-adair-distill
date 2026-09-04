@@ -1,0 +1,132 @@
+% ============================================================================
+\appendix
+\chapter{Qualitative Comparison}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.99\textwidth]{visual_comparison.png}
+\caption{Restoration output across models and degradations. The numeric tables in
+Chapter~\ref{ch:results} are the evidence; this figure is included because a PSNR table
+cannot show \emph{how} a model fails. Note in particular the dehaze row, where the
+LayerNorm variant is visibly hazier with washed-out colour --- the same failure the
+$-0.466$\,dB measurement reports, arrived at independently.}
+\end{figure}
+
+\chapter{Infrastructure and Reproducibility}
+
+\section{Compute}
+
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{host} & \textbf{GPU} & \textbf{memory} & \textbf{role} \\
+\midrule
+devon & RTX 4090 & 24.5\,GB & primary training, evaluation, export \\
+qbits & RTX 4080 SUPER & 16.4\,GB & secondary training; shared with other users \\
+Qualcomm AI Hub & Snapdragon 8 Gen 3 & --- & on-device quantise / compile / profile \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{A shared-resource lesson worth recording.} The secondary host is shared. A
+cooperative kill-switch was deployed so any user could reclaim the GPU without
+administrator rights, by creating a flag file. The first version placed that flag in
+\texttt{/tmp}, which carries the sticky bit --- meaning our own process \textbf{could not
+delete a flag another user had created}. The removal failed silently, the flag persisted,
+and when the watcher was re-armed ten hours later it fired instantly and killed two freshly
+started runs 90 seconds in.
+
+The fix was twofold: move the flag to a directory we own (so it can always be cleared,
+whoever created it) and record the flag's modification time at arm time so that only a
+\emph{new} request can fire. \textbf{A safety mechanism that cannot reset itself is a
+booby trap}, and this one destroyed exactly the work it existed to protect.
+
+\section{Determinism and its limits}
+
+Seeding is half-applied: same-configuration runs diverge, which is why every comparison in
+this report is stated against a measured floor rather than assumed reproducible.
+Degradation synthesis \emph{is} deterministic --- noise realisations are a function of the
+image filename, and file listings are sorted --- so the evaluation inputs are identical
+across machines even though the training trajectory is not.
+
+\section{Checkpoint and scoring discipline}
+
+All clean re-scores use \texttt{last.pth} with the \emph{raw} weights, not the EMA shadow,
+evaluated through the same locked harness as training-time validation. This matters: mixing
+EMA and raw numbers, or mixing \texttt{best.pth} and \texttt{last.pth}, produces differences
+of the same order as the effects under test.
+
+\chapter{Literature Consulted}
+
+122 works were catalogued across twelve themes during this project. The full annotated
+bibliography lives in the repository; the structure is reproduced here because the
+\emph{shape} of the reading is itself part of the record --- in particular sections~3 and 5,
+which contain the prior art that constrains what this project may claim.
+
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}rlp{7.4cm}@{}}
+\toprule
+\textbf{\#} & \textbf{theme} & \textbf{why it mattered here} \\
+\midrule
+1 & The teacher, all-in-one restoration & AdaIR, AirNet, PromptIR, DA-CLIP, InstructIR --- the comparison class \\
+2 & Backbone architecture & NAFNet, Restormer; the controlled study showing NAFNet's spatial-reach deficit \\
+3 & Frequency-domain restoration & \textbf{includes prior art that pre-empts the general FFT-free claim} \\
+4 & Classical signal processing & Plancherel, steerable filters --- the basis of the first block \\
+5 & Structured / fixed-basis filters & \textbf{and why our fixed-basis variant failed} \\
+6 & Oracle-versus-reachable gap & how to read an oracle bound honestly \\
+7 & Task interference in multi-task restoration & the mechanism behind the derain KD penalty \\
+8 & Capacity and scaling & context for the retracted capacity claim \\
+9 & Attention, and why the student has none & MDTA's operator profile \\
+10 & Knowledge distillation & Hinton; Cho \& Hariharan on teacher capacity; FitNets \\
+11 & Degradation physics and priors & Koschmieder, dark channel prior, rain-layer decomposition \\
+12 & Deployment / on-device & quantisation, NPU operator support \\
+\bottomrule
+\end{tabular}
+\caption{Two sections deserve emphasis. \textbf{Section 3} contains work that pre-empts any
+\emph{general} claim to FFT-free frequency processing --- which is why this report's claim is
+narrowed to operator replacement on a specific teacher. \textbf{Section 5} documents why
+constraining filters to a fixed oriented basis was predictable in hindsight: no published
+work shows a fixed dictionary beating free filters in restoration, and structured
+constraints are known to hurt when the true symmetry is imperfect.}
+\end{table}
+
+\chapter{Reading This Report Adversarially}
+
+A short guide for a reviewer with limited time, pointing at the weakest joints rather than
+the strongest results.
+
+\begin{enumerate}[leftmargin=1.6em,itemsep=4pt]
+\item \textbf{Attack the $n$.} Almost every headline is $n{=}1$. The project has already had
+  three claims overturned by the arrival of a second control
+  (Chapter~\ref{ch:negative}); there is no reason to believe the remaining ones are immune.
+  The width$\times$KD result and the on-device measurement are both single runs.
+
+\item \textbf{Attack the confound.} The dark channel prior and strip pooling were added in
+  the \emph{same} change and have never been separated. The new frequency block's arm
+  changes both the block and the teacher. Neither can support a causal attribution as it
+  stands, and both are labelled accordingly.
+
+\item \textbf{Attack the floors.} They are measured from same-configuration run pairs, but a
+  single difference draw has a coefficient of variation of $0.756$, so the floors
+  themselves carry wide uncertainty. A delta at $1.0$--$1.5\times$ its floor --- which
+  includes two of the three frequency-block replicates --- is not comfortably outside noise.
+
+\item \textbf{Attack the comparison class.} Our numbers are not directly comparable to
+  published leaderboards: all-in-one papers report SOTS-\emph{outdoor} and RGB Rain100L,
+  specialists often report Y-channel and SOTS-\emph{indoor}, and our teacher reproduction
+  scores below its paper's figures on all three tasks. No cross-paper PSNR claim is made
+  anywhere in this report, deliberately.
+
+\item \textbf{Do not attack the deployability table.} It is the one part resting on
+  categorical, reproducible facts rather than differences of tenths of a dB: a model either
+  produces an ONNX graph or it does not, and both failures here were reproduced across
+  three opsets and two exporters.
+\end{enumerate}
+
+\begin{center}
+\fbox{\begin{minipage}{0.93\textwidth}
+\textbf{The single most important open check}, stated so it is not lost: does the
+width-24 GT-only control, currently training, show that the $+0.619$\,dB mean gain came
+from width, from distillation, or from their interaction? Until it lands, the project's
+headline result is a \emph{conjunction} --- ``width 24 with KD'' --- and not an attribution.
+\end{minipage}}
+\end{center}

@@ -1,0 +1,278 @@
+% ============================================================================
+\chapter{Frequency Mining: Three Attempts}
+\label{ch:freq}
+
+This chapter documents the project's central architectural line of enquiry: whether an
+FFT-free block can reproduce what a frequency-domain teacher does. It is written in the
+order the work actually happened, including the point at which the initial premise was
+falsified.
+
+\section{The original premise, and its falsification}
+
+The project set out to beat AdaIR on \textbf{deraining} with an oriented, local frequency
+block, on the argument that AdaIR's isotropic FFT mask cannot represent oriented rain
+streaks. That premise is now falsified from three independent directions:
+
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{source} & \textbf{where frequency machinery measurably matters} \\
+\midrule
+AdaIR's own FMiM ablation ($+1.58$\,dB) & measured on \textbf{dehaze} \\
+Repaired-mask on/off ablation & \textbf{dehaze} $+0.244$ ($p=3.3\mathrm{e}{-3}$); derain $+0.037$; denoise null \\
+Our own DFMG block & \textbf{dehaze} positive; derain null \\
+\bottomrule
+\end{tabular}
+\caption{Frequency machinery in restoration is a \textbf{dehazing mechanism}. We aimed it
+at deraining. The block was never failing --- it landed exactly where the literature and
+the teacher's own ablation say such methods land.}
+\end{table}
+
+\cw{A caveat on independence.} Our track and the teacher-side track never exchanged
+results, so the agreement is uncontaminated. But both evaluate haze on SOTS under the same
+protocol, so this is \emph{corroboration on shared data}, not replication on independent
+data.
+
+\section{Attempt 1: DFMG, via the Plancherel identity}
+
+\subsection{Construction}
+
+The first block estimated per-band spectral power with no FFT at all. For a band-pass
+filter $g_b$, Plancherel's theorem gives
+\begin{equation}
+P_b(x) \;=\; \frac{1}{N}\sum_{f\in b}|X(f)|^2 \;=\; \mathop{\mathrm{mean}}_{\text{pixels}}\big[(g_b * x)^2\big]
+\label{eq:planch}
+\end{equation}
+so \textbf{convolve, square, global-average-pool} is an exact per-band spectral-power
+estimator. Verified numerically to $1.97\times10^{-16}$; with a finite $k\times k$ kernel
+the correlation to the true band power is $0.86$--$0.997$.
+
+The block applies a static oriented depthwise bank, reads band power by
+Equation~\eqref{eq:planch}, mines per-band gains with a squeeze-excite MLP, merges the
+gated bands with a grouped $1\times1$, and adds a residual. Cost: \textbf{22,184
+parameters, $+0.30\%$}; six operator types, zero UNKNOWN.
+
+\subsection{Result: the dehaze effect does not replicate at its claimed magnitude}
+\label{sec:dfmg-repl}
+
+Three DFMG-family replicates now exist against the \emph{same} fresh control
+(B0V3 seed 0: denoise 30.5859, derain 35.3277, dehaze 28.3038):
+
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}lrrrl@{}}
+\toprule
+\textbf{replicate} & \textbf{denoise} & \textbf{derain} & \textbf{dehaze} & \textbf{dehaze vs 0.203 floor} \\
+\midrule
+v1 & $+0.004$ & $-0.060$ & $+0.404$ & $1.99\times$ --- outside \\
+fresh & $+0.006$ & $+0.055$ & \cw{$+0.184$} & \cw{$0.91\times$ --- INSIDE} \\
+DFC (loss inert) & $-0.016$ & $-0.084$ & $+0.410$ & $2.02\times$ --- outside \\
+\midrule
+\textbf{mean} & $-0.002$ & $-0.030$ & \textbf{$+0.333$} & $1.64\times$ \\
+\bottomrule
+\end{tabular}
+\caption{\textbf{A correction to a previously reported headline.} The statement
+``$+0.404$\,dB, about $2\times$ floor, reproduced'' is too strong. A second independent run
+against the same control returns $+0.184$, \emph{inside} the floor. Per-run magnitude spans
+$0.18$--$0.41$ --- a spread as large as the floor itself.}
+\end{table}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.98\textwidth]{fig_dfmg_replication.png}
+\caption{The three replicates against their per-task floors. Grey bars are inside the floor
+and mean no effect. Only dehaze is consistently positive --- and one of three replicates
+still lands inside the floor.}
+\end{figure}
+
+\textbf{What survives, stated precisely.} The dehaze effect is \emph{positive in all three
+replicates}, mean $+0.333$\,dB. Sign consistency at $n{=}3$ is real evidence; the exact
+magnitude is not established. Derain is now a \ok{clean null at $n=3$}
+($-0.060$, $+0.055$, $-0.084$, every draw inside its floor), which confirms an earlier
+retraction rather than merely suspecting it. Denoise likewise.
+
+\cw{On the counting:} these three runs differ in seed and launch history, not in a
+controlled way, and one was resumed across hosts. They are replicates in the loose sense of
+``same architecture, same control, independent optimisation trajectories'' --- not a
+designed multi-seed study.
+
+\subsection{Two ablations, one of them worthless}
+
+\textbf{The degenerate one, recorded so nobody repeats it.} Deleting the block outright at
+inference costs $4.08$--$6.73$\,dB on \emph{every} task at a 100\% win rate. That is what
+removing any trained residual block from mid-network does. It isolates nothing about
+frequency mining and is \no{discarded as evidence}.
+
+\textbf{The sharp one.} Keep the block; freeze only the \emph{mined} gains to a constant.
+The bank, merge, residual and all capacity are untouched --- the only thing removed is the
+input-dependence of the gate.
+
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{set} & \textbf{adaptive} & \textbf{global static} & \textbf{cost} & \textbf{per-task static cost} \\
+\midrule
+denoise $\sigma15$ & 33.4518 & 30.9290 & $+2.523$ & $+0.017$ \\
+denoise $\sigma25$ & 30.8002 & 27.4548 & $+3.345$ & $+0.011$ \\
+denoise $\sigma50$ & 27.5164 & 22.4221 & $+5.094$ & $+0.010$ \\
+\textbf{derain} & 35.2679 & 30.6234 & $+4.644$ & \ok{$+1.540$} \\
+dehaze & 28.7074 & 28.6706 & \cw{$+0.037$} & $+0.384$ \\
+\bottomrule
+\end{tabular}
+\caption{The last column is the cost of adapting \emph{within} a degradation, with
+degradation identity held fixed. Read it carefully.}
+\end{table}
+
+Three readings follow:
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt]
+\item \textbf{Denoise: a pure noise-level router.} Knowing $\sigma$ is worth 2.5--5.1\,dB;
+  per-image adaptivity beyond that is worth $0.010$--$0.017$\,dB, i.e.\ nothing.
+\item \textbf{Derain: adaptivity is worth $+1.540$\,dB} --- by an order of magnitude the
+  block's largest internal effect. Mechanistically sensible: streak orientation and density
+  vary image to image, exactly what a per-image oriented gate can exploit.
+\item \textbf{Dehaze: adaptivity is nearly worthless.} One global constant gate, shared
+  across all three degradations, recovers all but $0.037$\,dB. Also sensible: haze is a
+  smooth global veil, so one fixed spectral reshaping suffices.
+\end{enumerate}
+
+\begin{center}
+\fbox{\begin{minipage}{0.93\textwidth}
+\textbf{The contradiction, and the design lesson.} The train-time A/B says DFMG
+\emph{helps} dehaze and does nothing for derain. The runtime ablation says the network
+\emph{relies} on the adaptive mechanism for derain and barely at all for dehaze.
+\textbf{Benefit and reliance sit on opposite tasks.}
+
+The consistent reading: on derain the mechanism is real and heavily used but
+\emph{not additive} --- a plain network reaches the same derain quality by other means, so
+the block substitutes for capability the baseline already had. On dehaze the contribution
+is a fixed spectral reshaping the baseline lacks, which is why it shows in the A/B despite
+needing no adaptivity at all.
+
+The design consequence, supported by the deraining literature: \textbf{a per-channel scalar
+gate is the wrong degree of freedom for rain}, because rain varies \emph{across} an image.
+Cashing in that $+1.540$\,dB requires per-pixel gating.
+\end{minipage}}
+\end{center}
+
+\cw{Limits.} One checkpoint, one seed. This measures what \emph{this trained network} does;
+a network trained from scratch with a static gate could compensate, so $+1.540$ is not ``a
+static design would cost 1.54\,dB''. One unexplained inversion: on dehaze the per-task
+static gate ($28.323$) is \emph{worse} than the global one ($28.671$), which should not
+happen if the per-task mean were representative --- likely a bimodal gate distribution over
+SOTS haze densities. Flagged, not explained.
+
+\section{Attempt 2: the fixed oriented basis --- a negative result with a mechanism}
+
+Constraining the bank to learned coefficients over a fixed three-atom oriented dictionary
+(DCFNet-style), to stop the trained bank drifting off its oriented initialisation (measured
+cosine-to-init as low as $0.05$), \no{regressed derain by $-0.18$ to $-0.26$\,dB across six
+consecutive checkpoints}.
+
+The initial diagnosis --- ``drift means losing geometry'' --- was under-weighted against the
+equally consistent alternative: \textbf{training drifted away from oriented because oriented
+is not where the optimum lies}, and forcing it back cost accuracy. This is corroborated
+internally (an oriented bank and a free $k\times k$ conv have identical capacity, while a
+\emph{random} support of the same size loses $0.86$--$2.05$\,dB, so a three-atom basis is
+far more restrictive than a 49-tap free bank) and externally (no published work shows a
+fixed oriented dictionary beating free filters in restoration; structured constraints hurt
+when the true symmetry is imperfect, and rain is curved and continuously angled rather than
+discretely oriented).
+
+\section{Attempt 3: the Separable Band Gate}
+\label{sec:sbg}
+
+\subsection{The mathematics}
+
+Return to the repaired teacher mask, Equation~\eqref{eq:mask}. It is a product of two
+independent one-dimensional profiles: \textbf{separable and axis-aligned}. That single fact
+is the whole basis of this block, because a separable frequency mask has a separable
+spatial kernel:
+\begin{equation}
+\mathcal{F}^{-1}\big\{X \cdot M_v(u)M_h(v)\big\} \;=\; x * \big(g_v \otimes g_h\big)
+\label{eq:sep}
+\end{equation}
+so masking a spectrum \textbf{is} convolving with a $K\times1$ kernel followed by a
+$1\times K$ kernel.
+
+\begin{center}
+\fbox{\begin{minipage}{0.93\textwidth}
+\textbf{Verified to $5.551\times10^{-16}$ in float64} --- machine precision, the same
+standard as the Plancherel identity. This is an \emph{identity}, not an approximation.
+
+The distinction from DFMG matters: Equation~\eqref{eq:planch} recovers only band
+\emph{energy} and discards phase. Equation~\eqref{eq:sep} reproduces the entire operation.
+\end{minipage}}
+\end{center}
+
+A cutoff in frequency is a kernel \emph{width} in space, so a learned cutoff needs a
+variable-width blur. We build one the way the teacher builds a soft mask edge --- by
+sigmoid blending --- but over a binomial scale space rather than over frequency bins:
+\begin{equation}
+V_0 = x,\quad V_k = b_v(V_{k-1}),\qquad
+\text{low}_v \;=\; V_0 + \sum_k \sigma\!\Big(\frac{c - c_k}{\tau}\Big)\,(V_k - V_{k-1})
+\end{equation}
+Larger cutoff means wider passband means less blur, so the blend is driven by
+$1-\alpha$. The functional form --- a sigmoid in the cutoff coordinate --- is deliberately
+the teacher's own.
+
+\cw{An honest limit.} Our binomial scale space gives a Gaussian-like roll-off, \emph{not}
+the teacher's sigmoid-edged box. It is the same separable \emph{family} with the same
+monotone control, a different profile. Measured $-3$\,dB cutoffs at drive
+$\{0.1, 0.5, 0.9\}$ are $\{1.000, 0.219, 0.172\}$ of Nyquist, monotone as required, with DC
+gain exactly $1.0000$ throughout.
+
+\subsection{Gating: AdaIR's design, with one deviation}
+
+AdaIR's \texttt{FreRefine} does \emph{not} self-gate. It gates \textbf{cross-wise}: a
+spatial mask derived from \textsc{high} multiplies \textsc{low} (its ``H-L unit''), and a
+squeeze-excite channel gate derived from \textsc{low} multiplies \textsc{high} (``L-H
+unit''). Its own dehaze ablation credits these $+0.15$ and $+0.58$\,dB. We reproduce that
+structure.
+
+\textbf{The one deviation, and its evidence.} Section~\ref{sec:dfmg-repl} measured
+within-degradation adaptivity worth $+1.540$\,dB on derain that a per-channel scalar cannot
+express. So the high band additionally receives a \textbf{per-pixel self-gate}. Haze, a
+smooth global field, needs no such thing and does not get one.
+
+\begin{equation}
+\text{SBG}(x) = x + \mathrm{out}\Big(
+  \underbrace{\text{low}\odot g_{\text{H}\to\text{L}}(\text{high})}_{\text{spatial, from high}}
+  + \underbrace{\text{high}\odot g_{\text{L}\to\text{H}}(\text{low}) \odot g_{\text{px}}(\text{high})}_{\text{channel, from low; plus per-pixel}}\Big)
+\end{equation}
+
+\subsection{Placement, changed on evidence}
+
+DFMG sat at the two \emph{highest}-resolution decoder stages, chosen for rain streaks.
+AdaIR places its frequency blocks at the \emph{coarsest} ones, and our own evidence says
+the win is on haze --- a global, low-frequency field. \textbf{SBG therefore sits at the two
+coarsest decoder stages.}
+
+\subsection{Verification before any GPU time}
+
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}llr@{}}
+\toprule
+\textbf{check} & \textbf{result} & \textbf{verdict} \\
+\midrule
+separable mask $\equiv$ separable convolution (float64) & max $|$diff$| = 5.551\mathrm{e}{-16}$ & \ok{PASS} \\
+cutoff monotone in the drive parameter & $1.000 \to 0.219 \to 0.172$ & \ok{PASS} \\
+identity at initialisation (zero-init projection) & max $|$out$-$in$| = 0.000\mathrm{e}{+}00$ & \ok{PASS} \\
+default-OFF byte-identical to pre-SBG model & max $|$diff$| = 0.000\mathrm{e}{+}00$, same params & \ok{PASS} \\
+ONNX operator coverage & all inside the proven-on-device set & \ok{PASS} \\
+\bottomrule
+\end{tabular}
+\caption{The op check initially \no{FAILED} with six \texttt{Div} nodes: dividing by $\tau$
+did not constant-fold because the numerator is dynamic, and \texttt{Div} is absent from all
+three curated tables. Fixed by storing $1/\tau$ and multiplying --- identical arithmetic, a
+deployable operator. Final histogram: \texttt{Conv}, \texttt{ReduceMean}, \texttt{Add},
+\texttt{Mul}, \texttt{Sub}, \texttt{Sigmoid}, \texttt{Relu}, \texttt{GlobalAveragePool},
+\texttt{Slice} --- every one already run 1347/1347 on a Galaxy S24.}
+\end{table}
+
+Cost: \textbf{30,858 parameters, $+0.414\%$}, at 24,309 / 93,621 / 207,989 parameters for
+128 / 256 / 384 channels respectively.
+
+\subsection{Status}
+
+The arm \texttt{S12-SBG} --- SBG enabled, distilled from our own 16.63\,M deployable
+student --- is training at the time of writing. \cw{It moves two variables at once} (block
+and teacher), so no result from it may be attributed to either alone until an SBG-off arm
+against the same student-teacher is run. That control is specified and not yet executed.

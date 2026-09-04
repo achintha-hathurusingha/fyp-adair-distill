@@ -1,0 +1,287 @@
+\documentclass[11pt,a4paper]{report}
+\usepackage[a4paper,margin=2.1cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage{enumitem}
+\graphicspath{{figs/}}
+\captionsetup{font=small,labelfont=bf}
+\setlength{\parskip}{2pt}
+
+\definecolor{good}{HTML}{1B5E20}
+\definecolor{bad}{HTML}{B71C1C}
+\definecolor{warn}{HTML}{E65100}
+\definecolor{ink}{HTML}{1A237E}
+
+\newcommand{\ok}[1]{\textcolor{good}{\textbf{#1}}}
+\newcommand{\no}[1]{\textcolor{bad}{\textbf{#1}}}
+\newcommand{\cw}[1]{\textcolor{warn}{\textbf{#1}}}
+
+\title{\vspace{-1.5cm}\Huge\bfseries Distillation for Degradation-Adaptive\\Mobile Image Restoration\\[6pt]
+\large A complete technical record: architecture, knowledge distillation,\\
+frequency mining, and the first on-device measurement}
+\author{\normalsize FYP --- Minura Hathurusinghe\\[2pt]
+\small\texttt{hathurusinghahar.22@uom.lk}}
+\date{\normalsize 2026-09-05}
+
+\begin{document}
+\maketitle
+\thispagestyle{empty}
+
+\begin{center}
+\begin{minipage}{0.86\textwidth}
+\small
+\textbf{Summary of the record.} This report documents an all-in-one image-restoration
+student distilled from AdaIR, taken from architecture through to a measured deployment on
+a Samsung Galaxy S24 NPU. The headline results are: a 16.63\,M student that
+\ok{exceeds its 28.78\,M teacher on dehazing} (30.372 vs 30.072\,dB) with a mean gap of
+$-0.804$\,dB; the same student running \ok{INT8 at 4.835\,ms per 256$\times$256 tile
+(206.8 FPS) with 1347 of 1347 layers on the NPU}; and a deployability comparison showing
+that \no{AdaIR and AirNet cannot be exported to a mobile NPU at all}, while Restormer and
+PromptIR export but run 97--117$\times$ slower than this student.
+
+It also documents, in equal detail, what did \emph{not} work: a retracted derain claim, a
+retracted capacity ranking, a withdrawn noise estimate, an inert loss caused by a silent
+configuration drop, two degenerate ablations, and --- recorded here for the first time ---
+the \cw{failure of the frequency block's dehaze effect to replicate at its claimed
+magnitude}. Every number is traceable to a file in the project repository; anything not
+verifiable is marked as such.
+\end{minipage}
+\end{center}
+
+\vfill
+\begin{center}\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Teacher} & AdaIR \texttt{adair3d}, 28,784,824 params \\
+\textbf{Best student} & S11-W24-KD, 16,463,835 params (width 24 + response \& feature KD) \\
+\textbf{Deployment target} & Qualcomm Hexagon NPU (Snapdragon 8 Gen 3, Galaxy S24), INT8 \\
+\textbf{Tasks} & Gaussian denoising ($\sigma\!\in\!\{15,25,50\}$), deraining, dehazing \\
+\textbf{Eval sets} & BSD68 / Rain100L / SOTS-outdoor (clean, leak-free) \\
+\bottomrule
+\end{tabular}
+\end{center}
+\vspace{1cm}
+
+\tableofcontents
+\newpage
+
+% ============================================================================
+\chapter{Problem Statement}
+
+\section{The gap between accurate and deployable}
+
+All-in-one image restoration --- one network handling denoising, deraining and dehazing
+without a task switch --- has converged on architectures borrowed from vision transformers
+and explicit frequency-domain processing. AdaIR (Cui et al., ICLR 2025, arXiv:2403.14614)
+is the representative case: a \textbf{28,784,824-parameter} Restormer-style U-Net whose
+headline contribution, frequency mining and modulation, depends on
+\texttt{torch.fft.fft2}/\texttt{ifft2} over complex tensors and on slicing a spectral mask
+whose bounds are computed from the network's own learned output.
+
+This is where ``accurate'' and ``deployable'' diverge. PSNR is measured against reference
+images on a workstation GPU with unrestricted floating-point arithmetic and an
+unconstrained operator set. A mobile NPU accepts a fixed, static graph built from a small
+curated set of INT8-friendly operators, resolved at export time --- no runtime-dependent
+control flow, no complex dtype, no dynamic slicing. \textbf{A model can be
+state-of-the-art on a leaderboard and simultaneously unable to produce a single ONNX
+graph}, which is a categorically different failure from being slow.
+
+Section~\ref{sec:competitors} shows this is not hypothetical. It is what actually happens
+to AdaIR and to AirNet.
+
+\section{Contribution, precisely stated}
+
+\begin{enumerate}[leftmargin=1.6em,itemsep=3pt]
+\item \textbf{A diagnosis, not a complaint.} AdaIR's \texttt{FreModule} mask is
+  mathematically degenerate at the resolutions AdaIR itself trains and evaluates at ---
+  the frequency path computes \texttt{torch.abs()} and nothing more. This is established
+  by measurement (round-trip error $2.4\times10^{-7}$), not by reading the source.
+\item \textbf{An empirically enforced deployability gate.} An operator-coverage check
+  against curated QNN / TFLite / TensorRT tables, applied before GPU time is spent, which
+  caught three export-fatal rewrites that source-reading missed.
+\item \textbf{The first true on-device measurement in this line of work}: a trained,
+  INT8-quantised, all-in-one student running end-to-end on a Galaxy S24 NPU with
+  \emph{zero} layer fallback, at a measured accuracy cost against a matched FP32 reference
+  and a measured latency.
+\item \textbf{A complete negative-results record} (Chapter~\ref{ch:negative}), including
+  retractions of this project's own earlier claims.
+\end{enumerate}
+
+No prior AdaIR-family paper reports item 3. As Chapter~\ref{ch:deploy} shows, most cannot,
+because their architectures do not export at all.
+
+\section{Notation and standing conventions}
+
+Throughout, PSNR is computed in \textbf{RGB across all three channels} with \textbf{zero
+border crop} --- not on the Y channel, which runs 1--2\,dB higher and is a common source of
+false comparison between papers. Section~\ref{sec:protocol} gives the full protocol.
+
+Two hazards recur and are flagged wherever relevant:
+\begin{itemize}[leftmargin=1.6em,itemsep=1pt]
+\item \textbf{The eval-regime leak} (Section~\ref{sec:leak}): runs before 2026-08-31
+  validated on sets carved from training data, inflating derain by $+1.080$ and dehaze by
+  $+4.578$\,dB.
+\item \textbf{Sub-floor noise} (Section~\ref{sec:floors}): same-configuration runs
+  diverge. Every difference in this report is stated against a measured reproducibility
+  floor, and a difference inside its floor is reported as \emph{no effect}, not as a small
+  effect.
+\end{itemize}
+
+% ============================================================================
+\chapter{The AdaIR Teacher}
+
+\section{Architecture}
+
+AdaIR is a four-level encoder--decoder in the Restormer family: \texttt{dim=48},
+\texttt{num\_blocks=[4,6,6,8]}, \texttt{heads=[1,2,4,8]},
+\texttt{ffn\_expansion\_factor=2.66}, with MDTA (multi-head transposed attention)
+transformer blocks throughout. The frequency modules sit \textbf{only in the decoder},
+gating skip fusion at three stages:
+
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{module} & \textbf{channels} & \textbf{inserted at} & \textbf{resolution} \\
+\midrule
+\texttt{fre1} & $48\cdot2^3=384$ & on \texttt{latent}, before decoder level 3 & $1/8$ \\
+\texttt{fre2} & $48\cdot2^2=192$ & on \texttt{out\_dec\_level3} & $1/4$ \\
+\texttt{fre3} & $48\cdot2^1=96$ & on \texttt{out\_dec\_level2} & $1/2$ \\
+\bottomrule
+\end{tabular}
+\caption{AdaIR places its frequency modules at the \emph{coarse} end of the decoder, and
+none at the finest stage. This placement is evidence in its own right and is followed in
+Section~\ref{sec:sbg}.}
+\end{table}
+
+Each \texttt{FreModule} takes the raw input image (resized to the current feature
+resolution) and the decoder feature, splits the image into high- and low-frequency parts,
+cross-attends each against the decoder feature, refines and fuses them, and adds the
+result back through two learned scalars \texttt{para1}/\texttt{para2} initialised to
+$0$ and $1$ --- so the block is an identity pass-through at initialisation and the
+frequency contribution is learned as an additive residual.
+
+\section{Two defects}
+\label{sec:defects}
+
+The masking code is:
+\begin{verbatim}
+threshold = self.rate_conv(F.adaptive_avg_pool2d(x, 1)).sigmoid()
+h_ = (h//n * threshold[i,0,:,:]).int()      # n = 128, hard-coded
+mask[i, :, h//2-h_:h//2+h_, w//2-w_:w//2+w_] = 1
+\end{verbatim}
+
+\textbf{Defect 1 --- the mask floors to zero.} Integer division $h /\!/ 128$ truncates to
+$0$ for any feature map below 256\,px. AdaIR trains on 128\,px patches, so the largest map
+any \texttt{FreModule} sees is 64\,px. The slice is empty for the entire training run and
+at every resolution tested. With an empty mask,
+\[
+\text{low} = \mathcal{F}^{-1}\!\big(\mathcal{F}(x)\cdot 0\big) = 0, \qquad
+\text{high} = \mathcal{F}^{-1}\!\big(\mathcal{F}(x)\cdot 1\big) = x,
+\]
+so the FFT and inverse FFT cancel exactly --- \textbf{measured round-trip error
+$2.4\times10^{-7}$}. The entire frequency-mining path degenerates to \texttt{torch.abs()}.
+
+\textbf{Defect 2 --- the mask generator receives zero gradient.} The mask is built by
+writing hard $1$s at index positions derived from \texttt{rate}. Index assignment is not
+differentiable with respect to that bound, so \texttt{rate\_conv} --- AdaIR's own ``Mask
+Generation Block'' --- gets \textbf{exactly zero gradient} (measured grad norm
+$0.000\mathrm{e}{+}00$, against $3.252$ for a neighbouring conv) and never leaves random
+initialisation, emitting $\approx0.50$ for every degradation including clean input.
+
+Fixing only the first defect would give a split at a fixed arbitrary cutoff --- still not
+adaptive. Both had to be fixed.
+
+\section{The repair, and why its shape matters}
+\label{sec:repair}
+
+The repair (developed independently on a collaborator's track) replaces the hard index
+write with a soft, resolution-independent, differentiable mask:
+\begin{equation}
+M(u,v) \;=\; \sigma\!\left(\frac{\alpha-u}{\tau}\right)\cdot
+             \sigma\!\left(\frac{\beta-v}{\tau}\right), \qquad
+u = \frac{|i-H/2|}{H/2},\quad v = \frac{|j-W/2|}{W/2},
+\label{eq:mask}
+\end{equation}
+with $\tau=0.05$ and $\alpha,\beta$ the two channels of \texttt{rate\_conv}'s sigmoid
+output. Normalising $u,v$ makes it resolution-independent; the sigmoid edge makes it
+differentiable; as $\tau\to0$ it converges to the paper's intended hard rectangle
+(max difference $7.2\times10^{-28}$). It adds \textbf{zero parameters}.
+
+\begin{center}
+\fbox{\begin{minipage}{0.93\textwidth}
+\textbf{The single most important structural fact in this report.}
+Equation~\eqref{eq:mask} is a product of two \emph{independent} one-dimensional profiles.
+The mask is \textbf{separable and axis-aligned}, \emph{not} radially symmetric. Chapter~5
+shows this makes it exactly reproducible by a separable spatial convolution, with no FFT.
+\end{minipage}}
+\end{center}
+
+\section{What the repaired mask learned}
+
+Low-band coverage after fine-tuning, per task:
+
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{module} & \textbf{derain} & \textbf{denoise} & \textbf{dehaze} \\
+\midrule
+\texttt{fre1} (bottleneck) & 0.359 & 0.405 & \ok{0.482} \\
+\texttt{fre2} & 0.216 & 0.198 & 0.172 \\
+\texttt{fre3} & $\approx$0.27 & $\approx$0.29 & $\approx$0.28 \\
+\bottomrule
+\end{tabular}
+\caption{Dehaze --- a low-frequency corruption --- claims the \emph{widest} low band at
+the bottleneck and the narrowest at \texttt{fre2}; derain, a high-frequency corruption, is
+the opposite. A 33\% relative spread in the physically correct direction.}
+\end{table}
+
+The mask is also \textbf{anisotropic}: $\alpha\approx0.61$--$0.64$ against
+$\beta\approx0.507$ at \texttt{fre1}, i.e.\ a wider vertical passband than horizontal.
+Section~\ref{sec:strip} reports an independent measurement of our own strip-pooling gate
+finding the same axis asymmetry on haze.
+
+\section{How much the frequency path is actually worth}
+
+A mask-on/off ablation on 372 held-out images, paired per-image with a Wilcoxon
+signed-rank test:
+
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}lrrrl@{}}
+\toprule
+\textbf{task} & \textbf{$\Delta$PSNR} & \textbf{win rate} & \textbf{$p$} & \textbf{verdict} \\
+\midrule
+overall & $+0.056$ & 64.8\% & $4.1\mathrm{e}{-8}$ & real but tiny \\
+derain & $+0.037$ & 71.0\% & $7.8\mathrm{e}{-5}$ & real, negligible \\
+denoise $\sigma15$ & $-0.0003$ & --- & 0.81 & \no{null} \\
+denoise $\sigma25$ & $+0.0002$ & --- & 0.36 & \no{null} \\
+\textbf{dehaze} & \ok{$+0.244$} & 64.7\% & $3.3\mathrm{e}{-3}$ & \ok{real, structured} \\
+\bottomrule
+\end{tabular}
+\caption{The repaired frequency split is statistically real, physically sensible, and
+\textbf{concentrated almost entirely in dehazing}. Dehaze differences are long-tailed
+(p10 $-0.432$, p90 $+1.111$) and spatially structured --- a smooth low-frequency
+background gradient --- consistent with genuine frequency separation.}
+\end{table}
+
+\textbf{The consequence for the thesis, stated honestly.} The teacher's frequency
+operations genuinely execute once repaired, so ``we removed FFT operations no NPU can
+run'' is defensible. But the teacher's \emph{accuracy} barely depends on them --- forcing
+the mask empty costs $0.056$\,dB overall against a student--teacher gap of $\sim$1.6\,dB.
+Therefore \no{``our spatial student learned to imitate frequency reasoning'' is not a
+defensible claim} and is not made anywhere in this report. This directly caused the
+retirement of a planned second paper (Section~\ref{sec:retired}).
+
+
+\input{ch_kd}
+\input{ch_arch}
+\input{ch_freq}
+\input{ch_results}
+\input{ch_negative}
+\input{ch_deploy}
+\input{ch_conclusions}
+\input{ch_appendix}
+
+\end{document}

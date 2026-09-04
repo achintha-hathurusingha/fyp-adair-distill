@@ -1,0 +1,113 @@
+% ============================================================================
+\chapter{Conclusions and Open Questions}
+
+\section{What this project established}
+
+\begin{enumerate}[leftmargin=1.6em,itemsep=4pt]
+\item \textbf{A 16.63\,M student beats its 28.78\,M teacher on dehazing} (30.372 against
+  30.072\,dB) with a mean gap of $-0.804$\,dB --- the smallest recorded here --- and clears
+  its reproducibility floor on all three tasks simultaneously against the matched
+  width-16 arm, the only comparison in the project for which that is true.
+
+\item \textbf{That student runs on a real mobile NPU}: INT8 at 4.835\,ms per
+  $256\times256$ tile, 206.8 FPS, with 1347 of 1347 layers on the NPU and no fallback, at a
+  measured quantisation cost of $0.36$--$0.74$\,dB against a matched FP32 reference.
+
+\item \textbf{Two published all-in-one architectures cannot reach the device at all.} AdaIR
+  fails on a value-dependent slice and then on complex FFT --- reproduced across three
+  opsets and both exporters. AirNet fails on a CUDA-only deformable convolution. Two more,
+  Restormer and PromptIR, export and run fully on-NPU but 97--117$\times$ slower.
+
+\item \textbf{AdaIR's headline frequency mechanism does not execute} at the resolutions it
+  is trained and evaluated at: the mask floors to zero, FFT and inverse FFT cancel
+  (round-trip error $2.4\times10^{-7}$), and the module computes \texttt{torch.abs()}. Its
+  mask generator receives exactly zero gradient. Once repaired, the frequency path is worth
+  $0.056$\,dB overall, concentrated almost entirely in dehazing ($+0.244$).
+
+\item \textbf{Capacity pays only in combination with distillation.} Quadrupling
+  parameters without KD moves the mean by 0.168\,dB, 3--5$\times$ inside noise. With KD,
+  width 24 buys $+0.619$\,dB over width 16.
+
+\item \textbf{The KD sign reversal has a mechanism.} Distillation helps dehaze ($+0.577$)
+  and denoise ($+0.144$) and hurts derain ($-0.388$), ordering monotonically with the
+  teacher-to-student capacity gap --- and the derain penalty vanishes entirely when the task
+  is isolated, proving it is task competition rather than a property of KD on rain.
+
+\item \textbf{Frequency machinery in restoration is a dehazing mechanism}, established from
+  three independent directions. The project's original premise --- attacking deraining with
+  an oriented frequency block --- was wrong, and is documented as such.
+\end{enumerate}
+
+\section{What this project retracted}
+
+Stated plainly, because a results chapter without this is not interpretable: a derain gain
+that was an artifact of a damaged control; a capacity ranking 6--9$\times$ inside noise; a
+noise estimate driven by an outlier run; a generalisation claim traced to one line of
+compositing code; a contribution naming a module that did not exist; and --- most recently
+--- \textbf{the magnitude of the frequency block's dehaze effect}, which does not replicate
+(three runs give $+0.404$, $+0.184$, $+0.410$; one is inside the floor). What survives there
+is sign consistency at $n=3$, mean $+0.333$\,dB, not any single figure.
+
+Two measurement bugs are worth carrying forward as general lessons: a config pipeline that
+\textbf{silently drops unknown keys} turned an experimenter's mistake into a plausible
+false number, caught only because a treatment arm was bit-identical to its control; and two
+separate ablations were \textbf{degenerate by construction} --- one collapsing ``adaptive''
+into ``static'' and returning a false null, the other deleting a residual block and
+measuring only that residual blocks matter.
+
+\section{The strongest claim the evidence supports}
+
+\begin{center}
+\fbox{\begin{minipage}{0.93\textwidth}
+Capacity plus multi-representation distillation closes most of the deployable-student gap
+to a frequency-domain teacher --- enough to \emph{exceed} it on the task where that teacher's
+own frequency mechanism is worth the most --- while the student runs entirely on hardware
+the teacher cannot reach at all.
+
+The architectural novelty is a \emph{secondary}, dehaze-scoped contribution with an
+unestablished magnitude, not the headline.
+\end{minipage}}
+\end{center}
+
+Specifically \emph{not} supported, and not claimed anywhere in this report: that the student
+learned to imitate frequency reasoning. The teacher's accuracy barely depends on its own
+frequency path, so there is little such reasoning to imitate. What is defensible is
+\textbf{operator replacement} --- the teacher contains executing FFT operations no NPU
+supports, and the student reproduces its outputs using operators that all do.
+
+\section{Open questions}
+
+\begin{enumerate}[leftmargin=1.6em,itemsep=3pt]
+\item \textbf{Width or width$\times$KD?} The GT-only control at width 24 was still training
+  at the time of writing. Until it finishes, ``width 24 + KD beats width 16 + KD'' is the
+  claim; ``width causes this'' is not.
+\item \textbf{Does the headline replicate?} Every major delta is $n=1$. A seed-1 replicate
+  of the best arm is in flight. Given that this project has already had three claims
+  overturned by a second control, this is the single most important outstanding check.
+\item \textbf{Does the separable band gate work?} Its arm confounds a new block with a new
+  teacher; the SBG-off control against the same student-teacher is specified and unrun.
+\item \textbf{What are the degradation-matched operators individually worth?} No ablation
+  exists for the dark channel prior or strip pooling --- and worse, the two were added in
+  the \emph{same change}, so neither is separated from the other. Two arms at roughly one
+  GPU-day each would close both questions and break the confound.
+\item \textbf{Task-selective distillation} --- disabling KD on derain while keeping it
+  elsewhere --- is implemented, is the cheapest direct test of the capacity-gap mechanism,
+  and has never been run.
+\item \textbf{INT8 noise} is unbounded: one on-device run exists, with no repeat to
+  separate quantisation cost from measurement variance.
+\item \textbf{Multi-tile inference} at realistic resolutions, including seam handling, is
+  unmeasured.
+\end{enumerate}
+
+\section{Closing note on method}
+
+The most useful artifact this project produced may not be a network. It is the discipline
+that emerged from being wrong repeatedly: windowed reproducibility floors measured rather
+than assumed; fresh-control requirements; the byte-identical default-off check; the
+degenerate-parameter self-check for adaptive-versus-static oracles; verification of eval
+roots before any comparison; and a standing refusal to call a trend from a single
+checkpoint, given a measured coefficient of variation of $0.756$ on a single difference
+draw.
+
+Every retraction in Chapter~\ref{ch:negative} was caught by one of those rules. Most were
+introduced \emph{because} of the retraction that preceded them.

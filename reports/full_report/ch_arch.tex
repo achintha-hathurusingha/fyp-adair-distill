@@ -1,0 +1,287 @@
+% ============================================================================
+\chapter{The Student Architecture}
+\label{ch:arch}
+
+\section{Backbone: NAFNet}
+
+The student is built on a clean-room NAFNet (Chen et al., ECCV 2022) with no
+\texttt{basicsr} dependency, so the graph exports cleanly. Geometry throughout:
+\texttt{enc\_blk\_nums=[2,2,4,8]}, \texttt{middle\_blk\_num=12},
+\texttt{dec\_blk\_nums=[2,2,2,2]}. Channels double at every encoder downsample, so with
+base width $w$ the stages are $w, 2w, 4w, 8w$ and the bottleneck is $16w$.
+
+\subsection{SimpleGate}
+
+NAFNet's central claim is that a nonlinear activation can be replaced entirely by a
+data-dependent multiplicative gate:
+\begin{equation}
+\text{SimpleGate}(X) \;=\; X_1 \odot X_2, \qquad X = [X_1, X_2] \in \mathbb{R}^{B\times 2C\times H\times W}
+\end{equation}
+The preceding $1\times1$ convolution projects to $2C$ channels precisely so the
+chunk-and-multiply has two operands. This works because the elementwise product of two
+\emph{learned, data-dependent} linear projections is itself the nonlinearity --- no fixed
+activation shape is needed.
+
+\textbf{What it costs:} doubling the width of the projecting convolutions, since half the
+channels are consumed by the gate. \textbf{What it buys, for this target specifically:} no
+transcendental function is required anywhere. \texttt{SimpleGate} lowers to
+\texttt{Split} + \texttt{Mul} only --- trivially supported on every backend, unlike GELU's
+\texttt{Erf}.
+
+\subsection{Simplified Channel Attention}
+
+\begin{equation}
+\text{SCA}(X) \;=\; X \odot W\big(\text{GAP}(X)\big), \qquad W \in \mathbb{R}^{C\times C\times 1\times 1}
+\end{equation}
+
+Full Squeeze-and-Excitation is $X \odot \sigma\!\big(W_2\,\delta(W_1(\text{GAP}(X)))\big)$
+--- a bottleneck $W_1$, a ReLU $\delta$, an expansion $W_2$, and a sigmoid to bound the gate
+to $[0,1]$. SCA has \textbf{none} of these: one $1\times1$ convolution, same channel count
+in and out, and \textbf{no activation function at all}, not even a sigmoid. This is the
+literal content of the phrase ``nonlinear activation free''.
+
+\subsection{NAFBlock dataflow}
+
+\begin{enumerate}[leftmargin=1.6em,itemsep=0pt]
+\item \texttt{norm1}
+\item $1\times1$ conv ($C\!\to\!2C$), then $3\times3$ depthwise conv
+\item \texttt{SimpleGate} ($2C \to C$)
+\item $X \odot \text{SCA}(X)$
+\item $1\times1$ conv ($C\!\to\!C$)
+\item residual $y = \text{inp} + \beta X$, with $\beta$ a learned per-channel scalar
+  \textbf{initialised to zero}
+\item \texttt{norm2}, $1\times1$ ($C\!\to\!2C$), \texttt{SimpleGate}, $1\times1$ ($C\!\to\!C$)
+\item residual $y + \gamma X$, $\gamma$ likewise zero-initialised
+\end{enumerate}
+
+Both $\beta,\gamma$ start at zero, so a freshly initialised block is the identity map ---
+the ``start inert, earn the effect'' convention used for every addition in this project.
+
+\subsection{Parameter counts}
+
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+\textbf{width $w$} & \textbf{NAFNet} & \textbf{StudentV3 (all operators on)} \\
+\midrule
+16 & 7,371,923 & 7,447,331 \\
+24 & 16,463,835 & --- \\
+32 & 29,159,715 & --- \\
+\bottomrule
+\end{tabular}
+\caption{Scaling is close to quadratic in $w$: $16\to24$ ($1.5\times$) costs $2.23\times$
+the parameters, $16\to32$ ($2\times$) costs $3.96\times$, consistent with the $1\times1$
+projections ($O(w^2)$) dominating the depthwise terms ($O(w)$). The three
+degradation-matched operators add \textbf{75,408 parameters, about $+1.0\%$}.}
+\end{table}
+
+\section{Degradation-matched operators}
+
+Each operator targets a specific measured per-task gap: denoising \emph{ties} the GT-only
+baseline (so nothing is added for it), deraining is $-0.76$\,dB behind, dehazing $-0.55$.
+
+\subsection{Dark channel prior}
+
+Haze has a closed form. Koschmieder's scattering model gives the observed image from the
+haze-free scene $\mathbf{J}$, transmission $t$ and atmospheric light $A$:
+\begin{equation}
+\mathbf{I} = \mathbf{J}\,t + A\,(1-t)
+\end{equation}
+He, Sun and Tang's dark channel prior observes that in a haze-free outdoor patch at least
+one colour channel is near zero somewhere. Haze lifts that floor, so the local channel
+minimum rises with haze density --- a per-pixel transmission estimate with
+\textbf{zero learned parameters}:
+\begin{equation}
+D(\mathbf{I}) \;=\; 1 - \mathrm{MaxPool}_{7\times7}\!\Big(1 - \min_{c\in\{R,G,B\}}\mathbf{I}_c\Big)
+\end{equation}
+
+\textbf{The NPU rewrite --- a real finding, not a detail.} The obvious implementation
+(\texttt{torch.min(dim=1)} plus the $-\mathrm{MaxPool}(-x)$ trick) lowers to
+\texttt{ReduceMin} and \texttt{Neg}, and \no{neither appears in any of the three curated
+backend tables}. This was caught by the export gate, not by reasoning. It was rewritten
+using only universally supported operators:
+\begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+\item channel minimum via $\min(a,b) = a - \mathrm{ReLU}(a-b)$, applied pairwise over R/G/B;
+\item windowed minimum via $1 - \mathrm{MaxPool}(1-x)$, valid because $x\in[0,1]$ exactly
+  --- avoiding \texttt{Neg} by exploiting a known value range rather than a sign flip.
+\end{itemize}
+Both forms are mathematically identical; only the second deploys. The op histogram is
+exactly $\{\texttt{Split}, \texttt{Sub}, \texttt{Relu}, \texttt{MaxPool}\}$.
+
+\textbf{What the channel measures}, over 20 images per task, comparing the DCP mean of the
+degraded input against that of its own clean ground truth:
+
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}lccr@{}}
+\toprule
+\textbf{task} & \textbf{DCP (degraded)} & \textbf{DCP (clean GT)} & \textbf{rise} \\
+\midrule
+denoise ($\sigma{=}25$) & $0.1088 \pm 0.1026$ & $0.2364 \pm 0.1260$ & \no{$-0.1276$} \\
+derain (Rain100L) & $0.2528 \pm 0.0844$ & $0.2472 \pm 0.0849$ & $+0.0057$ \\
+\textbf{dehaze (SOTS)} & $\mathbf{0.5055 \pm 0.0478}$ & $0.3412 \pm 0.0778$ & \ok{$+0.1643$} \\
+\bottomrule
+\end{tabular}
+\caption{The channel is \textbf{haze-specific}: it rises by $+0.164$ on haze (about
+$3.4\times$ its own standard deviation) with the tightest distribution of the three, is
+unmoved by rain ($+0.006$), and \emph{falls} on noise. The third behaviour was not
+anticipated: Gaussian noise manufactures dark outliers and a windowed minimum seizes on the
+darkest, pushing the statistic down. The channel is therefore a \textbf{three-way
+discriminative signal}: high $\Rightarrow$ haze, mid $\Rightarrow$ clean or rain, low
+$\Rightarrow$ noise.}
+\end{table}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.95\textwidth]{dcp_channels.png}
+\caption{The four channels the network actually receives, per degradation. Columns:
+degraded input, its R, G and B channels, and the computed dark channel (\emph{inferno};
+bright $=$ locally hazy). The dehaze row is the point --- the prior lights up the hazy sky
+and stays dark on buildings, giving a spatial haze-density map for free.}
+\end{figure}
+
+\subsection{Strip pooling}
+\label{sec:strip}
+
+A controlled backbone study finds NAFNet loses to Restormer by $1.7$\,dB on deraining and
+$2.9$\,dB on dehazing while \emph{winning} on deblurring, attributing the gap to depthwise
+convolution's weak spatial reach against attention's global view. That is exactly our own
+pattern. The obvious fix is attention, and we cannot use it: MDTA lowers to
+\texttt{MatMul}, \texttt{Softmax} and \texttt{ReduceL2}, none of which are in our backend
+tables.
+
+Strip pooling buys comparable long-range capability from pooling and convolution alone:
+\begin{equation}
+y = \mathrm{reduce}(x),\quad
+y_h = \mathrm{conv}_{3\times1}\!\big(\mathrm{mean}_W\,y\big),\quad
+y_w = \mathrm{conv}_{1\times3}\!\big(\mathrm{mean}_H\,y\big)
+\end{equation}
+\begin{equation}
+\mathrm{StripPool}(x) = x + \mathrm{fuse}(y_h + y_w)
+\end{equation}
+Collapsing an entire axis makes each value of $y_h$ a function of \emph{every} column ---
+genuinely global along that axis, not a wider local window. The final projection is
+zero-initialised, so the block is exactly the identity at initialisation. Two gates are
+used, at the bottleneck and the first decoder stage: \textbf{161,280 parameters, 0.970\%}.
+
+\textbf{Two more NPU rewrites, both real findings.}
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt]
+\item \texttt{adaptive\_avg\_pool2d} had to become \texttt{mean}. ONNX requires the
+  adaptive-pool output size to be a \emph{constant}, and inside the full network --- though
+  not in a standalone probe --- the shape traces as non-constant once downstream of
+  NAFNet's own dynamic padding. Pooling to a target equal to the input's own size along one
+  axis is just a reduction along the other, so \texttt{mean} is identical and carries no
+  such requirement.
+\item Broadcasting had to replace \texttt{.expand()}. A runtime-shape-derived expand traced
+  to \texttt{Equal}, \texttt{Where}, \texttt{ConstantOfShape} and \texttt{Expand} ---
+  \no{all UNKNOWN on every backend}. ONNX \texttt{Add} broadcasts natively and produces
+  none of them.
+\end{enumerate}
+
+\textbf{What the gate does, per degradation}, measured inside the converged S11-W24-KD over
+20 images per task through both gates ($n=40$). \emph{Contribution} is
+$\lVert\text{residual}\rVert/\lVert x\rVert$; \emph{anisotropy} is
+$\lVert y_h\rVert/(\lVert y_h\rVert+\lVert y_w\rVert)$, where above $0.5$ means the row
+profile (the vertical direction) carries more energy.
+
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{task} & \textbf{contribution} & \textbf{anisotropy} & \textbf{$n$} \\
+\midrule
+denoise ($\sigma{=}25$) & 12.89\% & 0.521 & 40 \\
+derain (Rain100L) & 12.47\% & 0.514 & 40 \\
+\textbf{dehaze (SOTS)} & \ok{15.21\%} & \ok{0.577} & 40 \\
+\bottomrule
+\end{tabular}
+\caption{The gate works \textbf{hardest on haze} and is the only task where it leans on the
+vertical direction. This is physically sensible --- haze density grows with viewing
+distance, and distance correlates with image height, so a \emph{vertical} profile is the
+informative one. \textbf{It also independently reproduces the teacher's own axis
+asymmetry} ($\alpha\approx0.61$--$0.64$ against $\beta\approx0.507$, Section~\ref{sec:repair}).}
+\end{table}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.86\textwidth]{strip_pooling.png}
+\caption{The gate opened up inside the trained student. Columns: degraded input; the
+bottleneck feature entering the gate; the row profile $y_h$ and column profile $y_w$,
+each rendered as the stripe pattern it actually is; and the residual magnitude the gate
+adds. The profiles are constant along their collapsed axis \emph{by construction} --- that
+is what makes them global.}
+\end{figure}
+
+\subsection{Oriented streak gate}
+
+Rain-layer decomposition models a rainy image as $I = B + R$ where $R$ is a \textbf{sparse,
+directionally anisotropic} high-frequency layer. Every convolution in a NAFBlock is square
+and four-fold symmetric --- structurally the wrong shape for a signal whose defining
+property \emph{is} its orientation. Following Freeman and Adelson's steerable filters, four
+oriented depthwise convolutions are used: $(1,k)$ horizontal, $(k,1)$ vertical, and two
+$k\times k$ kernels with the off-diagonal half \textbf{masked to zero and held there by a
+gradient hook}, so the 45$^\circ$/135$^\circ$ filters have genuine oriented \emph{support},
+not merely a directional label. Responses are concatenated, gated by a squeeze-excite
+block, and projected with a zero-initialised fuse.
+
+Placement: only the \textbf{two highest-resolution decoder stages}, since rain streaks are
+3--10\,px structures that do not survive to the bottleneck.
+
+\section{Normalisation, and why a clamp}
+
+On-device INT8 profiling found \texttt{LayerNorm2d} consuming \textbf{about 62\% of NPU
+cycles against 3.4\% for convolution} --- the cost is per-element fixed-point
+\texttt{Div}/\texttt{Sqrt}. Three variants are therefore used:
+
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{variant} & \textbf{computes} & \textbf{used at} \\
+\midrule
+\texttt{layernorm2d} & $\frac{x-\mu}{\sqrt{\sigma^2+\epsilon}}\gamma+\beta$ over channels & most stages \\
+\texttt{affine\_clamp} & $\mathrm{clamp}(x\gamma+\beta,\pm8)$, no reductions & full-resolution stages \\
+\texttt{layernorm2d\_clamp} & LayerNorm then $\mathrm{clamp}(\cdot,\pm32)$ & deepest encoder stage \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Why the clamp exists.} Under plain affine normalisation a full-resolution decoder
+stage, having no variance-based bound, was driven by a rare low-variance sample to
+$\max|a| = 5.6\times10^6$, producing a gradient norm of $6.5\times10^7$ and killing the run.
+A hard clamp is \emph{stronger} than normalisation against this failure mode because it
+bounds magnitude unconditionally, whereas renormalisation can still be evaded by a
+sufficiently pathological input.
+
+\textbf{Why this matters for INT8.} Quantisation maps a fixed activation range onto a
+finite integer grid. An unbounded output that spikes to $10^6$ either saturates that grid,
+destroying local dynamic range, or --- as here --- diverges during training before
+quantisation is ever reached. A bounded, known range is a precondition for choosing a sane
+INT8 scale factor.
+
+\textbf{And it is quality-positive, for a stated reason.} Reverting full-resolution
+normalisation to LayerNorm costs \no{$-0.466$\,dB on dehaze} ($2.3\times$ its floor) while
+denoise and derain sit inside their floors. This confirmed a \textbf{pre-registered
+prediction}: normalisation removes exactly the per-image contrast statistics that encode
+haze density, so LayerNorm should hurt dehaze \emph{specifically}. It did, and only dehaze.
+This is one of the few places in the project where a mechanism was stated in advance and
+the measurement matched.
+
+\section{Full dataflow}
+
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{stage} & \textbf{resolution} & \textbf{channels} & \textbf{active operators} \\
+\midrule
+stem & $H\times W$ & $w{+}1 \to w$ & dark channel prior as 4th input channel \\
+enc 0 & $H\times W$ & $w$ & \texttt{affine\_clamp} norm \\
+enc 1 & $H/2$ & $2w$ & \texttt{layernorm2d} \\
+enc 2 & $H/4$ & $4w$ & \texttt{layernorm2d} \\
+enc 3 & $H/8$ & $8w$ & \texttt{layernorm2d\_clamp} (deep insurance) \\
+bottleneck & $H/16$ & $16w$ & strip pooling gate \\
+dec 0 (coarsest) & $H/8$ & $8w$ & strip pooling gate; \textbf{separable band gate} \\
+dec 1 & $H/4$ & $4w$ & \textbf{separable band gate} \\
+dec 2, 3 (finest) & $H/2$, $H$ & $2w$, $w$ & oriented streak gates \\
+ending & $H\times W$ & $w \to 3$ & $3\times3$ conv, global residual \\
+\bottomrule
+\end{tabular}
+\caption{Denoising --- which already ties the baseline --- carries \textbf{no added
+operators}. Dehaze operators sit where the representation is most global (stem, bottleneck,
+coarse decoder); derain operators sit only where streak-scale detail is still resolvable.}
+\end{table}

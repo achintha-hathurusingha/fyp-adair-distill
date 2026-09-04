@@ -1,0 +1,168 @@
+% ============================================================================
+\chapter{Deployment: The On-Device Result}
+\label{ch:deploy}
+
+\section{The operator-coverage gate}
+
+An ONNX graph's operator histogram is checked against curated per-backend tables for QNN
+(Hexagon), TFLite and TensorRT, with three verdicts: \textbf{SUPPORTED} (available in an
+INT8 pipeline), \textbf{CAUTION} (convertible but INT8-risky or fusion-dependent), and
+\textbf{UNKNOWN} (not in the table --- treated as risk by default).
+
+The gate is explicitly a \emph{first-pass} signal. A real quantise--compile--profile
+submission is the ground truth that supersedes it, and UNKNOWN means ``not in our curated
+list'', \emph{not} ``proven unsupported''. It nevertheless caught rewrites that
+source-reading missed:
+
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}p{6.4cm}p{7.6cm}@{}}
+\toprule
+\textbf{traced operators} & \textbf{rewrite} \\
+\midrule
+\texttt{torch.min(dim=1)} $+$ $-\mathrm{MaxPool}(-x)$ $\to$ \texttt{ReduceMin}/\texttt{Neg}, absent from \emph{every} table & $\min(a,b)=a-\mathrm{ReLU}(a-b)$ pairwise; $1-\mathrm{MaxPool}(1-x)$ using the known $[0,1]$ range \\
+\texttt{.expand()} on a runtime shape $\to$ \texttt{Equal}/\texttt{Where}/\texttt{ConstantOfShape}/\texttt{Expand}, all UNKNOWN & native broadcasting \texttt{Add} \\
+\texttt{adaptive\_avg\_pool2d} with a traced dynamic output size --- failing \emph{only inside the full model} & \texttt{mean(dim, keepdim=True)}, no constant-size requirement \\
+\texttt{Div} from dividing by a constant that never folds (dynamic numerator) & store the reciprocal and multiply \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{A cautionary result about trusting profilers}
+
+A \texttt{Div}-dominated normalisation was profiled at \textbf{61.7\% of NPU cycles}. The
+obvious fix --- an arithmetically identical rewrite that eliminates \texttt{Div} entirely
+--- was \no{a net latency loss on real hardware}: 2.51\,ms $\to$ 2.87\,ms, $+14\%$. It broke
+the backend's normalisation fusion match, moving cost out of a zero-attributed fused kernel
+into unfused neighbours that now execute for real.
+
+\textbf{The gate's role is therefore not ``avoid CAUTION operators on sight'' but ``verify
+empirically before trusting either the operator table or a profiler's per-operator
+attribution''.}
+
+\section{The on-device measurement}
+
+\textbf{S11-W24-KD}, 16.63\,M, iteration 90,000, exported to ONNX (opset 17, fixed
+$1\times3\times256\times256$), quantised to INT8 (weights and activations), compiled to a
+QNN context binary, profiled on a \textbf{Samsung Galaxy S24}.
+
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{task} & \textbf{$n$} & \textbf{FP32 (GPU, matched crops)} & \textbf{INT8 (S24 NPU)} & \textbf{quantisation cost} \\
+\midrule
+denoise & 100 & 30.8291 & 30.2028 & $-0.626$ \\
+derain & 100 & 35.7286 & 34.9927 & $-0.736$ \\
+dehaze & 100 & 30.4292 & 30.0685 & $-0.361$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{center}
+\fbox{\begin{minipage}{0.86\textwidth}\centering
+\textbf{Latency 4.835\,ms at $256\times256$ INT8 $=$ 206.8 FPS.}\\[3pt]
+\ok{1347 of 1347 layers on the NPU --- 100\%, zero CPU or GPU fallback.}\\[3pt]
+Peak memory 103\,MB class; first-load 211\,ms.
+\end{minipage}}
+\end{center}
+
+\textbf{Protocol.} 100 crops per degradation, deterministic: denoise from BSD68
+$\sigma{=}25$ (68 base images topped up to 100 with a second, offset crop from the first 32
+--- documented, not silently padded); derain from Rain100L (one centre crop each); dehaze
+from the first 100 SOTS images. All built through the project's own dataset pipeline, not a
+re-implementation.
+
+Crucially, \textbf{the same crops are scored FP32 on GPU as the matched reference}, rather
+than comparing INT8 against whole-image clean scores (30.959 / 36.222 / 30.372), which are
+a different sample on full images and not comparable to fixed tiles. INT8 calibration draws
+from the training split and from eval images strictly outside the scored 100 ---
+\textbf{disjoint from every scored crop}, since calibrating on what is later graded would
+flatter the result.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.98\textwidth]{fig_ondevice.png}
+\caption{Quantisation cost on identical crops, and the device summary.}
+\end{figure}
+
+\textbf{Caveats, stated explicitly.}
+\begin{enumerate}[leftmargin=1.6em,itemsep=1pt]
+\item \cw{$256\times256$ is one tile, not a photograph.} A 1080p frame is roughly 32 such
+  tiles; latency scales approximately with tile count plus seam handling. 4.8\,ms is
+  \emph{not} ``1080p in 4.8\,ms''.
+\item INT8 costs $0.36$--$0.74$\,dB. \textbf{This cost is absent from every other PSNR
+  comparison in this report}, all of which are FP32 on GPU.
+\item $n=1$ run; no repeat-seed on-device measurement exists to bound INT8-specific noise.
+\end{enumerate}
+
+\section{The competitor deployability table}
+\label{sec:competitors}
+
+Each architecture was instantiated at its paper defaults in its own subprocess, exported at
+$(1,3,256,256)$, operator-checked, and --- for everything that exports --- submitted to real
+INT8 quantise, compile and profile on the same Galaxy S24.
+
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}lrlrr@{}}
+\toprule
+\textbf{model} & \textbf{params} & \textbf{export} & \textbf{latency} & \textbf{NPU layers} \\
+\midrule
+\textbf{S11-W24-KD (ours)} & 16.46\,M & OK & \ok{4.835\,ms} & 1347/1347 (100\%) \\
+NAFNet (control) & 29.16\,M & OK & 6.110\,ms & 1321/1321 (100\%) \\
+PromptIR & 35.59\,M & OK & \no{471.018\,ms} & 2597/2597 (100\%) \\
+Restormer & 26.13\,M & OK & \no{564.493\,ms} & 2402/2402 (100\%) \\
+\midrule
+AdaIR (the teacher) & 28.78\,M & \no{FAILS} & --- & --- \\
+AirNet & 7.6\,M & \no{FAILS} & --- & --- \\
+\bottomrule
+\end{tabular}
+\caption{All profile jobs verified SUCCESS. The transformer models \textbf{do not fall back
+to CPU} --- every layer runs on the NPU. They are simply \textbf{97--117$\times$ slower}
+than this student.}
+\end{table}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.98\textwidth]{fig_competitors.png}
+\caption{On-device latency (log scale) and the two architectures that never reach the
+device at all.}
+\end{figure}
+
+\subsection{Why AdaIR cannot be exported}
+
+Two \emph{independent} blockers, both confirmed by experiment rather than inferred:
+
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt]
+\item \texttt{SymbolicValueError: Rank must be 0 or 1, not 2} on a \textbf{value-dependent
+  slice} inside \texttt{FreModule}. The mask bound is a learned sigmoid threshold, so the
+  slice extent is a \emph{value}, not a shape. No static compiler can lower that to fixed
+  instructions.
+\item With that slicing patched to fixed bounds purely to isolate the second cause, export
+  fails instead on \texttt{aten::fft\_fft2: not supported} --- complex FFT has \textbf{no
+  ONNX representation at any opset}, let alone a QNN kernel.
+\end{enumerate}
+
+Both were reproduced across opsets 17, 18 and 20 and under both the TorchScript and dynamo
+exporters, which rules out ``wrong exporter'' as an explanation. \textbf{Both are
+architectural, not tooling.}
+
+\subsection{Why AirNet cannot be exported}
+
+Its restorer hard-imports \texttt{mmcv.ops.modulated\_deform\_conv2d}, a CUDA-only compiled
+operator. Modulated deformable convolution computes per-pixel learned offsets and gathers at
+non-integer locations --- a dynamic-gather pattern with no ONNX symbolic and no INT8 kernel
+on any of the three backends.
+
+\section{Why this is the contribution a PSNR table cannot make}
+
+A PSNR leaderboard ranks accuracy under an implicit assumption that every entrant can
+eventually be made to run somewhere. \textbf{That assumption is false for two of the five
+architectures compared here}, and the reason is invisible to any accuracy benchmark. AdaIR's
+central architectural claim is not a \emph{slow} operation on mobile silicon; it is an
+operation current export toolchains have no representation for at all.
+
+This converts the comparison from quantitative --- ``29\,M parameters at some latency versus
+7\,M at a lower one'' --- to \textbf{categorical}: deployable or not. And among those that
+do export, the spread is not marginal: 471--564\,ms per tile against 4.8--6.1\,ms, two
+orders of magnitude, all at 100\% NPU residency.
+
+The concrete instance no comparator in this table can produce: \textbf{an INT8,
+zero-fallback, mobile-NPU inference of a trained all-in-one restoration student, measured
+against a matched FP32 reference, at 206.8 FPS.}

@@ -1,0 +1,292 @@
+% ============================================================================
+\chapter{Knowledge Distillation: Theory, Derivation, Implementation}
+\label{ch:kd}
+
+This chapter is the core of the report. It states the objective exactly as the code
+computes it, derives every term, and reports every distillation result the project holds.
+
+\section{The total objective}
+
+The trainer builds one composite scalar per optimiser step. Every term after the first is
+additive and independently switchable by a zero weight:
+\begin{equation}
+\mathcal{L} \;=\; \underbrace{\mathcal{L}_{\text{rec}}(\hat y, y)}_{\text{ground truth}}
+\;+\; w_{\text{kd}}\,\underbrace{\mathcal{L}_{\text{kd}}(\hat y, \hat y_T)}_{\text{response}}
+\;+\; w_{\text{feat}}\,\underbrace{\mathcal{L}_{\text{feat}}(f_S, f_T)}_{\text{feature}}
+\;+\; w_{\text{aux}}\mathcal{L}_{\text{aux}}
+\;+\; w_{\text{dfc}}\mathcal{L}_{\text{dfc}}
+\;+\; w_{\text{freq}}\mathcal{L}_{\text{freq}}
+\label{eq:total}
+\end{equation}
+where $\hat y = \text{Student}(x)$, $\hat y_T$ is the frozen teacher's output on the same
+input, and $f_S,f_T$ are the student's and teacher's bottleneck tensors.
+
+For \emph{every} production KD arm actually trained, the configured weights reduce
+Equation~\eqref{eq:total} to two active terms:
+\begin{equation}
+\boxed{\;\mathcal{L} \;=\; \mathcal{L}_{\text{rec}} \;+\; 1.0\cdot\mathcal{L}_{\text{kd}}
+\;+\; 0.01\cdot\mathcal{L}_{\text{feat}}\;}
+\end{equation}
+with $w_{\text{freq}}=w_{\text{aux}}=w_{\text{dfc}}=0$. Frequency-spectrum KD and
+degradation conditioning are separate, retired experiments. A teacher configured with
+$w_{\text{kd}}\le 0$ raises an error rather than silently training without distillation.
+
+\section{Derivation of each term}
+
+\subsection{Reconstruction: Charbonnier}
+
+\begin{equation}
+\mathcal{L}_{\text{rec}}(\hat y, y) \;=\; \frac{1}{N}\sum_i \sqrt{(\hat y_i - y_i)^2 + \varepsilon^2},
+\qquad \varepsilon = 10^{-3}
+\end{equation}
+
+Write $r_i = \hat y_i - y_i$. As $\varepsilon\to 0$, $\sqrt{r_i^2+\varepsilon^2}\to|r_i|$,
+so Charbonnier is a smoothed $L_1$. Its gradient is
+\begin{equation}
+\frac{\partial}{\partial r_i}\sqrt{r_i^2+\varepsilon^2} \;=\; \frac{r_i}{\sqrt{r_i^2+\varepsilon^2}}
+\end{equation}
+bounded in $[-1,1]$ like the $L_1$ subgradient $\operatorname{sign}(r_i)$, but smooth and
+well defined at $r_i=0$. Expanding for $|r_i|\ll\varepsilon$ gives $r_i/\varepsilon$ ---
+locally \emph{quadratic}, $L_2$-like --- transitioning to $L_1$-like linear behaviour once
+$|r_i|\gg\varepsilon$.
+
+\textbf{Why $\varepsilon$ matters.} It sets the residual scale below which gradients shrink
+linearly toward zero rather than remaining at unit magnitude. This avoids the non-smooth
+kink of plain $L_1$ at convergence, which causes gradient noise and oscillation near the
+optimum, while avoiding $L_2$'s quadratic over-penalisation of large residuals at edges and
+outlier pixels. With pixels in $[0,1]$, $\varepsilon=10^{-3}$ places the $L_2\to L_1$
+transition at about $1/1000$ of full range: essentially all training-relevant residuals see
+$L_1$-like gradients, while the immediate neighbourhood of a converged pixel is smoothed.
+
+\subsection{Response distillation, and why not KL divergence}
+
+The \emph{same} Charbonnier object is reused against the teacher's output in place of the
+ground truth:
+\begin{equation}
+\mathcal{L}_{\text{kd}} \;=\; \frac{1}{N}\sum_i \sqrt{(\hat y_i - \hat y_{T,i})^2+\varepsilon^2}
+\end{equation}
+
+Hinton's original motivation for KL on a softened softmax is that the \emph{relative}
+probabilities a teacher assigns to wrong classes encode similarity structure --- ``dark
+knowledge'' --- that a one-hot label discards. That argument has no analogue here. The
+teacher's output is not a distribution over discrete labels; it is \emph{another image}, of
+the same type and dimensionality as the ground truth. There is no ``wrong class'' whose
+relative likelihood carries information. Applying KL would require treating pixel
+intensities as categorical, or normalising the output into a distribution --- both foreign
+to a regression target.
+
+There is a sharper consequence, and it predicts our own results. When ground truth is
+already available, \textbf{the teacher's output is a strictly noisier version of the same
+supervision signal}. Matching it means matching the teacher's errors too. Distillation here
+cannot add information a label lacked; it can only act as a regulariser or a smoother
+optimisation target. Section~\ref{sec:gap} shows this is exactly what the measurements say.
+
+\subsection{Feature distillation on the bottleneck}
+
+\begin{equation}
+\mathcal{L}_{\text{feat}} \;=\; \frac{1}{M}\sum_j \big| A(f_S)_j - f_{T,j} \big|
+\end{equation}
+
+This is \textbf{plain mean absolute error}, not Charbonnier --- an asymmetry with the
+response term that is undocumented in the configs and which a reviewer would reasonably
+question (Section~\ref{sec:kdweak}).
+
+$f_T$ is \texttt{latent\_pre}: the teacher's bottleneck tensor, captured by a forward hook
+\emph{before} its frequency modulation is applied. The choice is empirical. The project
+first tried matching the teacher's output \emph{frequency spectrum} and found the delta
+oscillating in a $\pm 0.1$\,dB band with no consistent sign. A causal audit then located
+the transferable signal in the bottleneck representation itself --- a PCA-16 projection of
+which already reaches about 98.5\% probe accuracy, meaning 16 dimensions saturate the
+available signal --- and \emph{not} in the frequency pathway. Feature KD therefore targets
+the representation the project's own evidence says carries restoration-relevant structure.
+
+\textbf{The adapter.} $A(\cdot)$ is a $1\times 1$ convolution (pure channel projection)
+plus an \emph{optional} bilinear resize:
+\begin{equation}
+A(f_S) \;=\; \text{Upsample}_{\text{bilinear}}\big(W_{1\times 1}*f_S + b,\; s\big),
+\qquad s \;=\; 2^{\,d_T-d_S}
+\end{equation}
+with $d_S,d_T$ the student's and teacher's downsample depths. The scale factor is passed
+explicitly rather than inferred from shapes, so a configuration mismatch raises instead of
+silently interpolating to the wrong size. The student is always pulled \emph{up} toward the
+teacher, never the reverse --- standard FitNets practice, so resolution and channels the
+teacher carries are not discarded. The adapter trains jointly with the student but is
+training-time only; it never appears in the exported graph.
+
+\section{Mechanics}
+
+\textbf{Teacher safety.} Both wrappers load with \texttt{strict=False} but then
+\emph{assert} zero missing and zero unexpected keys and an exact parameter count; call
+\texttt{eval()} and \texttt{requires\_grad\_(False)}; and override \texttt{train(True)} to
+raise. Every forward re-asserts that training mode is off, decorated
+\texttt{@torch.no\_grad()}.
+
+\textbf{Precision.} The student forward and reconstruction loss run under bfloat16
+autocast. All teacher-comparison terms are computed in fp32, explicitly re-entering
+\texttt{autocast(enabled=False)}, with student tensors cast to float before comparison. No
+\texttt{GradScaler} is used --- bf16's exponent range makes one unnecessary. The teacher
+must run outside autocast entirely, because AdaIR's \texttt{aten::fft\_fft2} has no
+bfloat16 kernel --- the same limitation that later blocks its ONNX export
+(Chapter~\ref{ch:deploy}).
+
+\textbf{One pass, two targets.} A single teacher forward yields both the response target
+and \texttt{latent\_pre}; feature KD costs no second pass.
+
+\textbf{Cached teacher.} An offline path precomputes the response (\texttt{uint8}) and the
+latent (\texttt{float16}), eliminating the roughly 78\% of step wall-clock the live teacher
+cost. It deliberately applies \emph{no} geometric re-augmentation: a smoke test found
+AdaIR's frequency machinery is not $D_4$-equivariant --- a horizontal flip alone broke the
+cached latent by about 15 against a signal scale of about 2.5.
+
+\textbf{EMA.} A shadow copy with decay $0.999$; validation always runs on EMA weights.
+
+\section{Every distillation result}
+
+\subsection{KD is neutral on single-task derain, harmful on multi-task derain}
+
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}lrrl@{}}
+\toprule
+\textbf{regime} & \textbf{KD effect, derain} & \textbf{floor} & \textbf{verdict} \\
+\midrule
+single-task (DERAIN-ONLY-KD $-$ DERAIN-ONLY) & $+0.047$ & 0.108--0.192 & \no{inside floor: neutral} \\
+multi-task (B0V3-KD-FEAT $-$ B0V3) & \no{$-0.388$} & 0.108 & outside floor: real penalty \\
+\bottomrule
+\end{tabular}
+\caption{The derain KD penalty is a \textbf{task-competition artefact}, not a property of
+distillation on rain. It appears only when the network must also serve denoising and
+dehazing; isolating derain removes it entirely.}
+\end{table}
+
+\subsection{The full multi-task KD effect}
+
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+\textbf{task} & \textbf{B0V3 (GT-only)} & \textbf{B0V3-KD-FEAT} & \textbf{KD effect} \\
+\midrule
+denoise & 30.649 & 30.794 & $+0.144$ \\
+derain & 35.547 & 35.159 & \no{$-0.388$} \\
+dehaze & 29.167 & 29.744 & \ok{$+0.577$} \\
+mean & 31.788 & 31.899 & $+0.111$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Architecture at fixed distillation}
+
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+\textbf{task} & \textbf{B0V2-KD-FEAT (NAFNet)} & \textbf{B0V3-KD-FEAT (StudentV3)} & \textbf{$\Delta$} \\
+\midrule
+denoise & 30.693 & 30.794 & $+0.101$ \\
+derain & 35.133 & 35.159 & $+0.026$ \\
+dehaze & 29.171 & 29.744 & \ok{$+0.573$} \\
+mean & 31.666 & 31.899 & $+0.233$ \\
+\bottomrule
+\end{tabular}
+\caption{Distillation held fixed, architecture varied. The degradation-matched operators of
+Chapter~\ref{ch:arch} move \textbf{dehaze specifically} --- the same shape as the KD effect
+itself.}
+\end{table}
+
+\subsection{The project's strongest result}
+
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+& \textbf{denoise} & \textbf{derain} & \textbf{dehaze} & \textbf{mean} \\
+\midrule
+AdaIR teacher & 31.2534 & 38.6412 & 30.0719 & 33.3222 \\
+\textbf{S11-W24-KD @90k} (16.63\,M) & 30.959 & 36.222 & \ok{30.372} & 32.518 \\
+gap to teacher & $-0.294$ & $-2.419$ & \ok{$+0.300$} & \textbf{$-0.804$} \\
+\bottomrule
+\end{tabular}
+\caption{\textbf{The first student in the project to beat the teacher on any task.} Dehaze
+exceeds AdaIR by $+0.300$\,dB, held from 75k through 90k on clean sets. The mean gap
+$-0.804$ is the smallest recorded.}
+\end{table}
+
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\textbf{arm} & \textbf{params} & \textbf{denoise} & \textbf{derain} & \textbf{dehaze} & \textbf{mean} \\
+\midrule
+B0V3-KD-FEAT (w16) & 7.45\,M & 30.794 & 35.159 & 29.744 & 31.899 \\
+S11-W24-KD (w24) & 16.63\,M & 30.959 & 36.222 & 30.372 & 32.518 \\
+\textbf{$\Delta$} & $+9.2$\,M & \ok{$+0.165$} & \ok{$+1.063$} & \ok{$+0.628$} & \ok{$+0.619$} \\
+floor & & 0.066 & 0.108 & 0.203 & \\
+multiple of floor & & 2.5$\times$ & 9.8$\times$ & 3.1$\times$ & \\
+\bottomrule
+\end{tabular}
+\caption{Width at matched distillation. \textbf{All three tasks clear their floors
+simultaneously} --- the only comparison in the project where that holds. Capacity pays
+\emph{when combined with KD}; Section~\ref{sec:capacity} shows it buys nothing measurable
+without it.}
+\end{table}
+
+\cw{Caveat, load-bearing:} this does \emph{not} separate width from width$\times$KD. The
+GT-only control at the same width had not reached 90k at the time of writing. Until it
+lands, the defensible statement is ``width 24 + KD beats width 16 + KD'', not ``width
+causes this''.
+
+\section{The capacity-gap argument, and self-distillation}
+\label{sec:gap}
+
+The sign reversal above --- KD helps dehaze and denoise, hurts derain --- is not arbitrary.
+Cho and Hariharan (ICCV 2019) establish that an overly powerful teacher \emph{harms}
+distillation, because the student cannot match a function far outside its own capacity. Our
+three tasks order exactly by the teacher-to-GT-only-student gap:
+
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}lrrl@{}}
+\toprule
+\textbf{task} & \textbf{teacher gap (dB)} & \textbf{KD effect} & \\
+\midrule
+dehaze & 0.328 & \ok{$+0.577$} & smallest gap, largest benefit \\
+denoise & 0.459 & $+0.144$ & \\
+derain & 3.482 & \no{$-0.388$} & largest gap, penalty \\
+\bottomrule
+\end{tabular}
+\caption{Monotonic. When the teacher's error is small relative to what the student can
+already achieve, matching it costs little and regularises. When the teacher is 3\,dB from
+ground truth on a task the student is already far behind on, the KD target injects errors
+the ground-truth loss was correcting. \cw{$n=3$: a strong qualitative pattern, not a proven
+mechanism --- the minimum two-tailed $p$ at $n=3$ is 0.333.}}
+\end{table}
+
+\textbf{This motivates self-distillation from a deployable teacher.} AdaIR is a ceiling we
+can never ship. \texttt{S11-W24-KD} now beats it on dehaze and runs fully on-NPU at
+4.835\,ms. Using it as teacher for a smaller student (a) shrinks the capacity gap the
+mechanism above predicts governs KD's sign; (b) removes a structural mismatch --- both are
+NAFNet-family, so the bottleneck tap becomes 384\,ch at $1/16$ against 256\,ch at $1/16$, a
+\textbf{pure channel projection with $s=1.0$}, where AdaIR forced a $2\times$ spatial
+mismatch; and (c) keeps the whole pipeline exportable.
+
+The arm \texttt{S12-SBG} implementing this is training at the time of writing. \cw{It
+confounds two variables} --- new block \emph{and} new teacher --- so an SBG-off arm against
+the same student-teacher is required before attributing any result to either.
+
+\section{Weaknesses a reviewer should attack}
+\label{sec:kdweak}
+
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt]
+\item \textbf{$n=1$ almost everywhere.} Every headline KD delta is a single-seed comparison
+  against floors measured from \emph{different} checkpoints. A seed-1 replicate of
+  S11-W24-KD is in flight specifically to address this.
+\item \textbf{The capacity-gap correlation is $n=3$} and not statistically testable.
+\item \textbf{Response and feature KD use different losses} --- Charbonnier and plain
+  $L_1$ --- with no stated justification, and $\varepsilon$ was never tuned for the KD role.
+\item \textbf{The weights were never swept.} $w_{\text{kd}}=1.0$ and
+  $w_{\text{feat}}=0.01$ are scale-checked, not tuned.
+\item \textbf{Task-selective KD is implemented but untested} in the configuration the
+  theory predicts --- disable KD on derain, keep it elsewhere --- the cheapest available
+  test of the capacity-gap hypothesis, still unrun.
+\item \textbf{Gradient conflict is real, not hypothetical}: a FiLM-conditioning variant
+  regressed on every task because the conditioning signal and the feature-KD loss fought
+  over the same bottleneck tensor.
+\item \textbf{Only response, feature and retired spectrum KD were tried} --- no
+  attention-transfer, relational or contrastive variants. The explored design space is
+  narrow relative to the modern literature.
+\end{enumerate}

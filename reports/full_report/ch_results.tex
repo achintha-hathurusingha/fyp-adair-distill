@@ -1,0 +1,193 @@
+% ============================================================================
+\chapter{Methodology and Complete Results}
+\label{ch:results}
+
+\section{The evaluation protocol, exactly}
+\label{sec:protocol}
+
+Every number in this report comes from one harness. No script computes metrics inline.
+
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{task} & \textbf{set} & \textbf{size} & \textbf{provenance} \\
+\midrule
+denoise & BSD68 & 68 & verified disjoint from the BSD400+WED training pool \\
+derain & Rain100L (test) & 100 pairs & 0/200 content overlap with the training pairs \\
+dehaze & SOTS-outdoor & --- & minus the 75 scenes RESIDE leaks into OTS \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Noise synthesis.} Gaussian noise is added \emph{after} cropping, with
+$\sigma\in\{15,25,50\}$. The realisation for a given image is a deterministic function of
+its \textbf{filename}, not of a global RNG stream. This is a deliberate deviation from
+AdaIR's own dataset, which combines unsorted \texttt{os.listdir} with default global
+seeding, making its per-image noise filesystem-order dependent. Our listings are sorted, so
+our numbers are reproducible across machines --- at the cost of not attempting a
+byte-for-byte reproduction of AdaIR's published inputs.
+
+\textbf{The metric convention.} Traced against AdaIR's own evaluation code, not inferred
+from the paper text:
+
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{convention} & \textbf{value} & \textbf{note} \\
+\midrule
+channel basis & \textbf{RGB, all three} & \no{never Y/luma} --- a common divergence between papers \\
+crop border & \textbf{0\,px} & no border cropping \\
+data range & 1.0 & inputs float in $[0,1]$ \\
+clipping & both to $[0,1]$ & applied before the metric \\
+uint8 rounding & no & compared as float \\
+SSIM window & \textbf{7, uniform box} & \no{not} the classic $11\times11$ Gaussian \\
+SSIM channel axis & passed explicitly & guards a silent volumetric-SSIM degradation \\
+\bottomrule
+\end{tabular}
+\caption{Every image is additionally centre-cropped to a multiple of 16 before inference,
+replicating AdaIR's asymmetric offset. Metrics are per-image then averaged --- matching
+AdaIR --- \emph{not} a global-MSE-then-convert aggregation, which differs by a few tenths of
+a dB on heterogeneous sets.}
+\end{table}
+
+Y-channel and border-crop overrides exist for future comparison against papers reporting on
+Y, but no number in this report takes that path.
+
+\section{The eval-regime leak}
+\label{sec:leak}
+
+Runs before 2026-08-31 validated derain and dehaze against demo sets that were, unknowingly,
+carved out of the training corpora. The magnitude, measured by re-scoring the same
+checkpoints on clean sets:
+
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+\textbf{arm @90k} & \textbf{derain clean} & \textbf{leaked} & \textbf{$\Delta$} & \textbf{dehaze clean} & \textbf{leaked} & \textbf{$\Delta$} \\
+\midrule
+B0V3-KD-FEAT & 35.159 & 36.239 & \no{$+1.080$} & 29.744 & 34.322 & \no{$+4.578$} \\
+B0V2-KD-FEAT & 35.133 & 36.071 & $+0.938$ & 29.171 & 34.086 & $+4.915$ \\
+B0V3 & 35.547 & 36.133 & $+0.586$ & 29.167 & 33.768 & $+4.601$ \\
+\bottomrule
+\end{tabular}
+\caption{Denoise is \emph{unaffected} in every row --- BSD68 was never mis-specified. The
+teacher itself moves 34.506 $\to$ 30.072 across the two dehaze sets.}
+\end{table}
+
+One comparison built entirely on this leak produced a false alarm: a clean-eval arm looked
+``4.23\,dB worse'' than a leaked-eval arm when nothing was wrong with the model. Every
+config now points at the clean sets, and the standing rule is: \textbf{never compare PSNR
+across runs without first checking each run's own saved eval roots}.
+
+\section{Reproducibility floors}
+\label{sec:floors}
+
+The floors are \emph{measured}, not assumed. For every pair of same-arm, same-seed,
+same-config runs, $|\Delta\text{PSNR}|$ is computed at every shared iteration after
+confirming the saved configs are identical outside the training-inert eval block. Pairs
+where every $|\Delta|=0$ are excluded as resumes, not independent draws.
+
+For two independent draws from $\mathcal{N}(0,\sigma^2)$, $|X_1-X_2|$ is half-normal with
+\begin{equation}
+\mathbb{E}|d| = \frac{2\sigma}{\sqrt{\pi}} \approx 1.1284\,\sigma,
+\qquad \mathrm{CV} = \sqrt{\frac{\pi-2}{2}} \approx 0.756
+\end{equation}
+Simulation at $n=400{,}000$ confirms: $\mathbb{E}=1.1283$, SD $=0.8533$, CV $=0.7563$.
+\textbf{A single $|d|$ draw is therefore consistent with a true $\sigma$ ranging about
+$4\times$ either side of the point estimate} --- the reason for the standing rule
+\emph{never call a trend from one checkpoint}.
+
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+\textbf{window} & \textbf{derain} & \textbf{denoise} & \textbf{dehaze} \\
+\midrule
+3k--18k (early) & 0.192 & 0.121 & 0.166 \\
+21k--33k (mid) & 0.160 & 0.116 & 0.088 \\
+51k--69k (late) & 0.108 & 0.066 & 0.203 \\
+\bottomrule
+\end{tabular}
+\caption{Windowed, because a floor measured at 51k--66k is 6--19$\times$ too tight if
+applied at iteration 3,000. Note the \textbf{non-monotonic dehaze floor} --- it tightens
+mid-training then re-widens, the opposite of the other two. Reported as measured, not
+smoothed.}
+\end{table}
+
+\section{Master results table}
+
+\begin{table}[h]\centering\footnotesize
+\begin{tabular}{@{}lrlrrrrr@{}}
+\toprule
+\textbf{model} & \textbf{params} & \textbf{regime} & \textbf{iter} & \textbf{denoise} & \textbf{derain} & \textbf{dehaze} & \textbf{mean gap} \\
+\midrule
+AdaIR teacher & 28.78\,M & --- & --- & 31.253 & 38.641 & 30.072 & \textit{reference} \\
+\midrule
+\textbf{S11-W24-KD} & 16.63\,M & w24 + KD & 90k & 30.959 & 36.222 & \ok{30.372} & \ok{$-0.804$} \\
+S1.1 w24 & 16.63\,M & GT-only & 63k & 30.732 & 35.896 & 29.239 & $-1.366$ \\
+B0V3-KD-FEAT & 7.45\,M & w16 + KD & 90k & 30.794 & 35.159 & 29.744 & $-1.423$ \\
+S1.1 w32 & 29.46\,M & GT-only & 63k & 30.755 & 36.082 & 28.766 & $-1.455$ \\
+B0V3 & 7.45\,M & GT-only & 90k & 30.649 & 35.547 & 29.167 & $-1.535$ \\
+B0V3-KD-FEAT-LN & 7.45\,M & w16 + KD, LayerNorm & 90k & 30.756 & 35.179 & 29.278 & $-1.584$ \\
+B0V2-KD-FEAT & 7.45\,M & NAFNet + KD & 90k & 30.693 & 35.133 & 29.171 & $-1.657$ \\
+B0V3-DFMG v1 & 7.47\,M & GT-only + DFMG & 90k & 30.590 & 35.268 & 28.707 & $-1.787$ \\
+B0V3-DFMG-DFC & 7.47\,M & GT-only + DFMG & 90k & 30.570 & 35.243 & 28.714 & $-1.813$ \\
+B0V3-DFMG fresh & 7.47\,M & GT-only + DFMG & 90k & 30.592 & 35.383 & 28.488 & $-1.835$ \\
+B0V3 seed0 (fresh) & 7.45\,M & GT-only & 90k & 30.586 & 35.328 & 28.304 & $-1.916$ \\
+B0V3 seed2 & 7.45\,M & GT-only (resumed) & 90k & 30.591 & 35.038 & 28.327 & $-2.004$ \\
+S1.1 w16-deep & 14.47\,M & GT-only, deeper & 33k & 30.346 & 34.154 & 28.785 & $-2.227$ \\
+\bottomrule
+\end{tabular}
+\caption{Every row is clean-eval. Sorted by mean gap. \cw{Caveats:} the S1.1 GT-only sweep
+is read at partial iterations (33k/63k); \texttt{B0V3 seed1} is \no{withdrawn as a
+comparator} --- its dehaze (29.167) sits 0.86\,dB above both seed0 and seed2, attributed to
+code drift between 08-30 and 09-03, not seed variance.}
+\end{table}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.98\textwidth]{fig_gap_to_teacher.png}
+\caption{Every trained arm against the teacher, per task. Only one bar crosses zero:
+S11-W24-KD on dehazing.}
+\end{figure}
+
+\section{Controlled comparisons}
+\label{sec:capacity}
+
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}lrrl@{}}
+\toprule
+\textbf{comparison} & \textbf{delta} & \textbf{vs noise} & \textbf{verdict} \\
+\midrule
+total spread 7.45\,M $\to$ 29.46\,M (4$\times$ params), GT-only & 0.168 & 3--5$\times$ inside & \no{null} \\
+w24 $-$ w32 (``capacity turns over'') & 0.089 & 6--9$\times$ inside & \no{RETRACTED} \\
+w24 $-$ B0V3-KD-FEAT & 0.057 & 9--15$\times$ inside & \no{null} \\
+\midrule
+width at matched KD (mean) & $+0.619$ & outside on all 3 tasks & \ok{real} \\
+\bottomrule
+\end{tabular}
+\caption{\textbf{Capacity buys nothing measurable without distillation}, and buys a great
+deal with it. The claim ``w24 beats w32'' is withdrawn; the surviving statement is a null,
+not a ranking.}
+\end{table}
+
+\section{Teacher reference, and the specialist trap}
+
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+& \textbf{denoise} & \textbf{derain} & \textbf{dehaze} & \textbf{mean} \\
+\midrule
+AdaIR all-in-one \texttt{adair3d} & 31.2534 & 38.6412 & \textbf{30.0719} & 33.3222 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\no{The trap.} A separate checkpoint scores \textbf{31.330} on the same dehaze set --- but
+it is the \textbf{single-task dehaze specialist}, a different model. Using it as the
+all-in-one reference inflates the apparent dehaze gap by
+$31.330 - 30.072 = 1.258$\,dB. For any all-in-one student, 30.0719 is the only correct
+reference.
+
+A second teacher exists --- the frequency-repaired checkpoint --- scoring $+1.07$\,dB mean
+over \texttt{adair3d} ($+5.57$ dehaze) but \no{$-0.28$\,dB on derain}. It is used nowhere in
+this report. Swapping teachers mid-comparison would make every existing student-versus-teacher
+delta non-comparable without its own new control.

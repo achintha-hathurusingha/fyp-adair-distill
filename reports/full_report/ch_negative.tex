@@ -1,0 +1,158 @@
+% ============================================================================
+\chapter{Negative Results, Retractions, and Methodological Failures}
+\label{ch:negative}
+
+This chapter catalogues every hypothesis this project tested and rejected, every number it
+published and later withdrew, and every measurement bug it caught in its own pipeline. It
+is included in full because a results chapter without it is not interpretable.
+
+\section{Retractions}
+
+\subsection{The DFMG derain claim}
+
+\textbf{Predicted:} an oriented, local frequency block should help deraining specifically.
+\textbf{First measured:} $+0.230$\,dB against control \texttt{b0v3\_s2}.
+\textbf{What went wrong:} that control had been OOM-killed at 39k by another user's job and
+resumed on a different GPU. It was not a clean control. Against a fresh, uninterrupted one
+the same checkpoint scores \no{$-0.060$} --- inside the floor, i.e.\ no effect.
+\textbf{Corrected claim:} the $+0.230$ was control-dependent and is retracted. Confirmed at
+$n{=}3$ in Section~\ref{sec:dfmg-repl}.
+
+\subsection{The DFMG dehaze magnitude}
+
+Reported as ``$+0.404$\,dB, about $2\times$ floor, reproduced across two controls''. A third
+replicate returns $+0.184$ --- \emph{inside} the floor. \textbf{Corrected claim:} positive
+in all three replicates, mean $+0.333$; the per-run magnitude is not established. Full
+detail in Section~\ref{sec:dfmg-repl}. This is the most recent retraction in the record and
+is the reason the block is not presented as a headline contribution.
+
+\subsection{Capacity turnover}
+
+\textbf{Reported:} ``capacity turns over --- w24 beats w32''. \textbf{Measured:} the
+difference is $0.089$\,dB, against run-to-run variation independently measured at
+$0.51$--$0.84$\,dB --- \no{6--9$\times$ inside noise}. No ranking among w16/w24/w32 GT-only
+is supportable. \textbf{Survives:} quadrupling capacity buys no measurable quality
+\emph{without} KD.
+
+\subsection{The 0.84\,dB dehaze swing}
+
+Used to argue that interruption and host migration inflate run-to-run spread. Once a third
+point landed, two clean same-config runs differed by only $0.023$\,dB on dehaze, and the
+run behind the original figure was identified as an \no{outlier} sitting $0.86$\,dB above
+both others --- likely code drift between build dates, not seed variance. \textbf{The
+figure is withdrawn}; the honest same-config dehaze spread is about $0.02$\,dB.
+
+\subsection{Real-world generalisation}
+
+A claim that ``the student generalises better off-distribution'' was withdrawn once the
+real-versus-synthetic rain difference was traced to \textbf{one line of screen-compositing
+code} that anti-correlates rain with luminance ($d = 2.74$). An artifact, not a
+generalisation property.
+
+\section{Measurement bugs caught in our own pipeline}
+
+\subsection{The inert loss --- a silent configuration drop}
+\label{sec:inert}
+
+An auxiliary supervision loss was added via a top-level \texttt{dfmg:} YAML block. The arm
+with the loss at weight $0.05$ produced values \textbf{bit-identical} to the arm with it at
+$0$ --- to three decimals, at two separate checkpoints.
+
+\textbf{Cause:} the config builder carries only a fixed allowlist of top-level sections and
+\no{silently drops unknown ones}. The entire block never reached the trainer, so the weight
+always read zero. No error, no warning, and a run that completed normally.
+
+\begin{center}
+\fbox{\begin{minipage}{0.93\textwidth}
+\textbf{The general lesson.} A pipeline that silently drops unknown configuration keys
+converts an experimenter's mistake into a false but plausible number. The only reason this
+was caught is that two arms meant to differ in exactly one weight produced numbers
+identical past the point noise could explain. \textbf{A bit-identical duplicate is the tell
+for an inert setting, not a coincidence.} Every new loss or config addition is now checked
+against the run's \emph{saved} config, not the authored YAML.
+\end{minipage}}
+\end{center}
+
+This was the \emph{second} instance of the pattern --- a pre-registration comment had
+previously been stripped by the trainer's config re-serialisation.
+
+\subsection{Two degenerate ablations}
+
+\textbf{The averaged-oracle proxy.} An adaptivity oracle computed the mean of per-strip
+gains and applied that mean as ``the adaptive score'' --- which collapses adaptive into
+static \emph{by construction} and must return $\approx 0$ regardless of whether real
+adaptivity exists. It returned a trivial $\approx 0$, i.e.\ a \no{false NO-GO}. Caught by
+asking why the number was \emph{exactly} zero rather than accepting it. The repaired oracle
+shows $+0.82$ to $+0.95$\,dB. A degenerate-parameter self-check was added so the harness
+itself is verifiable: substituting the global parameter for the per-instance one must
+reproduce the global score exactly ($0.0\mathrm{e}{+}00$).
+
+\textbf{Block deletion.} Removing a trained residual block outright at inference costs
+$4$--$6.7$\,dB on every task at a 100\% win rate. That is what removing \emph{any} trained
+residual block does; it measures nothing about the mechanism under test. Recorded so it is
+not repeated and mistaken for evidence.
+
+\subsection{False alarms from single-checkpoint trends}
+
+One arm pair, read four times:
+
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}lrl@{}}
+\toprule
+\textbf{reading} & \textbf{figure} & \textbf{what was wrong} \\
+\midrule
+phantom-negative & $-1.335$\,dB & control scored on leaked sets, treatment on clean \\
+apparently-positive & $+0.234$\,dB & judged against a single-draw noise floor \\
+no consistent effect & oscillating & \ok{correct} \\
+apparent signal & ``5/5 same sign'' & five checkpoints of \emph{one} run pair, not five comparisons \\
+unresolved & $+0.074$ & \ok{back to correct} \\
+\bottomrule
+\end{tabular}
+\caption{Two measurement errors in opposite directions, then a third that re-invented the
+first with the sign flipped. The same class of error produced the DFMG derain sign flip and
+the capacity ranking.}
+\end{table}
+
+\section{Claims that named things which did not exist}
+
+The stated contribution list included ``a softmax-free LKA refine stage''. A check against
+the source tree found \no{no such module anywhere}. The ablation that depended on it was
+unexecutable as written. The contribution statement was corrected and the stage struck.
+
+Separately, ``oriented'' was found to describe only the trained bank's \emph{initialisation},
+not its converged state (cosine-to-init as low as $0.05$) --- a word used loosely as if it
+described the deployed artifact.
+
+\section{A retired research direction}
+\label{sec:retired}
+
+A planned second paper on frequency-decision distillation is \textbf{formally retired}. Its
+premise required a teacher whose accuracy depends on its frequency decisions. The repaired
+teacher's accuracy moves about $0.056$\,dB when its mask is forced empty, against a
+student--teacher gap of $\sim1.6$\,dB. Distilling decisions that carry almost no signal is
+not a well-motivated paper.
+
+What survives as a genuine finding is the diagnosis itself: \textbf{a published
+frequency-domain model's headline mechanism does not execute at the resolutions it is
+trained and evaluated at}, and once repaired contributes $0.056$\,dB.
+
+\section{Rules adopted as a result}
+
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt]
+\item \textbf{Windowed reproducibility floors}, not a single global number. No delta below
+  its window's floor is reported as an effect.
+\item \textbf{Fresh-control discipline.} Never compare an interrupted or resumed arm
+  against an uninterrupted reference --- an interruption can move PSNR by more than the
+  effect under test.
+\item \textbf{Pre-registration of pass/fail bars}, stored where the pipeline actually
+  preserves it, not in a comment or an unrecognised key.
+\item \textbf{The byte-identical default-off check.} If a treatment arm and its control
+  produce bit-identical numbers, the treatment did not fire. This is now the first check
+  for any new gated component.
+\item \textbf{A degenerate-parameter self-check} for any adaptive-versus-static oracle.
+\item \textbf{No single-pair or single-checkpoint claims.}
+\item \textbf{Eval-root verification before any PSNR comparison}, from each run's own saved
+  config.
+\item \textbf{Component-existence check against the source tree} before a claim enters a
+  contribution list.
+\end{enumerate}
