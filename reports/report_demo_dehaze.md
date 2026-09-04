@@ -1,5 +1,24 @@
 # Dehaze gap demo — does AdaIR's advantage transfer through supervision?
 
+> ## ⚠️ WITHDRAWN — LEAKED EVALUATION SET (flagged 2026-09-01)
+>
+> Every number in this report is computed on `test/dehaze/demo`, which was
+> **carved out of the training corpus**: 150 dehaze test stems also appear in
+> training. The word *held-out* in the summary below is therefore false.
+>
+> Scale of the inflation: AdaIR scores **34.5056** on this set and **30.072**
+> on leak-free SOTS-clean — **4.43 dB**, consistent with the 4.578 dB offset
+> measured directly on a single B0V3-KD-FEAT checkpoint scored both ways.
+>
+> The **11.5% gap-closure headline is not recoverable from this file.** It would
+> need the two M checkpoints (7,371,923 params) re-scored on `sots_clean`, which
+> has not been done. No corrected figure is substituted here on purpose —
+> inventing one would repeat the error in the opposite direction.
+>
+> Leak-free numbers live in `reports/research_plan/SESSION_CONTEXT.md` §3.
+> Denoise was never affected (BSD68 was always clean).
+
+
 **Result: yes, partially.** Response distillation from AdaIR closed **11.5%** of
 the teacher–student gap on held-out dehazing, at zero inference cost to the
 student.

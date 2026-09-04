@@ -14,14 +14,19 @@ Tagged **[theory]**, **[literature]**, **[measured here]** throughout.
 
 **[measured here]** KD's effect is not uniform — it is cleanly ordered by task:
 
-| task | KD effect (TEST07-B, 50ep x 3 seeds) | KD effect (90k arms) |
-|---|---:|---:|
-| denoise | **+1.238 dB** | +0.007 dB |
-| dehaze | -1.027 dB | -0.545 dB |
-| derain | **-2.591 dB** | -0.757 dB |
+> **CORRECTED 2026-09-01 for the train/test leak.** The former
+> `test/{derain,dehaze}/demo` sets were carved out of the training corpora, so
+> every derain/dehaze number below has been re-derived on the leak-free protocol
+> (BSD68 / Rain100L-100 / SOTS-clean). Denoise was never affected.
 
-Two independent experiments, same ordering. That is a structured effect, not
-noise.
+| task | KD effect, matched 90k arms (B0V3-KD-FEAT − B0V3) |
+|---|---:|
+| dehaze | **+0.577 dB** |
+| denoise | +0.144 dB |
+| derain | **−0.388 dB** |
+
+Both arms are the same architecture at the same iteration under the same
+regime, so this isolates KD. That is a structured effect, not noise.
 
 ---
 
@@ -38,21 +43,56 @@ gap.
 **[measured here] Our per-task data fits this almost exactly.** Using the
 teacher-minus-GT-only-student gap as the per-task capacity gap:
 
-| task | teacher gap | KD (TEST07-B) | KD (90k arms) |
-|---|---:|---:|---:|
-| denoise | **0.567 dB** | +1.238 | +0.007 |
-| dehaze | 2.283 dB | -1.027 | -0.545 |
-| derain | **2.897 dB** | -2.591 | -0.757 |
+| task | teacher gap | KD effect (matched 90k arms) |
+|---|---:|---:|
+| dehaze | **0.328 dB** | +0.577 |
+| denoise | 0.459 dB | +0.144 |
+| derain | **3.482 dB** | −0.388 |
 
-- Pearson r (gap vs KD effect): **-0.987** (TEST07-B), **-0.9999** (90k arms)
-- Rank ordering by teacher gap is **identical** to rank ordering by KD benefit,
-  in both experiments independently.
+- Rank ordering by teacher gap is **identical** to rank ordering by KD benefit:
+  dehaze → denoise → derain on both axes. **Monotonic across all three tasks.**
 
-**The single task where our student is nearly at teacher level (denoise, 0.57 dB)
-is the single task where KD helps.** Where the teacher is far ahead, KD hurts,
-and it hurts *in proportion to how far ahead it is*.
+> **No correlation coefficient is quoted, deliberately.** With three tasks there
+> are 3! = 6 possible orderings, so the smallest attainable two-tailed p is
+> 2/6 = **0.333**. A *perfect* rank correlation at n = 3 cannot reach
+> significance, and quoting an r invites the reader to treat it as a test it can
+> never pass. The honest statement is the one above: the ordering is monotonic,
+> n = 3, and it is not statistically testable.
 
-> **Honest caveat: n = 3.** A high |r| on three points is weak on its own —
+> **The replication claim is WITHDRAWN — because TEST07-B was never on this
+> axis, not because it disagrees.** This review previously reported the same
+> ordering in *two* independent experiments. Checking the source
+> (`teacher-experiments/test07_b/`): TEST07-B trains a **NAFNet** backbone on
+> **DIV2K_valid_HR** with synthetically generated degradations, validating on 20
+> synthetic images per task. The gap table above is **AdaIR vs StudentV3** on
+> **BSD68 / Rain100L-100 / SOTS-clean**. Pairing them mismatches architecture,
+> corpus, degradation synthesis, task-set and schedule simultaneously, and the
+> teacher gap for TEST07-B's own setting was never measured.
+>
+> **[measured here]** That mismatch is not hypothetical for rain specifically:
+> S0.1 measured the full optimal linear filter at **+0.848 dB on synthetic rain
+> and +0.223 dB on real Rain100L**, a factor of 3.8. Synthetic and real rain are
+> not the same task by our own measurement, so TEST07-B's "derain" and the
+> "derain" in the gap table are different degradations sharing a label.
+>
+> So TEST07-B neither supports nor contradicts the ordering — a mismatched
+> comparison cannot be counter-evidence any more than it could have been
+> support. The evidence is **one clean matched comparison, with no
+> counter-evidence**, rather than two experiments of which one disagrees.
+>
+> That correction cuts both ways, and both should be reported. The surviving
+> comparison is the better one — B0V3-KD-FEAT vs B0V3 differ only in KD, at
+> matched iterations on leak-free sets, where the withdrawn 90k column compared
+> a 300k GT-only run against a 90k KD run and so mixed KD with 210k extra
+> iterations and a different noise regime. We lost a replication and gained a
+> valid experiment.
+
+**The two tasks where our student is nearly at teacher level (dehaze 0.33 dB,
+denoise 0.46 dB) are the two where KD helps; the one where the teacher is far
+ahead (derain, 3.48 dB) is the one where KD hurts.** The effect tracks the gap
+in size as well as in sign.
+
+> **Honest caveat: n = 3, single comparison.** A high |r| on three points is weak on its own —
 > three points nearly always fit a line. The load-bearing evidence is that the
 > *ordering* reproduces across two independent experiments with different
 > schedules, seeds and checkpoints, not the correlation coefficient.
@@ -148,7 +188,7 @@ Ranked by how well the evidence supports them:
 
 1. **Task-selective KD.** The capacity-gap result (§1) predicts KD should be
    applied *only* where the teacher-student gap is small — i.e. denoise
-   (+1.238 dB measured) — and disabled for derain and dehaze. This is the
+   (+0.144 dB) and dehaze (+0.577 dB) — and disabled for derain (−0.388 dB). This is the
    cheapest test we have and it follows directly from our own strongest
    correlation. **Already proposed in this project and still never run.**
 

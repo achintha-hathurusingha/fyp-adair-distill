@@ -1,5 +1,69 @@
 # S0.1 — Oracle ceiling for separable oriented kernels
 
+> ## ⚠️ SCOPE CORRECTION (2026-09-01) — read before any number below
+>
+> **"Real rain" in this report means *Rain100L-rendered* rain, not photographed
+> rain.** Rain100L was built by compositing rain maps onto clean images (Yang et
+> al., CVPR 2017), and the decisive argument needs no citation: **any
+> pixel-aligned rainy/clean pair must be rendered**, because the same instant
+> cannot be photographed both with and without rain. That is why SPA-Data derives
+> pseudo-GT from video instead. This project holds **no photographed rain pairs
+> at all** — `data/real_world/` has 10 photographs and no rain.
+>
+> So this report compares **two synthesisers**, `add_rain` and Rain100L's, not
+> synthetic against real. Every "real"/"REAL" below (7 occurrences) should be read
+> as **"Rain100L-rendered"**. They are left in place because several sit inside
+> quoted result tables where editing would corrupt the record.
+>
+> **The synthetic column carries a shortcut the Rain100L column does not.**
+> `add_rain`'s final line is a screen composite:
+>
+> ```python
+> out = out + layer[..., None] * (1.0 - out / 255.0)
+> ```
+>
+> The rain contribution is scaled by `(1 − clean/255)`, so **no rain is added at
+> white pixels and full rain at black ones** — an anti-correlation with luminance
+> imposed by construction. Measured across 50 matched scenes: block-scale
+> correlation of residual with luminance is **−0.466 synthetic vs −0.085
+> Rain100L**, Cohen d = 2.74. Streak *geometry* matches (7.02 vs 7.18 px along,
+> 2.00 vs 1.96 across) and density/energy/kurtosis are matchable by parameter
+> alone; this coupling is hardcoded and is not.
+>
+> **Consequence for this report.** A model trained or probed on `add_rain` output
+> can learn *"rain does not occur in bright regions"* — free information here,
+> false on the benchmark. That is a concrete mechanism, beyond mere difficulty,
+> for why the synthetic and Rain100L columns diverge (the linear ceiling reads
+> **+0.85 dB** synthetic against **+0.22 dB** Rain100L). Conclusions resting on
+> the synthetic column should be re-read with that in mind; the Rain100L column
+> is unaffected.
+>
+> **The divergence now has a demonstrated mechanism, and it is asymmetric.** The
+> screen composite is algebraically invertible, so the additive variant can be
+> recovered post-hoc: `layer = (out - clean) / (1 - clean/255)`. Re-scored at
+> **matched residual energy**, so only the arrangement relative to luminance
+> changes:
+>
+> | condition | corr(residual, luma) | teacher | student | gap |
+> |---|---:|---:|---:|---:|
+> | Rain100L | -0.026 | 38.760 | 35.685 | **+3.075** |
+> | `add_rain` screen | -0.139 | 32.607 | 33.194 | **-0.587** |
+> | `add_rain` additive | -0.032 | 37.455 | 34.287 | **+3.168** |
+>
+> The compositing operator alone moves the gap **3.755 dB**, to within 0.09 dB of
+> the benchmark. Crucially the damage is **not symmetric**: removing the coupling
+> recovers **+4.85 dB for the teacher** against **+1.09 dB for the student**. So
+> `add_rain`'s screen composite is a condition that *specifically handicaps the
+> teacher*, by roughly 4.5x. Any synthetic-rain column in this report is therefore
+> measuring a regime **biased against the larger model** - a stronger statement
+> than "an easier task".
+>
+> Related: `reports/reparam_gate/s0_4_adaptive_band_gate.md`, and the teacher /
+> student reversal — the 7.45M student **beats** the 28.78M teacher by ~1 dB on
+> `add_rain` output while trailing it by 3.075 dB on Rain100L, on byte-identical
+> scenes.
+
+
 **Status: PASS**, on rain only. Ran 2026-08-31 on devon.
 Scripts: `scripts/oriented_ceiling.py`, `scripts/oriented_angle_control.py`.
 Data: `reports/reparam_gate/s0_1_oriented_ceiling.json`, `s0_1b_angle_control.json`.

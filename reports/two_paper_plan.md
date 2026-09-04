@@ -823,3 +823,63 @@ need its own control. Do not swap teachers to chase the dehaze number.
    (DFMG derain, capacity ranking). The width+KD headline could move when the GT-only
    control lands. *Mitigate:* do not finalise "−0.782, largest effect" language until it does.
 3. **The mechanistic story in §2 rests on one checkpoint.** *Mitigate:* action 4.
+
+
+---
+
+## ARM COMPLETE — S11-W24-KD, 90k, 2026-09-04
+
+**The strongest student in the project, and the first to beat the teacher on any task.**
+
+Width 24 (16.63M) + response & feature KD, 3-task, seed 0. Clean re-score via
+`scripts/rescore_arm.py` (last.pth, raw weights, bsd68 / rain100L / sots_clean).
+
+### Final clean numbers vs the teacher
+
+| | denoise | derain | dehaze | mean |
+|---|---:|---:|---:|---:|
+| AdaIR teacher `adair3d` | 31.2534 | 38.6412 | 30.0719 | 33.3222 |
+| **S11-W24-KD @90k** | 30.959 | 36.222 | **30.372** | 32.518 |
+| gap to teacher | −0.294 | −2.419 | **+0.300** | **−0.804** |
+
+**Dehaze exceeds the teacher by +0.300 dB** — the first time any student has passed
+AdaIR on any task. It is not a mid-run artefact: it held from 75k (30.462) through 90k
+on the clean sets. Mean gap −0.804 is the smallest ever recorded here (previous best
+B0V3-KD-FEAT at −1.423).
+
+### The width effect, at matched KD (both 90k, both seed 0, both clean)
+
+| arm | width | params | denoise | derain | dehaze | mean |
+|---|---|---:|---:|---:|---:|---:|
+| B0V3-KD-FEAT | 16 | 7.45M | 30.794 | 35.159 | 29.744 | 31.899 |
+| **S11-W24-KD** | 24 | 16.63M | 30.959 | 36.222 | 30.372 | 32.518 |
+| **delta** | | +9.2M | **+0.165** | **+1.063** | **+0.628** | **+0.619** |
+
+| task | delta | floor (51k–69k) | multiple | verdict |
+|---|---:|---:|---:|---|
+| denoise | +0.165 | 0.066 | 2.5× | **outside floor** |
+| derain | +1.063 | 0.108 | 9.8× | **outside floor** |
+| dehaze | +0.628 | 0.203 | 3.1× | **outside floor** |
+
+All three tasks clear their reproducibility floors — the only result in the project
+where that is true of every task simultaneously.
+
+### What this does and does not establish
+
+**Does:** capacity pays, *when combined with KD*. This is the direct counterpart to the
+retracted "capacity turns over" claim: without KD, all w16..w32 GT-only differences sat
+6–25× inside noise. With KD, width 24 buys +0.619 dB mean over width 16.
+
+**Does not:** separate width from width×KD. `S11-W24` (identical geometry, `distill:
+None`) is at 45k/90k and is the arm that settles it. Until it lands, the honest statement
+is "width 24 + KD beats width 16 + KD", not "width causes this".
+
+**Caveat:** n=1 per side. A seed-1 redeploy watcher is armed on devon.
+
+### Follow-on
+
+On-device benchmark submitted the same night (`scripts/npu_bench_s11.py`): INT8 on a
+Samsung Galaxy S24 NPU, 100 crops per degradation at 256×256, with an FP32 reference
+computed on the identical crops. Matched FP32 reference at 256×256:
+denoise 30.8291 · derain 35.7286 · dehaze 30.4292. Results land in
+`reports/npu_bench_s11.json`.

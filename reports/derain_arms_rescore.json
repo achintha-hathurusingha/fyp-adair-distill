@@ -1,0 +1,26 @@
+{
+  "M-DERAIN (GT-only, 60k) [last.pth]": {
+    "iteration": 60000,
+    "clean": 36.44547853200361,
+    "leaked": 36.67089085211826,
+    "offset": 0.22541232011464984
+  },
+  "M-DERAIN (GT-only, 60k) [best.pth]": {
+    "iteration": 24000,
+    "clean": 36.56087213499336,
+    "leaked": 36.896249437226246,
+    "offset": 0.3353773022328852
+  },
+  "M-DERAIN-KD (KD, 60k) [last.pth]": {
+    "iteration": 60000,
+    "clean": 36.669636661532415,
+    "leaked": 36.95290979905594,
+    "offset": 0.2832731375235227
+  },
+  "M-DERAIN-KD (KD, 60k) [best.pth]": {
+    "iteration": 24000,
+    "clean": 36.81050085574233,
+    "leaked": 37.04249720558442,
+    "offset": 0.23199634984208473
+  }
+}

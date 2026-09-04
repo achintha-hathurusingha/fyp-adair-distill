@@ -100,9 +100,45 @@ noisy_patch = np.clip(clean_patch + noise * self.sigma, 0, 255).astype(np.uint8)
 - **Dehaze:** directory `…/target/`, filename `name.split('_')[0] + '.png'` — i.e.
   SOTS `0001_0.8_0.2.png` → `0001.png`
 
+> **Dehaze pairing is many-to-one**, so `input/` and `target/` are *expected* to
+> hold different file counts. A mismatch there is not evidence of a broken set —
+> see **R5**.
+
 ---
 
 ## Discrepancies and risks found
+
+### R5. `sots_clean` — RESOLVED: 417 **scenes**, 424 **images**, not a mismatch
+
+The directory looks broken and is not:
+
+| | count |
+|---|---:|
+| `input/` (hazy images) | **424** |
+| `target/` (clear scenes) | **417** |
+
+A 7-file difference on the set every dehaze number in this project is computed
+from. **If pairing were by sorted index, a 7-file offset would corrupt every
+dehaze PSNR after the first unmatched stem.**
+
+It is not. Pairing is by *name* (`stem.split('_')[0] + '.png'`, above) and
+`resolve_pair_target` **raises `FileNotFoundError` rather than skipping**, with
+callers resolving every pair up front — so an unpairable image aborts the run
+instead of silently shifting the alignment.
+
+Verified by running the resolver over the whole directory rather than reasoning
+about it:
+
+```
+hazy inputs 424 | resolved 424 | unresolved 0
+distinct scenes 417 | 410 scenes with 1 hazy variant, 7 with 2
+```
+
+**So `417` counts scenes and `424` counts images.** Both figures are correct and
+were never in conflict. Quote **n = 424** for a per-image dehaze mean — which is
+what our harness computes — and 417 only when referring to distinct scenes.
+Papers reporting SOTS-outdoor at other counts are usually reporting scenes, or
+the full 500-image split that includes the 75 leaked ones.
 
 ### R1. Urban100 — RESOLVED: not part of the 3-degradation protocol
 

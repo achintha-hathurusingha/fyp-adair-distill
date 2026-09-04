@@ -37,6 +37,13 @@ gate that can collapse.
 3 seeds, 60k iters, 4,000-image seeded RESIDE-OTS subset (`reports/dehaze_train_list.txt`),
 held out on `dehaze_demo_heldout`:
 
+> **⚠️ LEAKED EVALUATION SET (flagged 2026-09-01).** This table is computed on
+> `test/dehaze/demo`, carved out of the training corpus (150 dehaze test stems
+> appear in training). The teacher's 34.5056 here is **4.43 dB** above its
+> 30.072 on leak-free SOTS-clean. The gap-to-teacher column is not valid; the
+> figures are retained only as the record. Same table, fuller withdrawal:
+> `reports/report_demo_dehaze.md`. Leak-free numbers: `SESSION_CONTEXT.md` §3.
+
 | model | PSNR | SSIM | gap to teacher |
 |---|---:|---:|---:|
 | AdaIR (teacher) | 34.5056 | 0.9878 | — |

@@ -1,5 +1,36 @@
 # Plan — degradation-conditioned feature-KD on the real 3-degradation protocol
 
+> ## ⚠️ FOUNDATION FLAGGED (2026-09-01) — two independent defects
+>
+> **1. Leaked evaluation set — but for dehaze this is the mild case.**
+> `33.695 / 32.8898 / 33.0759` are dehaze scores on `test/dehaze/demo`, carved
+> out of the training corpus (150 dehaze test stems appear in training), so the
+> *absolute* PSNRs and the gap-to-teacher column are inflated by roughly 4.6 dB
+> and are not valid as reported.
+>
+> The **deltas**, however, are probably close to recoverable. Measured on the
+> B0V3-family arms at 90k, the two arms' dehaze leak offsets agree to
+> **0.043 dB** (4.614 vs 4.571), and the KD dehaze effect is +0.534 leaked vs
+> +0.577 clean — so for *dehaze* a shared-set delta does substantially cancel.
+> See `SESSION_CONTEXT.md` §3. Two limits: this was measured for B0V3-family
+> arms, not the M-family arms reported here, so it is a strong indication rather
+> than a transfer; and it does **not** generalise across tasks — the same test
+> shows derain deltas are not leak-neutral and their **sign flips**.
+>
+> **2. Wrong-task noise floor.** "~0.008dB, B0-denoise 3-seed" is a *denoise
+> specialist* floor applied to *dehaze* deltas. Dehaze is this project's
+> noisiest task by a wide margin — the two B0V3 seeds differ by **0.673 dB on
+> dehaze at iteration 3000** (see `SESSION_CONTEXT.md` §3, per-task 3k floor).
+> 0.008 dB is not a dehaze floor at any iteration, so "both deltas are far
+> outside the floor" is unsupported *independently of the leak*.
+>
+> Consequence: **"feature-KD is the validated direction to carry forward, not a
+> tentative one" is not currently supported by this file.** Feature-KD may well
+> be right — the leak-free matched 90k arms do show KD helping dehaze (+0.577)
+> — but that is different evidence, on a different student, and this plan's own
+> justification has to be re-derived before it is cited.
+
+
 ## 1. Where this picks up
 
 kd_feat (dehaze-only demo) finished its full 60,000 iterations cleanly:
