@@ -673,3 +673,153 @@ out colour — the same failure the number reports.
 
 **Caveat:** n=1 per side. The dehaze difference is 2.3x its floor and is corroborated
 visually and mechanistically, but a second seed would make it airtight.
+
+
+---
+
+# RESEARCH PLAN UPDATE — 2026-09-04 (evening)
+
+Three-agent review (FSD readiness on the repaired teacher · literature on failed
+frequency mining · plan audit vs. current results) plus two new measurements run
+tonight. **This supersedes the framing of both papers.**
+
+## 1. The finding that reframes the project
+
+Frequency machinery in restoration is **task-localised, and we aimed it at the wrong
+task.** Three sources, arrived at separately, say the same thing:
+
+| source | where the frequency path measurably matters |
+|---|---|
+| AdaIR's own FMiM ablation (+1.58 dB), from the paper | measured on **dehaze** |
+| Repaired-mask on/off ablation (teacher side, Himeth §10) | **dehaze +0.244** (p=3.3e-03, 64.7% win); derain +0.037; denoise null |
+| Our DFMG block, train-time A/B vs fresh control | **dehaze +0.404** (2 controls); derain −0.060 (null); denoise flat |
+
+We spent the DFMG effort trying to beat AdaIR on **derain** with an oriented local
+frequency block, on the argument that AdaIR's isotropic mask could not reach oriented
+rain streaks. That premise is now falsified from three directions at once. The DFMG
+result was never a failure — it landed exactly where the literature and the teacher's
+own ablation say frequency methods land.
+
+**Caveat on "independent".** Our track and the teacher-side track never exchanged
+results, so the agreement is not contaminated. But both evaluate haze on SOTS with the
+same protocol, so this is *corroboration on shared data*, not replication on independent
+data. Do not oversell it as independent replication.
+
+## 2. New measurement: the block's benefit and its reliance are on DIFFERENT tasks
+
+Two inference-time ablations on the converged `B0V3-DFMG` (90k, seed 0). Weights are
+identical in every condition; only the mechanism changes.
+
+**(a) Deleting the block outright — DISCARDED as degenerate.** Bypassing the residual
+costs 4.08–6.73 dB on *every* task at a 100% win rate. That is what removing any trained
+residual block from mid-network does; it isolates nothing. Recorded so nobody re-runs it
+and mistakes it for evidence (`reports/dfmg_reliance.json`).
+
+**(b) Freezing the mined gains to a constant — the sharp test.** The bank, merge,
+residual and all capacity stay; only the *input-dependence* of the gate is removed.
+`reports/dfmg_adaptivity.json`:
+
+| set | adaptive | global static gate | cost | per-task static gate | cost |
+|---|---:|---:|---:|---:|---:|
+| denoise σ15 | 33.4518 | 30.9290 | +2.523 | 33.4349 | **+0.017** |
+| denoise σ25 | 30.8002 | 27.4548 | +3.345 | 30.7894 | **+0.011** |
+| denoise σ50 | 27.5164 | 22.4221 | +5.094 | 27.5067 | **+0.010** |
+| **derain** | 35.2679 | 30.6234 | +4.644 | 33.7283 | **+1.540** |
+| dehaze | 28.7074 | 28.6706 | **+0.037** | 28.3232 | +0.384 |
+
+Read the last column — it is the cost of adapting *within* a degradation, with
+degradation identity held fixed:
+
+1. **Denoise: the block is a pure noise-level router.** Knowing σ is worth 2.5–5.1 dB;
+   per-image adaptivity beyond that is worth 0.010–0.017 dB, i.e. nothing.
+2. **Derain: adaptivity is worth +1.540 dB** — by an order of magnitude the block's
+   largest internal effect. Mechanistically sensible: rain streak orientation and density
+   vary image to image, which is exactly what a per-image oriented gate can exploit.
+3. **Dehaze: adaptivity is nearly worthless** — one global constant gate, shared across
+   all three degradations, recovers all but **0.037 dB**. Also mechanistically sensible:
+   haze is a smooth global veil, so one fixed spectral reshaping suffices.
+
+**The contradiction, stated plainly.** The train-time A/B says DFMG *helps* dehaze
+(+0.404) and does nothing for derain (−0.060). The runtime ablation says the network
+*relies* on the adaptive mechanism for derain (+1.540) and barely at all for dehaze
+(+0.037). Benefit and reliance are on opposite tasks.
+
+The consistent reading: on derain the mechanism is real and heavily used, but **not
+additive** — a plain network without the block reaches the same derain PSNR by other
+means, so the block substitutes for capability the baseline already had rather than
+adding new capability. On dehaze the block's contribution is a fixed spectral
+reshaping that the baseline lacks, which is why it shows up in the A/B despite needing
+no adaptivity at all.
+
+**Limits.** One checkpoint, one seed. This measures what *this trained network* does; a
+network trained from scratch with a static gate could learn to compensate, so +1.540 is
+not "a static design would cost 1.54 dB". One unexplained inversion: on dehaze the
+per-task static gate (28.323) is *worse* than the global one (28.671), which should not
+happen if the per-task mean were representative — likely a bimodal gate distribution over
+SOTS haze densities. Flagged, not explained.
+
+## 3. What each paper becomes
+
+**Headline contribution is no longer architectural novelty.** The largest, cleanest
+effect in the project is capacity + multi-representation KD: `S11-W24-KD` reaches
+dehaze 30.462 against the teacher's 30.072 — the first student to beat the teacher on
+any task — with mean gap −0.782 and still closing. That is the thesis result.
+
+- **DFMG survives as a secondary, dehaze-scoped contribution** (+0.404 dB, FFT-free, 6
+  op types, +0.30% params), plus the adaptivity decomposition in §2, which is a genuine
+  mechanistic finding: *frequency mining in restoration is a degradation router for
+  noise, a per-image oriented gate for rain, and a static spectral reshaping for haze.*
+  It is not a derain novelty, and it is not a second paper.
+- **Paper 2 as scoped (ρ-alignment frequency distillation) is RETIRED.** Its premise was
+  a teacher whose accuracy depends on frequency decisions. The repaired teacher's
+  accuracy moves ~0.06 dB when its mask is forced empty, so the decisions being
+  distilled carry almost no signal.
+- **Paper 1's "softmax-free LKA refine stage" is struck.** No such module exists in
+  `src/`; P1.2 was never executable. It must stop appearing in the contribution list.
+
+## 4. What FSD can still claim, with the repaired teacher
+
+Available: `AdaIR/runs/finetune/C_full_soft/final.pt`, loaded via
+`apply_freq_fix(net, mode="soft")` — a teacher whose FFT/IFFT genuinely execute.
+
+**Defensible:** *operator removal.* "The teacher contains executing FFT and complex ops
+no mobile NPU supports; our student reproduces its output using six NPU-native op types."
+This is now properly supported — before the repair it was not, because the released
+teacher's FFT path collapses to `torch.abs()` and there were no frequency ops to remove.
+
+**Not defensible:** *behavioural imitation.* "The student learned to imitate frequency
+reasoning" cannot be claimed from a teacher whose accuracy is frequency-independent. The
+distillation literature independently warns against exactly this inference — students
+match outputs while relying on different mechanisms
+(Wu et al., *What Mechanisms Does Knowledge Distillation Distill?*).
+
+**Teacher-swap confound.** `C_full_soft` is +1.07 dB mean over the released `adair3d`
+(+5.57 dehaze) but **−0.28 dB on derain**. Every existing KD arm used `adair3d`. Adopting
+the repaired teacher makes all prior student-vs-teacher deltas non-comparable and would
+need its own control. Do not swap teachers to chase the dehaze number.
+
+## 5. Ranked next actions
+
+1. **Finish `S11-W24-KD` to 90k, then export it (FP32 + INT8) to the NPU.** No trained
+   student has *ever* been exported or measured on device — the single largest unmet
+   requirement, and the committee has already flagged it. Do not gate it behind the
+   GT-only control or a second seed. (~0 extra GPU.)
+2. **Finish `S11-W24` GT-only to 90k** — the only thing that separates "width" from
+   "width + KD" in the headline claim. In flight.
+3. **Finish `b0v3_dfmg_fresh`** (qbits, 51k/90k) — locks dehaze +0.404 as the surviving
+   DFMG claim against a fresh control.
+4. **Repeat §2(b) on a second DFMG seed** once (3) lands — the +1.540 derain adaptivity
+   number is n=1 and is now load-bearing for the mechanistic story. Cheap: one eval pass.
+5. **Formally close Paper 2**; keep the repaired-teacher result as a deployability
+   footnote supporting the operator-removal claim.
+6. Never measured, still unmeasured: DCP ablation (`use_dcp_prior: false`), ~1 GPU-day.
+
+## 6. Risk register
+
+1. **No on-device latency or INT8 accuracy exists for any trained student.** The whole
+   thesis is a deployability argument resting on an unmeasured claim. *Mitigate:* action 1,
+   immediately on completion.
+2. **n=1 nearly everywhere, and control-dependent sign flips have already happened twice**
+   (DFMG derain, capacity ranking). The width+KD headline could move when the GT-only
+   control lands. *Mitigate:* do not finalise "−0.782, largest effect" language until it does.
+3. **The mechanistic story in §2 rests on one checkpoint.** *Mitigate:* action 4.
