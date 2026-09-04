@@ -617,3 +617,59 @@ derain-centred framing.
 the DFMG-vs-seed0 comparison carries an interruption confound in the opposite direction —
 it may *understate* DFMG. A fresh, uninterrupted DFMG run remains the clean test, and it is
 now the single most valuable remaining experiment for Paper 1.
+
+
+---
+
+## ARM COMPLETE — B0V3-KD-FEAT-LN (LayerNorm control), 90k, 2026-09-04
+
+**The full-resolution norm swap is now settled at 3 tasks**, and a pre-registered
+prediction was confirmed.
+
+### Single variable, both w16+KD, both seed 0, both 90k clean re-score
+
+| arm | denoise | derain | dehaze | mean | gap to teacher |
+|---|---:|---:|---:|---:|---:|
+| B0V3-KD-FEAT (`affine_clamp`) | 30.794 | 35.159 | **29.744** | **31.899** | **−1.423** |
+| B0V3-KD-FEAT-LN (`layernorm2d`) | 30.756 | 35.179 | 29.278 | 31.738 | −1.584 |
+| **delta (LayerNorm − affine)** | −0.037 | +0.020 | **−0.466** | −0.161 | |
+
+| task | delta | floor | verdict |
+|---|---:|---:|---|
+| denoise | −0.037 | 0.066 | inside floor |
+| derain | +0.020 | 0.108 | inside floor |
+| **dehaze** | **−0.466** | 0.203 | **OUTSIDE floor — 2.3x, real** |
+
+### The prediction, and why it held
+
+On 2026-09-03 the framework Minura supplied stated: *"InstanceNorm/BatchNorm remove exactly
+the per-image contrast statistics that encode haze density."* Our `affine_clamp` performs
+**no normalisation at all** (learned affine + clamp), so it preserves those statistics;
+`LayerNorm2d` normalises across channels per pixel and destroys them. **The prediction
+recorded before this run finished was that reverting full-res to LayerNorm should hurt
+DEHAZE specifically.**
+
+It did, and only dehaze: **−0.466 dB**, 2.3x its floor, while denoise and derain both sit
+inside their floors. This is one of the few places in the project where a mechanism was
+stated in advance and the measurement matched.
+
+Independently visible in `reports/figures/visual_comparison.png`: on the SOTS sample the
+LayerNorm arm scores 29.29 dB against affine's 31.78 and is **visibly hazier**, with washed
+out colour — the same failure the number reports.
+
+### Consequences
+
+1. **The norm swap is vindicated, and for a reason, not by luck.** It was originally adopted
+   for INT8 latency (1.59x) on the assumption quality was neutral (measured −0.005 dB on
+   denoise only). It is in fact **quality-positive on dehaze by +0.466 dB**, and the earlier
+   caveat that "derain was never tested" is now closed: derain is unaffected (+0.020,
+   inside floor).
+2. **The side task logged on 2026-09-03 is CLOSED.** `affine_clamp` at full resolution is
+   the right choice on all three tasks. Do not revisit; and do NOT attempt
+   affine-everywhere, which F6 recorded diverging in four separate variants.
+3. **This is now the only clean-eval converged w16+KD model**, i.e. the valid baseline for
+   the S11-W24-KD width comparison at 90k -- which is why this arm was allowed to finish
+   its last 12k rather than being stopped.
+
+**Caveat:** n=1 per side. The dehaze difference is 2.3x its floor and is corroborated
+visually and mechanistically, but a second seed would make it airtight.

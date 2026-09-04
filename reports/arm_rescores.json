@@ -58,5 +58,25 @@
       "psnr": 31.405807946911906,
       "ssim": 0.9316955858847408
     }
+  },
+  "B0V3-KD-FEAT-LN (w16+KD, LayerNorm)": {
+    "ckpt": "runs/b0v3_kd_feat_ln/B0V3-KD-FEAT-LN/B0V3-KD-FEAT-LN_seed0_20260903_182128/last.pth",
+    "iteration": 90000,
+    "clean": {
+      "psnr_denoise_s15": 33.58803228585608,
+      "ssim_denoise_s15": 0.9286031832302567,
+      "psnr_denoise_s25": 30.95741182946452,
+      "ssim_denoise_s25": 0.8812433049931876,
+      "psnr_denoise_s50": 27.72354785759477,
+      "ssim_denoise_s50": 0.7860371307261831,
+      "psnr_denoise": 30.756330657638458,
+      "ssim_denoise": 0.8652945396498758,
+      "psnr_derain": 35.17941426778162,
+      "ssim_derain": 0.9662514135328589,
+      "psnr_dehaze": 29.27768133310183,
+      "ssim_dehaze": 0.9720762072480306,
+      "psnr": 31.737808752840635,
+      "ssim": 0.9345407201435885
+    }
   }
 }
