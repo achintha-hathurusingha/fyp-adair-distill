@@ -98,5 +98,65 @@
       "psnr": 32.517562979659196,
       "ssim": 0.9398004367364831
     }
+  },
+  "B0V3-DFMG-DFC": {
+    "ckpt": "runs/b0v3_dfmg_dfc/B0V3-DFMG-DFC/B0V3-DFMG-DFC_seed0_20260903_234956/last.pth",
+    "iteration": 69000,
+    "clean": {
+      "psnr_denoise_s15": 33.38104659335948,
+      "ssim_denoise_s15": 0.9251474765695945,
+      "psnr_denoise_s25": 30.731121868517395,
+      "ssim_denoise_s25": 0.8762158051300216,
+      "psnr_denoise_s50": 27.450163920839053,
+      "ssim_denoise_s50": 0.7727790229887571,
+      "psnr_denoise": 30.52077746090531,
+      "ssim_denoise": 0.8580474348961245,
+      "psnr_derain": 35.09684904286853,
+      "ssim_derain": 0.9633415545759287,
+      "psnr_dehaze": 28.36644710572161,
+      "ssim_dehaze": 0.9671826504317176,
+      "psnr": 31.32802453649848,
+      "ssim": 0.9295238799679236
+    }
+  },
+  "B0V3-DFMG-fresh": {
+    "ckpt": "runs/b0v3_dfmg_fresh/B0V3-DFMG/B0V3-DFMG_seed0_20260904_022533/last.pth",
+    "iteration": 90000,
+    "clean": {
+      "psnr_denoise_s15": 33.44840903957494,
+      "ssim_denoise_s15": 0.9268053376789491,
+      "psnr_denoise_s25": 30.798368122957775,
+      "ssim_denoise_s25": 0.8784750324523547,
+      "psnr_denoise_s50": 27.527997996215234,
+      "ssim_denoise_s50": 0.7792786033765163,
+      "psnr_denoise": 30.59159171958265,
+      "ssim_denoise": 0.86151965783594,
+      "psnr_derain": 35.382644294154126,
+      "ssim_derain": 0.9662534067513873,
+      "psnr_dehaze": 28.488171393453126,
+      "ssim_dehaze": 0.9673717104795758,
+      "psnr": 31.487469135729967,
+      "ssim": 0.9317149250223009
+    }
+  },
+  "B0V3-DFMG-DFC-90k": {
+    "ckpt": "runs/b0v3_dfmg_dfc/B0V3-DFMG-DFC/B0V3-DFMG-DFC_seed0_20260903_234956/last.pth",
+    "iteration": 90000,
+    "clean": {
+      "psnr_denoise_s15": 33.42604866740678,
+      "ssim_denoise_s15": 0.9262323603858373,
+      "psnr_denoise_s25": 30.782013902058907,
+      "ssim_denoise_s25": 0.878360118929183,
+      "psnr_denoise_s50": 27.503247048958773,
+      "ssim_denoise_s50": 0.7771512279518377,
+      "psnr_denoise": 30.570436539474816,
+      "ssim_denoise": 0.8605812357556193,
+      "psnr_derain": 35.243385850439175,
+      "ssim_derain": 0.9643358627848153,
+      "psnr_dehaze": 28.71422535384674,
+      "ssim_dehaze": 0.9686458681965889,
+      "psnr": 31.509349247920245,
+      "ssim": 0.9311876555790078
+    }
   }
 }

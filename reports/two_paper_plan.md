@@ -934,3 +934,55 @@ modulated_deform_conv2d`, a CUDA-only compiled op with no ONNX symbolic. See
 **This is the contribution a PSNR table cannot state:** of the published all-in-one
 architectures, several are accurate but *cannot reach the hardware at all*, for reasons
 no accuracy benchmark can reveal.
+
+---
+
+## ARMS COMPLETE — B0V3-DFMG (fresh) and B0V3-DFMG-DFC, both 90k, 2026-09-05
+
+**The DFMG dehaze magnitude does not replicate. The sign does.** Both arms finished on
+qbits and were clean re-scored (`scripts/rescore_arm.py`, last.pth, raw weights,
+bsd68 / rain100L / sots_clean).
+
+### Three DFMG-family replicates against the SAME fresh control
+
+Control `B0V3 seed0 (fresh)` @90k: denoise 30.5859 · derain 35.3277 · dehaze 28.3038.
+
+| arm | denoise | derain | dehaze | mean |
+|---|---:|---:|---:|---:|
+| control (B0V3 seed0) | 30.5859 | 35.3277 | 28.3038 | 31.4058 |
+| B0V3-DFMG v1 | 30.5895 | 35.2679 | 28.7074 | 31.5216 |
+| **B0V3-DFMG fresh** | 30.5916 | 35.3826 | 28.4882 | 31.4875 |
+| B0V3-DFMG-DFC (loss inert) | 30.5697 | 35.2434 | 28.7137 | 31.5089 |
+
+Deltas vs control, against the 51k–69k floors (denoise 0.066, derain 0.108, dehaze 0.203):
+
+| replicate | denoise | derain | dehaze | dehaze vs floor |
+|---|---:|---:|---:|---|
+| v1 | +0.004 | −0.060 | **+0.404** | 1.99x — outside |
+| fresh | +0.006 | +0.055 | **+0.184** | 0.91x — **INSIDE** |
+| DFC | −0.016 | −0.084 | **+0.410** | 2.02x — outside |
+| **mean** | −0.002 | −0.030 | **+0.333** | 1.64x |
+
+### What this changes
+
+1. **The "+0.404 dB, ~2x floor, reproduced across two controls" statement is too strong
+   and is corrected.** A second independent DFMG run against the same control returns
+   **+0.184**, inside the floor. The per-run magnitude ranges 0.18–0.41 — a spread of
+   0.23, itself floor-sized. No single run should be quoted as the effect.
+2. **What survives, and is now better supported than before:** the dehaze effect is
+   **positive in all three replicates**, mean **+0.333** (1.64x floor). Sign consistency
+   at n=3 is real evidence; the exact magnitude is not established. The honest claim is
+   "a small positive dehaze effect, mean +0.33 dB over three runs", not "+0.404".
+3. **Derain is now a clean null at n=3**: −0.060, +0.055, −0.084 — straddles zero, mean
+   −0.030, every draw inside the 0.108 floor. The earlier retraction of the derain claim
+   is confirmed rather than merely suspected.
+4. **Denoise is a clean null at n=3**: +0.004, +0.006, −0.016, mean −0.002.
+5. **B0V3-DFMG-DFC is not an independent test of the DFC loss.** That loss never reached
+   the trainer (`build_config()` drops unknown top-level keys), so this arm is a third
+   plain-DFMG replicate and is counted as one above. Its value here is exactly that: an
+   extra replicate, obtained by accident.
+
+**Caveat on the counting.** These three runs differ in seed/launch history, not in a
+controlled way, and one (DFC) was resumed across hosts. They are replicates in the loose
+sense of "same architecture, same control, independent optimisation trajectories" — not a
+designed multi-seed study.
