@@ -127,6 +127,7 @@ __all__ = ["StudentV3", "build_student_v3"]
 
 
 from src.models.decoder_freq_mining import DecoderFreqMiningGate  # noqa: E402
+from src.models.separable_band_gate import SeparableBandGate  # noqa: E402
 from src.models.reparam_oriented import (  # noqa: E402
     PlainLargeKernelBlock, ReparamOrientedBlock,
 )
@@ -168,6 +169,11 @@ class StudentV3(nn.Module):
         # Default OFF so every pre-existing arm stays byte-identical; S3.3
         # turns it on and ablates placement one variable at a time.
         use_reparam_oriented: bool = False,
+        use_separable_band_gate: bool = False,
+        sbg_levels: int = 3,
+        sbg_kernel: int = 5,
+        sbg_tau: float = 0.15,
+        sbg_spatial_high: bool = True,
         use_decoder_freq_mining: bool = False,
         dfmg_bands: int = 4,
         dfmg_kernel: int = 7,
@@ -310,6 +316,29 @@ class StudentV3(nn.Module):
         else:
             self.freq_gates = None
 
+        # Separable Band Gate (SBG). Replaces DFMG's Plancherel band-power mining
+        # with an EXACT spatial equivalent of the teacher's repaired frequency mask:
+        # that mask is separable (a product of two independent 1-D profiles), and a
+        # separable frequency mask is a separable convolution -- verified to 5.6e-16.
+        #
+        # PLACEMENT DIFFERS FROM DFMG ON PURPOSE. DFMG sat at the two HIGHEST-resolution
+        # decoder stages, chosen for rain streaks; it then measured null on derain and
+        # +0.404 dB on dehaze. AdaIR puts its own frequency blocks at the COARSEST
+        # decoder stages instead (bottleneck, then levels 3 and 2). Haze is a smooth
+        # global field, so the coarse end is where a band split can act on it. SBG
+        # therefore defaults to the two COARSEST stages (0, 1).
+        self.use_separable_band_gate = use_separable_band_gate
+        if use_separable_band_gate:
+            sstages = (0, min(1, len(dec_blk_nums) - 1))
+            self.band_gates = nn.ModuleDict({
+                str(i): SeparableBandGate(decoder_channels[i], levels=sbg_levels,
+                                          kernel=sbg_kernel, tau=sbg_tau,
+                                          spatial_high=sbg_spatial_high)
+                for i in sorted(set(sstages))
+            })
+        else:
+            self.band_gates = None
+
         # S3.1 block. Placed by default at the same two highest-resolution
         # decoder stages as the streak gates: S0.1 measured orientation as
         # worth +0.385 dB on derain and ~0 on denoise/dehaze, and rain streaks
@@ -373,6 +402,8 @@ class StudentV3(nn.Module):
                 x = self.streak_gates[str(i)](x)
             if self.freq_gates is not None and str(i) in self.freq_gates:
                 x = self.freq_gates[str(i)](x)
+            if self.band_gates is not None and str(i) in self.band_gates:
+                x = self.band_gates[str(i)](x)
             if self.reparam_blocks is not None and str(i) in self.reparam_blocks:
                 x = self.reparam_blocks[str(i)](x)
 
@@ -406,6 +437,11 @@ def build_student_v3(cfg: dict, **overrides) -> StudentV3:
         use_dcp_prior=cfg.get("use_dcp_prior", True),
         use_strip_pool=cfg.get("use_strip_pool", True),
         use_oriented_streak=cfg.get("use_oriented_streak", True),
+        use_separable_band_gate=cfg.get("use_separable_band_gate", False),
+        sbg_levels=cfg.get("sbg_levels", 3),
+        sbg_kernel=cfg.get("sbg_kernel", 5),
+        sbg_tau=cfg.get("sbg_tau", 0.15),
+        sbg_spatial_high=cfg.get("sbg_spatial_high", True),
         use_decoder_freq_mining=cfg.get("use_decoder_freq_mining", False),
         dfmg_bands=cfg.get("dfmg_bands", 4),
         dfmg_kernel=cfg.get("dfmg_kernel", 7),

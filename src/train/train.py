@@ -390,6 +390,29 @@ ARMS: dict[str, dict] = {
                  "enc_clamp_stages": [3], "deep_clamp_bound": 32.0},
               "config": "configs/train/s11_w24_kd.yaml",
               "desc": "S1.2: w24 + response+feature KD, control is S11-W24"},
+    # S1.3: the Separable Band Gate, distilled from our OWN 16.63M student rather
+    # than AdaIR. SBG reproduces the teacher's repaired frequency mask exactly --
+    # that mask is separable, and a separable frequency mask IS a separable spatial
+    # convolution (verified 5.551e-16) -- so unlike DFMG it carries phase, not just
+    # band energy. Gating is AdaIR's own cross-wise design plus a per-pixel high-band
+    # gate, the one change our derain adaptivity ablation actually justifies.
+    # NOTE: block and teacher both change vs B0V3-KD-FEAT, so S12-SBG-OFF (same
+    # student-teacher, gate disabled) is required before attributing any win.
+    "S12-SBG": {"norm": {"arch": "student_v3",
+                 "width": 16,
+                 "enc_blk_nums": [2, 2, 4, 8],
+                 "middle_blk_num": 12,
+                 "dec_blk_nums": [2, 2, 2, 2],
+                 "use_dcp_prior": True,
+                 "use_strip_pool": True,
+                 "use_oriented_streak": True,
+                 "use_separable_band_gate": True,
+                 "norm_type": "layernorm2d",
+                 "full_res_norm_type": "affine_clamp",
+                 "clamp_bound": 8.0,
+                 "enc_clamp_stages": [3], "deep_clamp_bound": 32.0},
+              "config": "configs/train/s12_sbg.yaml",
+              "desc": "S1.3: separable band gate + self-distillation from S11-W24-KD"},
     # S1.1 scaling: w32, GT-only (29,458,371 params)
     "S11-W32": {"norm": {"arch": "student_v3",
                  "width": 32,

@@ -208,8 +208,21 @@ class Trainer:
                     "distill.weight is not positive; that would load one "
                     "and ignore it.")
         if teacher_path is not None:
-            from src.models.teacher_wrapper import load_teacher
-            self.teacher = load_teacher(teacher_path, device=device)
+            # A teacher may now be EITHER AdaIR (FrozenTeacher) or one of our own
+            # trained students (FrozenStudentTeacher) -- distilling from a deployable
+            # 16.6M student that already beats AdaIR on dehaze is a different, and
+            # structurally better-matched, target. Chosen by `distill.teacher_kind`,
+            # defaulting to adair so every existing arm is byte-identical.
+            _kind = str(dcfg.get("teacher_kind", "adair")).lower()
+            if _kind == "student":
+                from src.models.student_teacher import load_student_teacher
+                self.teacher = load_student_teacher(teacher_path, device=device)
+            elif _kind == "adair":
+                from src.models.teacher_wrapper import load_teacher
+                self.teacher = load_teacher(teacher_path, device=device)
+            else:
+                raise ValueError(
+                    f"distill.teacher_kind must be adair or student, got {_kind!r}")
             self.log.info(f"teacher: {teacher_path.name} "
                           f"(frozen, eval) | kd weight {self.kd_weight}")
         elif self.use_cached_teacher:
@@ -272,7 +285,11 @@ class Trainer:
             # AdaIR's fixed, released architecture: dim=48, 3 downsamples to
             # `self.latent` — not derived from config, because the teacher's
             # architecture is frozen and never varies across arms.
-            teacher_channels, teacher_downsamples = 384, 3
+            # AdaIR is fixed at dim=48 / 3 downsamples, but a student-teacher has its
+            # own geometry -- read it off the loaded teacher when it advertises one,
+            # so the adapter is sized correctly for any teacher we ever train.
+            teacher_channels = getattr(self.teacher, "latent_channels", 384)
+            teacher_downsamples = getattr(self.teacher, "latent_downsamples", 3)
             scale_factor = (2 ** student_downsamples) / (2 ** teacher_downsamples)
             self.adapter = FeatureAdapter(
                 in_channels=student_channels, out_channels=teacher_channels,
