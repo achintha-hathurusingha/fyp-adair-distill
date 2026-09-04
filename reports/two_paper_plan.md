@@ -883,3 +883,54 @@ Samsung Galaxy S24 NPU, 100 crops per degradation at 256×256, with an FP32 refe
 computed on the identical crops. Matched FP32 reference at 256×256:
 denoise 30.8291 · derain 35.7286 · dehaze 30.4292. Results land in
 `reports/npu_bench_s11.json`.
+
+---
+
+## ON-DEVICE BENCHMARK — S11-W24-KD on a Samsung Galaxy S24 NPU, 2026-09-04
+
+**The first on-device measurement of any trained student in this project.** It closes the
+single largest hole in the deployability argument, which until tonight rested entirely on
+static op-coverage tables rather than a running model.
+
+Qualcomm AI Hub: ONNX (opset 17) -> INT8 quantize (weights + activations) -> QNN context
+binary -> real Galaxy S24 hardware. 100 crops per degradation at 256x256, scored against
+an FP32 reference computed on the *identical* crops. INT8 calibration used training-split
+images (denoise, derain) and eval images outside the scored 100 (dehaze) -- disjoint from
+every scored crop, so the INT8 number is not flattered by calibrating on what it is graded on.
+
+| task | n | FP32 (GPU) | INT8 (S24 NPU) | quantisation cost |
+|---|---:|---:|---:|---:|
+| denoise | 100 | 30.8291 | 30.2028 | −0.626 |
+| derain | 100 | 35.7286 | 34.9927 | −0.736 |
+| dehaze | 100 | 30.4292 | 30.0685 | −0.361 |
+
+**Latency: 4.835 ms at 256x256 INT8 = 206.8 FPS.**
+
+### Reading these numbers honestly
+
+1. **It runs, and it is fast.** 4.8 ms per 256x256 tile on a phone NPU is comfortably
+   real-time. The deployability claim is now measured, not argued.
+2. **INT8 costs 0.36–0.74 dB, and that is not free.** Dehaze degrades least (−0.361),
+   derain most (−0.736). This cost has never been counted in any previous comparison in
+   this project; every PSNR quoted elsewhere is FP32 GPU.
+3. **The crop reference is not the full-image number.** Full-image clean scores are
+   30.959 / 36.222 / 30.372; the 256x256 crop references are 30.829 / 35.729 / 30.429.
+   Crops are a different sample, which is exactly why the matched FP32 reference was
+   computed rather than reusing the full-image values.
+4. **256x256 is one tile, not a photograph.** A 1080p frame is ~32 such tiles; latency
+   scales roughly with tile count, plus seam handling. Do not quote 4.8 ms as
+   "1080p in 4.8 ms".
+
+### Why the teacher cannot appear in this table
+
+AdaIR does not export at all, re-confirmed tonight with two independent blockers:
+`SymbolicValueError` on a value-dependent slice in `FreModule` (the mask bound is a
+learned sigmoid threshold, so the slice extent is a *value*, not a shape), and — once
+that is patched out to isolate it — `aten::fft_fft2: not supported`, complex FFT having
+no ONNX representation at any opset. AirNet likewise fails, on `mmcv.ops.
+modulated_deform_conv2d`, a CUDA-only compiled op with no ONNX symbolic. See
+`reports/npu_compare_papers.json`.
+
+**This is the contribution a PSNR table cannot state:** of the published all-in-one
+architectures, several are accurate but *cannot reach the hardware at all*, for reasons
+no accuracy benchmark can reveal.

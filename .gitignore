@@ -61,3 +61,4 @@ dist/
 
 # reports keep their .md, not large attached media (same rule as .png above)
 /reports/**/*.mp4
+third_party/
