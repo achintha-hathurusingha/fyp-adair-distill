@@ -124,7 +124,7 @@ scene-id partition. **The 76 overlap images are provably the identical set for e
 | 1 | HOGformer (AAAI'26) | 31.91 | 31.9075 | **31.0444** | 36.7231 | +0.8632 | +5.6788 |
 | 2 | MoCE-IR (CVPR'25) | 31.34 | 31.6366 | **31.0009** | 35.1832 | +0.6357 | +4.1823 |
 | 3 | DFPIR (CVPR'25) | 31.87 | 31.6477 | **30.7888** | 36.4394 | +0.8589 | +5.6505 |
-| 4 | BioIR (NeurIPS'25) | *not verified* | 31.6923 | **30.5572** | 38.0248 | +1.1351 | +7.4676 |
+| 4 | BioIR (NeurIPS'25) | 31.69 † | 31.6923 | **30.5572** | 38.0248 | +1.1351 | +7.4676 |
 | 5 | DSwinIR (TPAMI'26)* | 31.86 | 31.9601 | **30.4336** | 40.4761 | +1.5265 | +10.0424 |
 | 6 | MoCE-IR-S | 30.94 | 31.0425 | **30.2537** | 35.4433 | +0.7888 | +5.1896 |
 | 7 | AdaIR | 31.06 | 31.0626 | **30.0719** | 36.5901 | +0.9907 | +6.5182 |
@@ -209,7 +209,7 @@ while the metric is still computed on the unpadded image.
 |---|---:|---:|---:|---|
 | StarIR-B | 30.89 | 30.8876 | **-0.0024** | TPAMI 2026 Tab. XIV, "Comparisons in the three-task setting of all-in-one image restoration" ([CC-BY version, DiVA diva2:2076770](http://liu.diva-portal.org/smash/get/diva2:2076770/FULLTEXT01.pdf), DOI 10.1109/TPAMI.2026.3672465) |
 | DSwinIR | 31.86 | 31.9601 | +0.1001 | arXiv 2504.04869v2 Tab. II, "Setting 1: three distinct degradation tasks" |
-| BioIR | *not verified* | 31.6923 | -- | NeurIPS 2025 (OpenReview `UhvD08xpBO`). The PDF sits behind a Cloudflare challenge and no arXiv or proceedings mirror was reachable, so **no published figure is quoted rather than one guessed**. Its three measured columns do not depend on it. |
+| BioIR | 31.69 **†** | 31.6923 | **+0.0023** | **† SECONDARY.** BioIR's own PDF is unreachable (OpenReview Cloudflare 403; no Wayback copy; NeurIPS 2025 main-track proceedings not yet posted; no arXiv version). Figure is from a competitor's re-tabulation: DACG-IR, [arXiv 2605.01236](https://arxiv.org/html/2605.01236) Tab. I, row "BioIR-L (NeurIPS'25)". |
 
 The variant is pinned too: the released checkpoint holds **8,815,536** parameters and the paper prints **8.82 M** for StarIR-B on that same row, so we are auditing the variant whose number we quote.
 
@@ -232,6 +232,23 @@ outdoor measurement to the fourth decimal. The column is SOTS-outdoor.
 
 Both papers also publish a FIVE-task SOTS number (StarIR-L 30.46, DSwinIR 30.09) that must
 not be confused with the three-task row audited here.
+
+**On the BioIR cell, and why a secondary source is defensible here.** We could not reach
+BioIR's paper, so its figure comes from DACG-IR's comparison table -- normally a source to
+distrust. What licenses it is that our own forward pass on the released `BioIR3D`
+checkpoint reproduces **all six cells** of that row within 0.006 dB:
+
+| | SOTS | Rain100L | BSD68 s15 | s25 | s50 | params |
+|---|---:|---:|---:|---:|---:|---:|
+| DACG-IR's quoted "BioIR-L" | 31.69 | 38.63 | 34.19 | 31.54 | 28.28 | 15.85 M |
+| our measurement of BioIR3D | 31.6923 | 38.6321 | 34.1885 | 31.5364 | 28.2853 | 15.85 M |
+
+That also disposes of the variant worry the lookup raised: **"BioIR-L" at 15.85 M is the
+BioIR3D checkpoint we audited.** But note precisely what the agreement does and does not
+buy. It proves DACG-IR's row describes the same checkpoint and the same protocol we
+measured. It does **not** independently prove what BioIR's own paper printed -- a shared
+mis-transcription would be invisible to this check. The cell stays marked secondary and
+should be replaced when the NeurIPS proceedings are posted.
 
 ### The released 3-task checkpoints are the 3-task checkpoints
 

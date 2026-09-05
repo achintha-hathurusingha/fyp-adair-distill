@@ -3746,7 +3746,7 @@
     }
   },
   "BioIR": {
-    "published_sots": null,
+    "published_sots": 31.69,
     "n_params": 15847328,
     "full": {
       "n": 500,
@@ -4276,7 +4276,9 @@
       },
       "published": "pending -- NeurIPS 2025 OpenReview PDF not yet reachable"
     },
-    "published_source": "NOT VERIFIED. BioIR is NeurIPS 2025 (OpenReview UhvD08xpBO); the PDF is behind a Cloudflare challenge and no arXiv or proceedings.neurips.cc mirror was reachable at audit time. No figure is recorded rather than a guessed or recalled one. FULL/DISJOINT/OVERLAP are our own measurements and do not depend on the published value."
+    "published_source": "SECONDARY, NOT the BioIR paper. BioIR's own NeurIPS 2025 PDF could not be reached: OpenReview /pdf, /attachment and api2 all return a Cloudflare 403, no Wayback snapshot exists, proceedings.neurips.cc has not posted the 2025 main track, there is no arXiv version under any of the three authors, and the repo README carries no tables. The figure quoted here is a COMPETITOR'S RE-TABULATION: DACG-IR, arXiv 2605.01236 Table I ('Performance comparison ... on three degradation tasks'), row 'BioIR-L [41] (NeurIPS'25)': SOTS 31.69/0.981, Rain100L 38.63/0.984, CBSD68 34.19/31.54/28.28, Average 32.87, 15.85M. WHY IT IS TRUSTED HERE: our own independent forward pass on the released BioIR3D checkpoint agrees with all SIX cells of that row within 0.006 dB (SOTS 31.6923, Rain100L 38.6321, BSD68 34.1885/31.5364/28.2853, 15,847,328 params). That also settles the variant question -- 'BioIR-L' at 15.85M IS the BioIR3D checkpoint we audited. NOTE THE LIMIT OF THIS ARGUMENT: the agreement proves DACG-IR's row describes the same checkpoint and protocol we measured; it does not independently prove what BioIR's own paper printed. Replace with the primary figure when the NeurIPS proceedings are posted.",
+    "published_sots_provenance": "SECONDARY",
+    "reproduces_published": 0.0023
   },
   "DSwinIR": {
     "published_sots": 31.86,
