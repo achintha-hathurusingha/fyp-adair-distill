@@ -1,0 +1,152 @@
+{
+  "denoise": {
+    "task": "DENOISE  BSD68 vs Train/Denoise",
+    "n_test": 68,
+    "n_train": 5144,
+    "n_overlap": 0,
+    "pct": 0.0,
+    "examples": []
+  },
+  "derain": {
+    "task": "DERAIN  Rain100L vs Train/Derain",
+    "n_test": 100,
+    "n_train": 200,
+    "n_overlap": 0,
+    "pct": 0.0,
+    "examples": []
+  },
+  "dehaze": {
+    "task": "DEHAZE  SOTS-outdoor vs Train/Dehaze/clear",
+    "n_test": 492,
+    "n_train": 2061,
+    "n_overlap": 76,
+    "pct": 15.447154471544716,
+    "examples": [
+      {
+        "test": "0025.png",
+        "train": "0025.jpg",
+        "ncc": 0.9999999403953552
+      },
+      {
+        "test": "0039.png",
+        "train": "0039.jpg",
+        "ncc": 1.0
+      },
+      {
+        "test": "0058.png",
+        "train": "0058.jpg",
+        "ncc": 1.000000238418579
+      },
+      {
+        "test": "0062.png",
+        "train": "0062.jpg",
+        "ncc": 1.0000001192092896
+      },
+      {
+        "test": "0070.png",
+        "train": "0070.jpg",
+        "ncc": 1.0000001192092896
+      },
+      {
+        "test": "0074.png",
+        "train": "0074.jpg",
+        "ncc": 1.0000001192092896
+      },
+      {
+        "test": "0077.png",
+        "train": "0077.jpg",
+        "ncc": 1.000000238418579
+      },
+      {
+        "test": "0123.png",
+        "train": "0123.jpg",
+        "ncc": 1.0000001192092896
+      },
+      {
+        "test": "0129.png",
+        "train": "0129.jpg",
+        "ncc": 1.0
+      },
+      {
+        "test": "0138.png",
+        "train": "0138.jpg",
+        "ncc": 1.0
+      },
+      {
+        "test": "0140.png",
+        "train": "0140.jpg",
+        "ncc": 1.0
+      },
+      {
+        "test": "0141.png",
+        "train": "0141.jpg",
+        "ncc": 1.0
+      },
+      {
+        "test": "0176.png",
+        "train": "0176.jpg",
+        "ncc": 0.9999998211860657
+      },
+      {
+        "test": "0179.png",
+        "train": "0179.jpg",
+        "ncc": 1.000000238418579
+      },
+      {
+        "test": "0202.png",
+        "train": "0202.jpg",
+        "ncc": 0.9999999403953552
+      },
+      {
+        "test": "0207.png",
+        "train": "0207.jpg",
+        "ncc": 0.9999997615814209
+      },
+      {
+        "test": "0208.png",
+        "train": "0208.jpg",
+        "ncc": 1.0000001192092896
+      },
+      {
+        "test": "0213.png",
+        "train": "0213.jpg",
+        "ncc": 1.0000001192092896
+      },
+      {
+        "test": "0215.png",
+        "train": "0215.jpg",
+        "ncc": 0.9999997019767761
+      },
+      {
+        "test": "0249.png",
+        "train": "0249.jpg",
+        "ncc": 1.000000238418579
+      },
+      {
+        "test": "0251.png",
+        "train": "0251.jpg",
+        "ncc": 1.000000238418579
+      },
+      {
+        "test": "0256.png",
+        "train": "0256.jpg",
+        "ncc": 0.9999997019767761
+      },
+      {
+        "test": "0259.png",
+        "train": "0259.jpg",
+        "ncc": 1.0000001192092896
+      },
+      {
+        "test": "0260.png",
+        "train": "0260.jpg",
+        "ncc": 0.9999999403953552
+      },
+      {
+        "test": "0261.png",
+        "train": "0261.jpg",
+        "ncc": 1.0
+      }
+    ]
+  }
+}

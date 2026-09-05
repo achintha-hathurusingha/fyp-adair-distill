@@ -69,3 +69,41 @@ validates the pivot recorded in cvpr2027/DECISIONS.md section A1.
 Files: `reports/sots_overlap_audit.json` (all rows, per-image PSNR, and a `_meta` block
 recording the overlap definition, harness config, protocol caveats and shim verification),
 `scripts/sots_overlap_audit.py`, `scripts/airnet_shim_check.py`.
+
+---
+
+## The contamination is DEHAZE-ONLY — all three tasks checked, 2026-09-06
+
+The obvious question after the seven-method audit: is this dehaze-specific, or does the
+whole 3-task benchmark leak? Checked all three the same way -- by CONTENT (64x64 grayscale
+mean-subtracted normalised cross-correlation, threshold 0.95), not by filename, because
+"the dataset convention says they are disjoint" is exactly the assumption that failed for
+RESIDE.
+
+| task | test images | overlapping | percent | nearest non-match |
+|---|---:|---:|---:|---:|
+| denoise, BSD68 vs Train/Denoise | 68 | **0** | 0.0% | 0.9138 |
+| derain, Rain100L vs Train/Derain | 100 | **0** | 0.0% | 0.8365 |
+| **dehaze, SOTS-outdoor vs OTS** | 492 | **76** | **15.4%** | all matches at 1.0000 |
+
+**The negatives are clean, not marginal.** The closest non-matching pair scores 0.9138
+(denoise) and 0.8365 (derain) against a 0.95 threshold -- a clear gap, with no borderline
+cases that a different threshold would flip. This is a real negative result, not an
+artefact of where the line was drawn.
+
+**The dehaze matches are exact duplicates.** `0025.png <- 0025.jpg` at NCC 1.0000, same
+scene id, different file format, and 75 more like it. RESIDE does not merely use similar
+scenes across its splits -- it reuses **the identical clear images** in the OTS training
+set and the SOTS-outdoor test set.
+
+### Why this matters for the paper
+
+1. The claim becomes **targeted and bounded**: two of the three standard benchmarks are
+   clean; one is 15.4% contaminated; that one inflates every published method by +0.64 to
+   +0.99 dB, enough to reorder the leaderboard.
+2. It pre-empts the obvious reviewer question -- "did you check the other tasks, or only
+   the one that gave you a result?" -- with a measured answer.
+3. **It protects our own numbers.** Our denoise and derain comparisons are unaffected;
+   only the dehaze column needs the caveat.
+
+File: `reports/overlap_all_tasks.json`, script `scripts/overlap_all_tasks.py`.
