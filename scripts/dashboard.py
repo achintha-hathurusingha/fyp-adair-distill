@@ -126,7 +126,11 @@ print(json.dumps(out))
 
     def add(name, host, it, mtime, m):
         age = (now - mtime) / 60.0
-        rows.append(dict(name=name, host=host, it=it, age=age, m=m, live=age < 25))
+        # 25 min was shorter than the checkpoint interval on the slower GPU (3000 iters
+        # takes ~43 min on qbits vs ~25 on devon), so a perfectly healthy arm was
+        # reported dead between writes. A dashboard that under-reports running jobs
+        # is the failure mode to avoid.
+        rows.append(dict(name=name, host=host, it=it, age=age, m=m, live=age < 70))
 
     for f in dirs:
         try:
