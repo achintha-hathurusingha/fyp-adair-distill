@@ -1,0 +1,314 @@
+{
+  "adair": {
+    "export_error": "SymbolicValueError: Rank must be 0 or 1, not 2  [Caused by the value '8123 defined in (%8123 : Int(1, 1, strides=[1, 1], requires_grad=0, device=cpu) = onnx::Sub(%8122, %8113), scope: net.model.AdaIR::/net.model.FreModule::fre1 # /home/minura/fyp-adair-distill/third_party/AdaIR/net/model.py:349:0\n)' (type 'Tensor') in ",
+    "export_ok": false,
+    "name": "adair",
+    "note": "teacher; prior work (probe_adair_export.py, F7) found this fails to export",
+    "onnx_path": "/home/minura/fyp-adair-distill/runs/export_compare_papers/adair.onnx",
+    "params": 28784824
+  },
+  "airnet": {
+    "build_error": "ModuleNotFoundError: No module named 'mmcv'",
+    "name": "airnet",
+    "note": "restorer (DGRN) uses modulated deformable conv via mmcv.ops",
+    "onnx_path": "/home/minura/fyp-adair-distill/runs/export_compare_papers/airnet.onnx"
+  },
+  "nafnet": {
+    "aihub": {
+      "compile": "jpr0rd3kp",
+      "compile_status": "OPTIMIZING_MODEL",
+      "quantize": "jpx4qro8g",
+      "quantize_status": "SUCCESS"
+    },
+    "export_ok": true,
+    "name": "nafnet",
+    "note": "official NAFNet-width32 config (enc[2,2,4,8], mid 12, dec[2,2,2,2]); positive control -- our own backbone family, must succeed",
+    "onnx_path": "/home/minura/fyp-adair-distill/runs/export_compare_papers/nafnet.onnx",
+    "op_histogram": {
+      "Add": 293,
+      "Cast": 2,
+      "Concat": 3,
+      "Constant": 608,
+      "ConstantOfShape": 1,
+      "Conv": 226,
+      "DepthToSpace": 4,
+      "Div": 144,
+      "Gather": 73,
+      "GlobalAveragePool": 36,
+      "Identity": 206,
+      "Mod": 4,
+      "Mul": 396,
+      "Pad": 1,
+      "Pow": 72,
+      "ReduceMean": 144,
+      "Reshape": 2,
+      "Shape": 73,
+      "Slice": 147,
+      "Sqrt": 72,
+      "Sub": 75,
+      "Transpose": 1,
+      "Unsqueeze": 4
+    },
+    "params": 29159715,
+    "risks": {
+      "qnn": {
+        "CAUTION": [
+          "DepthToSpace",
+          "Div",
+          "Pow",
+          "ReduceMean",
+          "Slice",
+          "Sqrt"
+        ],
+        "UNKNOWN": [
+          "Cast",
+          "Constant",
+          "ConstantOfShape",
+          "Gather",
+          "Identity",
+          "Mod",
+          "Shape",
+          "Unsqueeze"
+        ]
+      },
+      "tensorrt": {
+        "UNKNOWN": [
+          "Cast",
+          "Constant",
+          "ConstantOfShape",
+          "Gather",
+          "Identity",
+          "Mod",
+          "Shape",
+          "Unsqueeze"
+        ]
+      },
+      "tflite": {
+        "CAUTION": [
+          "Div",
+          "Pow",
+          "ReduceMean",
+          "Sqrt"
+        ],
+        "UNKNOWN": [
+          "Cast",
+          "Constant",
+          "ConstantOfShape",
+          "Gather",
+          "Identity",
+          "Mod",
+          "Shape",
+          "Unsqueeze"
+        ]
+      }
+    }
+  },
+  "promptir": {
+    "aihub": {
+      "compile": "j5qyn16eg",
+      "compile_status": "OPTIMIZING_MODEL",
+      "quantize": "jp2w1dy6p",
+      "quantize_status": "SUCCESS"
+    },
+    "export_ok": true,
+    "name": "promptir",
+    "note": "decoder=True is the all-in-one config used by the paper's own train.py/test.py/demo.py (enables the PromptGenBlocks)",
+    "onnx_path": "/home/minura/fyp-adair-distill/runs/export_compare_papers/promptir.onnx",
+    "op_histogram": {
+      "Add": 424,
+      "Clip": 94,
+      "Concat": 9,
+      "Constant": 1541,
+      "ConstantOfShape": 3,
+      "Conv": 298,
+      "DepthToSpace": 3,
+      "Div": 329,
+      "Erf": 47,
+      "Expand": 97,
+      "Gather": 94,
+      "Gemm": 3,
+      "Identity": 217,
+      "MatMul": 94,
+      "Mul": 614,
+      "ReduceL2": 94,
+      "ReduceMean": 285,
+      "ReduceSum": 3,
+      "Reshape": 570,
+      "Resize": 3,
+      "Shape": 191,
+      "Slice": 238,
+      "Softmax": 50,
+      "Sqrt": 94,
+      "Squeeze": 3,
+      "Sub": 188,
+      "Tile": 3,
+      "Transpose": 238,
+      "Unsqueeze": 9
+    },
+    "params": 35592263,
+    "risks": {
+      "qnn": {
+        "CAUTION": [
+          "DepthToSpace",
+          "Div",
+          "ReduceMean",
+          "Slice",
+          "Sqrt"
+        ],
+        "UNKNOWN": [
+          "Constant",
+          "ConstantOfShape",
+          "Erf",
+          "Expand",
+          "Gather",
+          "Gemm",
+          "Identity",
+          "MatMul",
+          "ReduceL2",
+          "ReduceSum",
+          "Resize",
+          "Shape",
+          "Softmax",
+          "Squeeze",
+          "Tile",
+          "Unsqueeze"
+        ]
+      },
+      "tensorrt": {
+        "UNKNOWN": [
+          "Constant",
+          "ConstantOfShape",
+          "Erf",
+          "Expand",
+          "Gather",
+          "Gemm",
+          "Identity",
+          "MatMul",
+          "ReduceL2",
+          "ReduceSum",
+          "Resize",
+          "Shape",
+          "Softmax",
+          "Squeeze",
+          "Tile",
+          "Unsqueeze"
+        ]
+      },
+      "tflite": {
+        "CAUTION": [
+          "Div",
+          "ReduceMean",
+          "Sqrt"
+        ],
+        "UNKNOWN": [
+          "Constant",
+          "ConstantOfShape",
+          "Erf",
+          "Expand",
+          "Gather",
+          "Gemm",
+          "Identity",
+          "MatMul",
+          "ReduceL2",
+          "ReduceSum",
+          "Resize",
+          "Shape",
+          "Softmax",
+          "Squeeze",
+          "Tile",
+          "Unsqueeze"
+        ]
+      }
+    }
+  },
+  "restormer": {
+    "aihub": {
+      "compile": "jp39d7jmp",
+      "compile_status": "OPTIMIZING_MODEL",
+      "quantize": "jgk410evp",
+      "quantize_status": "SUCCESS"
+    },
+    "export_ok": true,
+    "name": "restormer",
+    "note": "paper default: dim=48, num_blocks=[4,6,6,8], heads=[1,2,4,8] (identical across every task .yml in the official repo)",
+    "onnx_path": "/home/minura/fyp-adair-distill/runs/export_compare_papers/restormer.onnx",
+    "op_histogram": {
+      "Add": 397,
+      "Clip": 88,
+      "Concat": 3,
+      "Constant": 1414,
+      "Conv": 274,
+      "DepthToSpace": 3,
+      "Div": 308,
+      "Erf": 44,
+      "Expand": 88,
+      "Gather": 88,
+      "Identity": 208,
+      "MatMul": 88,
+      "Mul": 572,
+      "ReduceL2": 88,
+      "ReduceMean": 264,
+      "Reshape": 534,
+      "Shape": 176,
+      "Slice": 220,
+      "Softmax": 44,
+      "Sqrt": 88,
+      "Sub": 176,
+      "Transpose": 223
+    },
+    "params": 26126644,
+    "risks": {
+      "qnn": {
+        "CAUTION": [
+          "DepthToSpace",
+          "Div",
+          "ReduceMean",
+          "Slice",
+          "Sqrt"
+        ],
+        "UNKNOWN": [
+          "Constant",
+          "Erf",
+          "Expand",
+          "Gather",
+          "Identity",
+          "MatMul",
+          "ReduceL2",
+          "Shape",
+          "Softmax"
+        ]
+      },
+      "tensorrt": {
+        "UNKNOWN": [
+          "Constant",
+          "Erf",
+          "Expand",
+          "Gather",
+          "Identity",
+          "MatMul",
+          "ReduceL2",
+          "Shape",
+          "Softmax"
+        ]
+      },
+      "tflite": {
+        "CAUTION": [
+          "Div",
+          "ReduceMean",
+          "Sqrt"
+        ],
+        "UNKNOWN": [
+          "Constant",
+          "Erf",
+          "Expand",
+          "Gather",
+          "Identity",
+          "MatMul",
+          "ReduceL2",
+          "Shape",
+          "Softmax"
+        ]
+      }
+    }
+  }
+}

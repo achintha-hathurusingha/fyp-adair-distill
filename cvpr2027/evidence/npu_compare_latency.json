@@ -1,0 +1,30 @@
+{
+  "nafnet": {
+    "profile": "jgj79yv1g",
+    "latency_ms": 6.11,
+    "layers": 1321,
+    "compute_units": {
+      "NPU": 1321
+    },
+    "npu_pct": 100.0,
+    "peak_memory_mb": 103.4
+  },
+  "promptir": {
+    "profile": "jp39d7exp",
+    "latency_ms": 471.018,
+    "layers": 2597,
+    "compute_units": {
+      "NPU": 2597
+    },
+    "npu_pct": 100.0
+  },
+  "restormer": {
+    "profile": "jpyxl26r5",
+    "latency_ms": 564.493,
+    "layers": 2402,
+    "compute_units": {
+      "NPU": 2402
+    },
+    "npu_pct": 100.0
+  }
+}

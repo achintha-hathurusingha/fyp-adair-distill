@@ -1,0 +1,19 @@
+{
+  "FULL (all SOTS-outdoor)": {
+    "psnr": 31.062642897813824,
+    "n": 500
+  },
+  "CLEAN (no overlap)": {
+    "psnr": 30.071874920515707,
+    "n": 424
+  },
+  "overlap": {
+    "psnr": 36.590085297476996,
+    "n": 76
+  },
+  "disjoint": {
+    "psnr": 30.071874920515707,
+    "n": 424
+  },
+  "paper_reported": 31.06
+}

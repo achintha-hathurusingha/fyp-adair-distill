@@ -1,0 +1,22 @@
+{
+  "gates": 2,
+  "params": 161280,
+  "total": 16632387,
+  "stats": {
+    "denoise": {
+      "contribution": 0.1289000835286022,
+      "anisotropy": 0.5208904872549797,
+      "n": 40
+    },
+    "derain": {
+      "contribution": 0.12474721032770045,
+      "anisotropy": 0.5138417001889735,
+      "n": 40
+    },
+    "dehaze": {
+      "contribution": 0.1520881389899388,
+      "anisotropy": 0.5767819469120639,
+      "n": 40
+    }
+  }
+}

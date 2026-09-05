@@ -1,0 +1,241 @@
+# Decision log
+
+Every significant decision taken on this project, with the reasoning at the time, what it
+cost, and what would overturn it. Written so a reader can judge the decisions rather than
+just their outcomes. Newest first within each section.
+
+---
+
+## A. Strategic
+
+### A1. Abandon the architecture paper (2026-09-06)
+
+**Decision.** Stop pursuing an architectural contribution. Reframe the paper as an audit
+of what all-in-one restoration benchmarks measure, plus a deployable corrected baseline.
+
+**Why.** The architecture record is zero for five:
+
+| attempt | result |
+|---|---|
+| DFMG frequency mining | dehaze mean +0.333 over 3 replicates, one inside its floor; derain a clean null at n=3 |
+| fixed oriented basis (DCFNet-style) | regressed derain -0.18 to -0.26 dB over six checkpoints |
+| Separable Band Gate | +0.071 dB mean -- nothing |
+| per-task decoder FiLM | degraded derain monotonically, stopped at 15k |
+| DFMG dehaze magnitude | did not replicate (+0.404 / +0.184 / +0.410) |
+
+Every positive PSNR effect we hold traces to model **width** and **knowledge
+distillation**, neither of which is a contribution. A hostile review of our own records
+scored the current framing 3/10.
+
+**What makes the alternative viable.** The three diagnostic findings are *deterministic*
+-- an inert mask, a content-verified dataset overlap, a failed ONNX export. None carries
+the seed-noise risk that sank the empirical claims, and the evidence is already collected.
+
+**What would overturn it.** If the SOTS overlap does not generalise beyond AdaIR, the
+audit shrinks to a single-model observation and this decision needs revisiting. That
+measurement is running first for exactly this reason.
+
+### A2. Do NOT switch the distillation teacher to a newer model (2026-09-06)
+
+**Decision.** Keep AdaIR as the teacher despite it no longer being state of the art.
+
+**Why.** Four reasons, in order of weight:
+1. **No weights exist.** FIT (arXiv 2608.06832, Aug 2026) ships no code, no checkpoint;
+   QuaHaarIR is a non-peer-reviewed Research Square preprint with zero GitHub repos.
+2. **It would invalidate all 14 clean re-scored arms**, every one of which used
+   `adair3d`, restarting the empirical work with 9 weeks left.
+3. **Our own data predicts a stronger teacher distils worse.** Measured ordering:
+   teacher-student gap 0.328 dB -> KD +0.577; gap 3.482 dB -> KD -0.388. A better teacher
+   means a larger gap, which is the regime where KD hurts.
+4. **Contribution C is about AdaIR specifically.** Switching removes the finding rather
+   than strengthening it.
+
+**Correction recorded.** QuaHaarIR was initially cited here as evidence AdaIR had been
+superseded. It is an unrefereed preprint targeting a Q2 mathematics journal and was
+over-weighted. The claim "AdaIR is no longer SOTA" rests essentially on FIT alone -- one
+month old, no code, no independent verification.
+
+### A3. Use newer methods as audit subjects, not teachers (2026-09-06)
+
+**Decision.** Download released 3-task checkpoints and evaluate them, rather than distil
+from them.
+
+**Why.** It directly answers the strongest reviewer objection ("you audited a dated
+model") using evaluation time rather than training time. Seven independently-trained
+methods are now on disk, three from CVPR 2025 / AAAI 2026.
+
+### A4. Finish running arms before starting new training (2026-09-06)
+
+**Decision.** No new training arms until S13-DW, S15-NOSTRIP and S16-NODCP complete. All
+new work in the interim is evaluation-only.
+
+**Why.** Compute is no longer the constraint -- ~9 weeks at ~2.5 arms/day is far more
+capacity than the plan needs. Analysis and writing are the constraint, and the highest
+value work available (the overlap audit) needs no training at all.
+
+### A5. Venue corrected from ICLR to CVPR 2027 (2026-09-06)
+
+ICLR 2027 closes 18 Sept (abstract) / 25 Sept (paper) 2026; 11 November falls inside its
+*rebuttal* window. The target is CVPR 2027 (Seattle, June 2027), trackers reporting
+abstract ~7 Nov / paper ~13 Nov 2026 -- provisional, official CFP not yet published.
+Research was initially done against ICLR on the stated venue and had to be redone.
+
+---
+
+## B. Scientific findings and retractions
+
+### B1. RETRACTED: "first student to beat the teacher on any task" (2026-09-05)
+
+Seed 0 of S11-W24-KD beat the teacher on dehaze by +0.300 dB. **Seed 1 came in 0.261 dB
+below it.** Mean over both seeds is 30.092 against the teacher's 30.072 -- a tie.
+The supportable claim is that the student **matches** the teacher on dehazing.
+
+### B2. The reproducibility floor was wrong for late training (2026-09-05)
+
+The two seeds of an identical configuration differ by **0.561 dB on dehaze at 90k**. Every
+claim in this project had been judged against **0.203**, measured in the 51k-69k window.
+
+**Consequence, not yet fully worked through:** several claims judged "outside floor" are
+marginal or inside noise against the corrected value -- including the norm-swap result
+(-0.466 dB), which was one of the few places a mechanism was predicted in advance and
+confirmed. **Every dehaze claim needs re-auditing against a late-training floor.** This is
+an open action, not a completed one.
+
+### B3. AdaIR's frequency module never executes (2026-09-05)
+
+`rate_conv` emits 0.4997-0.5004 across fre1/fre2/fre3 -- sigmoid of approximately zero,
+i.e. still at random initialisation after 149 epochs, exactly as the zero-gradient defect
+predicts. Mask half-width floors to 0; FFT and IFFT cancel with round-trip error 2.4e-07.
+
+**The stronger form of the claim, and how it was earned.** The released checkpoint
+reproduces AdaIR's published table through our harness on all three tasks (31.2534 /
+38.6412 / 31.0626 against 31.2533 / 38.64 / 31.06). Because the released checkpoint *is*
+the paper's checkpoint, the published results were themselves obtained with the module
+inert.
+
+**Consequence for our own work:** every KD arm distilled from a teacher with no working
+frequency path. "Distilling frequency knowledge" was never possible -- which retroactively
+explains every frequency-block null we measured.
+
+### B4. ~1 dB of published SOTS dehaze is training data (2026-09-05)
+
+76 of 500 SOTS-outdoor test images have scenes in RESIDE-OTS training, verified by
+**content** (normalised cross-correlation 1.0000), not filename. Measured:
+
+    FULL     n=500  31.0626   (AdaIR paper: 31.06)
+    DISJOINT n=424  30.0719
+    OVERLAP  n= 76  36.5901   -- +6.5182 dB memorisation advantage
+
+The arithmetic beforehand predicted the overlapping images would average ~36.6 dB;
+measured 36.5901. The prediction was replaced by measurement rather than left as
+inference.
+
+### B5. Earlier retractions (2026-09-03 to 09-05)
+
+- **DFMG derain +0.230** -- the control had been OOM-killed and resumed. Against a fresh
+  control the effect is -0.060, inside the floor. Retracted.
+- **"Capacity turns over, w24 beats w32"** -- the difference was 0.089 dB, 6-9x inside
+  noise. Retracted. Later *re-opened*: the original comparison used `B0V3 seed1`, the
+  dehaze outlier already withdrawn as a comparator, and against the correct control the
+  width effect at GT-only is +0.499 dB with all three tasks outside their floors.
+  **A withdrawn baseline stayed in use after its withdrawal.**
+- **"0.84 dB dehaze run-to-run swing"** -- seed1 identified as the outlier; honest
+  same-config spread was ~0.02 dB at the time. Withdrawn.
+- **"Real-world generalisation"** -- traced to one line of screen-compositing code that
+  anti-correlates rain with luminance. An artifact.
+- **DFMG dehaze magnitude** -- three replicates give +0.404 / +0.184 / +0.410; one lands
+  inside the floor. The "+0.404, ~2x floor, reproduced" statement is corrected to a mean
+  of +0.333 with the per-run magnitude unestablished.
+
+---
+
+## C. Experimental design
+
+### C1. Two arms rather than one, so the block is isolated (2026-09-05)
+
+S13-DW changes only the recipe (derain sampling weight); S14-DWF adds the block on top.
+S14 minus S13 isolates the architecture. This was a direct response to the SBG arm, which
+changed the block **and** the teacher simultaneously and could therefore attribute nothing.
+
+### C2. S14-DWF restarted, then stopped (2026-09-05/06)
+
+**Restarted** at 6k because the degradation classifier the FiLM conditions on had no
+supervision -- `aux_weight` was never set, making the block a generic 3-channel
+squeeze-excite gate rather than per-task conditioning. Verified the fix fired (`aux 0.833`
+at 40 iterations, below ln(3)=1.099 chance) before spending a GPU-day, per the DFC lesson.
+
+**Stopped** at 15k because derain degraded monotonically across all five checkpoints
+(-0.337 -> -0.763). Treated as signal rather than noise on **shape**: a monotone trend
+across five consecutive points, versus the oscillation-without-direction that
+characterises this project's noise.
+
+**Explicitly not established:** five checkpoints of ONE run pair, no second seed, block and
+auxiliary loss changed together, stopped at 17% of schedule.
+
+### C3. Ablations based on the two-seed control (2026-09-06)
+
+S15-NOSTRIP and S16-NODCP are built on `s11_w24_kd.yaml` rather than the newer S13 recipe,
+because S11-W24-KD is the **only** arm with two seeds -- so the bar is a measured spread
+rather than a borrowed floor.
+
+### C4. A correction I made to my own reading (2026-09-06)
+
+I reported that S13-DW's dehaze delta had "turned into a real cost" at -0.501. It had not:
+the delta oscillates over a 1.238 dB range with no direction, wider than the 0.561 seed
+spread, and both arms' absolute curves are rising. Calling a trend from one checkpoint of
+a noisy delta is the exact error documented elsewhere in this record.
+
+---
+
+## D. Infrastructure
+
+### D1. Repo relocated under FYP/Workspace/Achintha, with a symlink (2026-09-05)
+
+Same-filesystem atomic `mv` so the running process's working directory followed the inode
+and training was not interrupted, plus a symlink at the old path because dozens of scripts
+hardcode it. Verified training survived by same-PID continuity and advancing CPU time --
+not by log mtime, which only updates every 3000 iterations.
+
+### D2. Dashboard rebuilt twice (2026-09-05/06)
+
+Now light-themed, with every arm plotted against its control and the noise band being the
+**control's own seed-to-seed disagreement at the same iteration** rather than a borrowed
+floor.
+
+**Four separate bugs, all of the same class:** the dashboard silently under-reported
+running jobs. A remote payload passed through `repr()` so escape sequences reached the
+remote Python as text; a liveness window shorter than the slower GPU's checkpoint interval;
+a duplicate arm-name collision where a stale run dir won; and a deprecated generator
+writing the same file as the live one. A monitor that fails silently is worse than one that
+crashes -- all superseded generators now refuse to run.
+
+### D3. Cooperative GPU kill-switch, and the trap it became (2026-09-04)
+
+A flag file let any user reclaim the shared GPU without sudo. The flag lived in `/tmp`,
+which has the sticky bit, so our process could not delete another user's flag; the removal
+failed silently and a stale flag killed two freshly-started arms 90 seconds in. Fixed by
+moving the flag to a directory we own and adding a stale-flag guard. **A safety mechanism
+that cannot reset itself is a booby trap.**
+
+### D4. `pkill -f` is banned in this project
+
+It has repeatedly matched the command line of the very shell issuing it, killing our own
+SSH session and, on one occasion, the wrong process. All process termination is PID-based.
+
+---
+
+## E. Methodological rules adopted, each from a failure
+
+1. **Windowed reproducibility floors**, and now late-training floors specifically (B2).
+2. **Fresh-control discipline** -- never compare against an interrupted or resumed arm (B5).
+3. **The byte-identical default-off check** -- if treatment and control produce identical
+   numbers, the treatment did not fire. Caught an inert loss whose config key was silently
+   dropped by the config builder.
+4. **Verify a loss fires before spending a GPU-day** (C2).
+5. **A degenerate-parameter self-check** for any adaptive-versus-static oracle.
+6. **No single-checkpoint or single-pair claims** -- single-draw CV is 0.756.
+7. **Eval-root verification before any PSNR comparison** -- the demo sets were 100%
+   training data and inflated derain by +1.08 and dehaze by +4.58 dB.
+8. **Component-existence check against the source tree** before a claim enters a
+   contribution list -- a "softmax-free LKA refine stage" was listed as a contribution with
+   no such module anywhere in `src/`.
