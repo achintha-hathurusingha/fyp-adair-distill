@@ -1110,3 +1110,59 @@ Two things this does NOT establish, and must not be read as:
 ### Status after these two arms
 
 Both GPUs are idle. Nothing is training.
+
+---
+
+## ARM STOPPED — S14-DWF at 15,000/90,000, 2026-09-05
+
+Stopped early on evidence, not on schedule. Per-task decoder FiLM was making
+deraining monotonically worse.
+
+### What it showed (S14-DWF minus S13-DW, iteration-matched, identical except the block)
+
+| iter | denoise | derain | dehaze |
+|---|---:|---:|---:|
+| 3,000 | +0.875 | -0.337 | -0.425 |
+| 6,000 | +0.145 | -0.438 | -0.498 |
+| 9,000 | +0.156 | -0.598 | -0.488 |
+| 12,000 | +0.019 | -0.612 | -0.630 |
+| 15,000 | -0.031 | **-0.763** | -0.561 |
+
+Derain degrades **monotonically across all five checkpoints**, reaching ~4x its floor.
+Denoise converges to nothing. Dehaze is consistently negative but within the range that
+task's delta wanders anyway.
+
+### Why this was treated as a signal when the S13 dehaze wobble was not
+
+The distinction is shape, not size. S13's dehaze delta oscillates (-0.055 to -0.936,
+range 1.24, no direction) over a span wider than the measured same-config seed spread of
+0.561 -- that is noise. S14's derain delta moves in one direction at every step and grows.
+A monotone trend across five consecutive checkpoints is the signature of an effect.
+
+### What this establishes, and what it does not
+
+**Establishes:** per-task decoder FiLM, as built and supervised here, does not help and
+appears to actively hurt deraining -- the task it was added to fix. The literature basis
+(DaAIR +0.55 dB from per-degradation experts; PromptIR +0.30 from a dynamic prompt) did
+not transfer to this architecture.
+
+**Does NOT establish**, and must not be written up as if it did:
+- It is five checkpoints of ONE run pair, which is exactly the pattern this project's
+  K11 episode flagged as mistakable for signal. A second seed was never run.
+- The arm changed two things together: the FiLM block AND its auxiliary classification
+  loss. Their contributions are not separated.
+- It was stopped at 17% of the schedule. An effect that reverses late cannot be excluded,
+  though a monotone degradation over the first sixth of training makes that unlikely.
+
+### Artifacts kept
+
+`runs/s14_dwf/` at 15k (with aux loss) and `runs/s14_dwf_noaux_abandoned/` at 6k (without).
+Together they are an unplanned but usable ablation of the auxiliary supervision itself,
+should that question ever matter.
+
+### Consequence
+
+S13-DW continues alone on devon. The surviving intervention from this pair is the
+**recipe** change -- derain sampling weight -- not the architecture. That is the second
+time in this project that a recipe change outperformed the architectural block it was
+paired with.
