@@ -96,6 +96,7 @@ def live_rows():
     # are running is worse than one that errors.
     remote = r"""
 import json,glob,os
+out={}
 for f in glob.glob('runs/*/*/*/history.json'):
     try:
         h=json.load(open(f))
@@ -103,8 +104,11 @@ for f in glob.glob('runs/*/*/*/history.json'):
         it=h[-1].get('iteration') or 0
         if it<1000: continue
         nm=os.path.basename(os.path.dirname(f)).split('_seed')[0]
-        print('%s|%d|%f' % (nm, it, os.path.getmtime(f)))
+        ser=[[r.get('iteration'),r.get('psnr_denoise'),r.get('psnr_derain'),
+              r.get('psnr_dehaze')] for r in h if r.get('iteration')]
+        out[nm]={'it':it,'mtime':os.path.getmtime(f),'series':ser}
     except Exception: pass
+print(json.dumps(out))
 """
     try:
         out = subprocess.run(
@@ -139,15 +143,23 @@ for f in glob.glob('runs/*/*/*/history.json'):
             add(nm + (" s" + sd if sd.isdigit() and sd != "0" else ""), "devon", it,
                 os.path.getmtime(f),
                 {t: r.get("psnr_" + t, 0) for t in ("denoise", "derain", "dehaze")})
+            rows[-1]["series"] = [[q.get("iteration"), q.get("psnr_denoise"),
+                                   q.get("psnr_derain"), q.get("psnr_dehaze")]
+                                  for q in h if q.get("iteration")]
         except Exception:
             continue
 
-    for line in out.splitlines():
-        parts = line.strip().split("|")
-        if len(parts) != 3:
-            continue
+    try:
+        remote_arms = json.loads(out.strip().splitlines()[-1]) if out.strip() else {}
+    except Exception:
+        remote_arms = {}
+    for nm, e in remote_arms.items():
         try:
-            add(parts[0], "qbits", int(parts[1]), float(parts[2]), {})
+            s = e.get("series") or []
+            last = s[-1] if s else [None, 0, 0, 0]
+            add(nm, "qbits", int(e["it"]), float(e["mtime"]),
+                {"denoise": last[1] or 0, "derain": last[2] or 0, "dehaze": last[3] or 0})
+            rows[-1]["series"] = s
         except Exception:
             continue
 
@@ -178,6 +190,63 @@ def section_live(rows):
               "<td class='num'>%s</td>%s<td class='num'>%s</td></tr>"
               % (r["name"], r["host"], pct, "{:,}".format(r["it"]), cells, eta))
     return h + "</table>"
+
+
+
+# ------------------------------------------------------------------ A2. training curves
+def section_curves(rows, arms):
+    """Four panels: each task plus the mean, against iteration, for every live arm.
+
+    Converged comparators are drawn as horizontal reference lines so a curve can be read
+    against what it has to beat, not just against itself.
+    """
+    live = [r for r in rows if r.get("series")]
+    if not live:
+        return ""
+    refs = {}
+    for label, key in (("w16+KD (B0V3-KD-FEAT)", "B0V3-KD-FEAT"),
+                       ("w24+KD (S11-W24-KD)", "S11-W24-KD"),
+                       ("w24 GT-only", "S11-W24 (GT-only, w24)")):
+        if key in arms:
+            refs[label] = psn(arms[key])
+
+    panels = [("denoise", 1), ("derain", 2), ("dehaze", 3), ("mean", None)]
+    fig, axes = plt.subplots(2, 2, figsize=(12.4, 6.4))
+    colors = ["#5bd98a", "#3d6fff", "#ff7b7b", "#c792ea"]
+    refcol = ["#8b93a7", "#ffb454", "#4a5568"]
+
+    for ax, (task, idx) in zip(axes.ravel(), panels):
+        for ci, r in enumerate(live):
+            s = [q for q in r["series"] if q[1] and q[2] and q[3]]
+            if not s:
+                continue
+            x = [q[0] for q in s]
+            y = ([sum(q[1:4]) / 3.0 for q in s] if idx is None else [q[idx] for q in s])
+            ax.plot(x, y, lw=1.7, color=colors[ci % len(colors)],
+                    label="%s (%s)" % (r["name"], r["host"]))
+        # Reference labels are staggered horizontally. All three previously sat at
+        # x=0.995 and overlapped into an unreadable smear in every panel.
+        xpos = [0.30, 0.56, 0.82]
+        for ri, (label, v) in enumerate(refs.items()):
+            val = sum(v.values()) / 3.0 if idx is None else v[task]
+            if val:
+                ax.axhline(val, color=refcol[ri % len(refcol)], ls=":", lw=1.2)
+                ax.annotate(label, (xpos[ri % 3], val), xycoords=("axes fraction", "data"),
+                            ha="center", va="bottom", fontsize=6.6,
+                            color=refcol[ri % len(refcol)])
+        tv = TEACHER["mean"] if idx is None else TEACHER[task]
+        ax.axhline(tv, color="#ffb454", ls="--", lw=1.3)
+        ax.annotate("teacher %.2f" % tv, (0.005, tv), xycoords=("axes fraction", "data"),
+                    ha="left", va="bottom", fontsize=7.2, color="#ffb454", weight="bold")
+        ax.set_title(task, fontsize=10.5, weight="bold")
+        ax.set_xlabel("iteration", fontsize=8.5)
+        style(ax)
+        if idx == 1:
+            ax.set_ylabel("PSNR (dB)", fontsize=9)
+        ax.legend(fontsize=7.4, loc="lower right", facecolor="#141821",
+                  edgecolor="#2a2f3a", labelcolor="#e6e8ec")
+    fig.tight_layout(h_pad=2.4, w_pad=1.6)
+    return svg(fig)
 
 
 # ------------------------------------------------------------------ B. the 2x2
@@ -314,6 +383,10 @@ def main():
 
 <h2>A &nbsp; Running now</h2>
 %s
+<h2>A2 &nbsp; Training curves &mdash; every live arm, all four PSNR values</h2>
+<div class="sub">Dotted lines are converged comparators; the dashed amber line is the
+teacher. A curve is only meaningful against what it has to beat.</div>
+%s
 
 <h2>B &nbsp; Does width help? Does distillation? &mdash; the 2&times;2, all 90k, clean, seed 0</h2>
 %s
@@ -342,6 +415,7 @@ from width or from KD &mdash; it is both.</div>
 <tr><td>Multi-tile latency at 1080p</td><td class="bad">unmeasured; 256x256 is one of ~32 tiles</td></tr>
 </table>
 </body></html>""" % (CSS, now.strftime("%Y-%m-%d %H:%M:%S"), section_live(rows),
+                     section_curves(rows, arms),
                      tab2, chart2, section_gap(arms), section_device())
 
     open(os.path.join(OUT_DIR, "index.html"), "w", encoding="utf8").write(html)
