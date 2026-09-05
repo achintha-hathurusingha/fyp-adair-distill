@@ -128,6 +128,7 @@ __all__ = ["StudentV3", "build_student_v3"]
 
 from src.models.decoder_freq_mining import DecoderFreqMiningGate  # noqa: E402
 from src.models.separable_band_gate import SeparableBandGate  # noqa: E402
+from src.models.task_film import TaskFiLM  # noqa: E402
 from src.models.reparam_oriented import (  # noqa: E402
     PlainLargeKernelBlock, ReparamOrientedBlock,
 )
@@ -169,6 +170,7 @@ class StudentV3(nn.Module):
         # Default OFF so every pre-existing arm stays byte-identical; S3.3
         # turns it on and ablates placement one variable at a time.
         use_reparam_oriented: bool = False,
+        use_task_film: bool = False,
         use_separable_band_gate: bool = False,
         sbg_levels: int = 3,
         sbg_kernel: int = 5,
@@ -339,6 +341,21 @@ class StudentV3(nn.Module):
         else:
             self.band_gates = None
 
+        # Per-task FiLM. Our largest gap is deraining, and task interference costs
+        # ~1.96 dB there at matched width -- more than doubling the model recovers.
+        # A small set of degradation-specific parameters is the literature's answer
+        # (DaAIR +0.55 dB from per-task experts; PromptIR shows decoder-side
+        # multi-level injection beats bottleneck injection, 37.04 vs 36.76).
+        # Classifies off middle_blks but NEVER writes to it -- writing to that tensor
+        # is what made the earlier conditioning attempt regress on every task, because
+        # it fought the feature-KD loss over the same representation.
+        self.use_task_film = use_task_film
+        if use_task_film:
+            self.task_film = TaskFiLM(middle_channels=chan,
+                                      decoder_channels=list(decoder_channels))
+        else:
+            self.task_film = None
+
         # S3.1 block. Placed by default at the same two highest-resolution
         # decoder stages as the streak gates: S0.1 measured orientation as
         # worth +0.385 dB on derain and ~0 on denoise/dehaze, and rain streaks
@@ -392,6 +409,11 @@ class StudentV3(nn.Module):
         if self.mid_reparam is not None:
             x = self.mid_reparam(x)
 
+        film_cond = None
+        if self.task_film is not None:
+            logits, film_cond = self.task_film.classify(x)
+            self.last_degradation_logits = logits
+
         for i, (dec, up, skip) in enumerate(zip(self.decoders, self.ups, reversed(skips))):
             x = up(x)
             x = x + skip
@@ -404,6 +426,8 @@ class StudentV3(nn.Module):
                 x = self.freq_gates[str(i)](x)
             if self.band_gates is not None and str(i) in self.band_gates:
                 x = self.band_gates[str(i)](x)
+            if film_cond is not None:
+                x = self.task_film.modulate(x, film_cond, i)
             if self.reparam_blocks is not None and str(i) in self.reparam_blocks:
                 x = self.reparam_blocks[str(i)](x)
 
@@ -437,6 +461,7 @@ def build_student_v3(cfg: dict, **overrides) -> StudentV3:
         use_dcp_prior=cfg.get("use_dcp_prior", True),
         use_strip_pool=cfg.get("use_strip_pool", True),
         use_oriented_streak=cfg.get("use_oriented_streak", True),
+        use_task_film=cfg.get("use_task_film", False),
         use_separable_band_gate=cfg.get("use_separable_band_gate", False),
         sbg_levels=cfg.get("sbg_levels", 3),
         sbg_kernel=cfg.get("sbg_kernel", 5),

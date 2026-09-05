@@ -1,0 +1,104 @@
+# S13-DW -- our best architecture, ONE recipe change: derain sampling weight.
+#
+# WHY. Deraining is our only large remaining gap (-2.42 dB to teacher; denoise -0.29,
+# dehaze ~0.00). It is NOT a capacity problem: the same architecture trained on derain
+# ALONE reaches 37.12 dB, while three-task training reaches 35.16 at this width and
+# 36.22 at width 24. Task interference costs ~1.96 dB -- more than doubling the model
+# recovers.
+#
+# The training corpus is wildly imbalanced: 200 derain pairs against ~37,000 haze
+# images, yet our sampler gives every task an equal 1/3 of each batch. AdaIR itself
+# oversamples derain ~120x in its raw multipliers. An existing arm (derain_w50) already
+# measured this: raising derain to a 50% share bought +0.460 dB on derain (4.3x its
+# floor) at NO cost to the other tasks -- and it was never carried into the best arms.
+#
+# THIS ARM IS DELIBERATELY RECIPE-ONLY. No architectural change. It is the control the
+# failure literature says must exist before any architectural claim, and its own control
+# is S11-W24-KD, which has TWO seeds (mean 32.518 / 32.270) rather than one.
+
+experiment: s13_dw
+model: configs/model/nafnet_locked.yaml
+
+arch:
+  arch: student_v3          # routes build_model() to StudentV3
+  width: 24
+  enc_blk_nums: [2, 2, 4, 8]
+  middle_blk_num: 12
+  dec_blk_nums: [2, 2, 2, 2]
+  # Normalisation is IDENTICAL to the locked NAFNet config so it is not a
+  # confound. The remaining deep-stage LayerNorm2d is the largest NPU lever
+  # left (~394 CAUTION ops, findings F1) but changing it is a training-
+  # stability experiment of its own (F6), not part of this one.
+  norm_type: layernorm2d
+  full_res_norm_type: affine_clamp
+  clamp_bound: 8.0
+  enc_clamp_stages: [3]
+  deep_clamp_bound: 32.0
+  # degradation-matched operators (all three ablatable independently)
+  use_dcp_prior: true
+  use_strip_pool: true
+  use_oriented_streak: true
+
+data:
+  patch_size: 128
+  batch_size: 16
+  sigmas: [15, 25, 50]
+  mixed_task: true
+  tasks:
+    denoise: Train/Denoise
+    derain:  Train/Derain
+    dehaze:
+      input:  Train/Dehaze/synthetic
+      target: Train/Dehaze/clear
+  # derain is 200 pairs against ~37,000 haze images; an equal 1/3 batch share
+  # systematically under-trains it. 2.0 gives derain 8/16 slots (the ratio the
+  # derain_w50 arm measured at +0.460 dB).
+  task_weights:
+    denoise: 1.0
+    derain:  2.0
+    dehaze:  1.0
+  num_workers: 6
+  cache_budget_gb: 0.75
+
+optim:
+  name: adamw
+  lr: 1.0e-3
+  weight_decay: 1.0e-4
+  betas: [0.9, 0.9]
+  grad_clip: 1.0
+
+schedule:
+  name: cosine
+  total_iters: 90000    # matches B0V2-KD-FEAT exactly, for a like-for-like curve
+  warmup_iters: 3000
+  min_lr: 1.0e-6
+
+train:
+  accum_steps: 2
+  ema_decay: 0.999
+  amp: true
+  val_every: 3000
+  ckpt_every: 3000
+  seeds: [0]
+  track_clamp_engagement: true
+
+loss:
+  name: charbonnier
+  eps: 1.0e-3
+
+distill:
+  teacher_task: all_in_one
+  weight: 1.0
+  feat_weight: 0.01
+
+eval:
+  harness: src/eval/evaluate.py
+  val_tasks:
+    # Leak-free sets. The former test/{derain,dehaze}/demo sets were carved out
+    # of the TRAINING corpora and multi-task runs never excluded them -- see
+    # scripts/fix_val_tasks.py. Training data is unchanged and still matches the
+    # published protocol (BSD400+WED / Rain100L-200 / OTS-72135).
+    denoise: test/denoise/bsd68      # 68 imgs; verified disjoint from BSD400+WED
+    derain:  test/derain/rain100L    # Rain100L TEST, 100 pairs; 0/200 content overlap
+    dehaze:  test/dehaze/sots_clean  # SOTS-outdoor minus the 75 scenes RESIDE leaks into OTS
+  test_sets: [bsd68, rain100L, sots_clean]
