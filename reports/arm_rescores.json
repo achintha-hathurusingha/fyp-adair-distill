@@ -178,5 +178,45 @@
       "psnr": 31.904308216358984,
       "ssim": 0.9348777471881874
     }
+  },
+  "S11-W24-KD seed1": {
+    "ckpt": "runs/s11_w24_kd_s1/S11-W24-KD/S11-W24-KD_seed1_20260904_222211/last.pth",
+    "iteration": 90000,
+    "clean": {
+      "psnr_denoise_s15": 33.783215407057725,
+      "ssim_denoise_s15": 0.9310922254393381,
+      "psnr_denoise_s25": 31.1394756372824,
+      "ssim_denoise_s25": 0.8854437550388868,
+      "psnr_denoise_s50": 27.89828893751265,
+      "ssim_denoise_s50": 0.7923377749633976,
+      "psnr_denoise": 30.94032666061759,
+      "ssim_denoise": 0.8696245851472075,
+      "psnr_derain": 36.05835898082117,
+      "ssim_derain": 0.9723379323718179,
+      "psnr_dehaze": 29.81063741692057,
+      "ssim_dehaze": 0.9736284733010304,
+      "psnr": 32.26977435278644,
+      "ssim": 0.938530330273352
+    }
+  },
+  "S12-SBG": {
+    "ckpt": "runs/s12_sbg/S12-SBG/S12-SBG_seed0_20260905_023146/last.pth",
+    "iteration": 90000,
+    "clean": {
+      "psnr_denoise_s15": 33.652025046196044,
+      "ssim_denoise_s15": 0.9300636811169962,
+      "psnr_denoise_s25": 31.012514223908465,
+      "ssim_denoise_s25": 0.883993525371149,
+      "psnr_denoise_s50": 27.775260022497307,
+      "ssim_denoise_s50": 0.7900742404629939,
+      "psnr_denoise": 30.813266430867273,
+      "ssim_denoise": 0.8680438156503797,
+      "psnr_derain": 35.26778050301598,
+      "ssim_derain": 0.9669678664975341,
+      "psnr_dehaze": 29.83038929074609,
+      "ssim_dehaze": 0.9741287992986151,
+      "psnr": 31.970478741543115,
+      "ssim": 0.9363801604821763
+    }
   }
 }

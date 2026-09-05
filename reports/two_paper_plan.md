@@ -1038,3 +1038,75 @@ Per task, against the 51k-69k floors (denoise 0.066, derain 0.108, dehaze 0.203)
 
 **Caveat:** n=1 per cell. The S11-W24-KD seed-1 replicate is at 54k/90k and will give a
 second draw for one of the four cells.
+
+---
+
+## ARMS COMPLETE — S11-W24-KD seed 1, and S12-SBG, both 90k, 2026-09-05
+
+Two results, both negative for claims this project was carrying.
+
+### 1. The headline does not reproduce across seeds
+
+| S11-W24-KD | denoise | derain | dehaze | mean | gap to teacher |
+|---|---:|---:|---:|---:|---:|
+| seed 0 | 30.959 | 36.222 | **30.372** | 32.518 | -0.804 |
+| seed 1 | 30.940 | 36.058 | **29.811** | 32.270 | -1.052 |
+| **mean of 2 seeds** | 30.950 | 36.140 | **30.092** | 32.394 | **-0.928** |
+| seed-to-seed spread | 0.019 | 0.164 | **0.561** | 0.248 | |
+
+Teacher dehaze is 30.0719. Seed 0 sits +0.300 ABOVE it; seed 1 sits -0.261 BELOW it.
+Averaged, +0.020 -- a tie.
+
+**RETRACTED: "the first student to beat the teacher on any task".** The supportable
+statement is that the w24+KD student **matches** the teacher on dehazing (+0.020 dB over
+two seeds), while remaining -0.928 dB behind on the mean.
+
+### 2. The dehaze reproducibility floor at 90k is far wider than we have been using
+
+The two seeds differ by **0.561 dB on dehaze** at 90k, on an identical configuration. The
+floor applied throughout this project for the 51k-69k window is **0.203**. This single
+same-config pair is **2.8x** that.
+
+**Consequences, and they are not small.** Several claims were judged outside the floor
+using 0.203 and are now marginal at best:
+
+| claim | delta | vs old floor 0.203 | vs 0.561 |
+|---|---:|---:|---:|
+| width at matched KD, dehaze | +0.628 | 3.1x outside | 1.1x -- marginal |
+| width GT-only, dehaze | +0.743 | 3.7x outside | 1.3x -- marginal |
+| norm swap (LayerNorm cost), dehaze | -0.466 | 2.3x outside | 0.8x -- **INSIDE** |
+| DFMG dehaze, mean of 3 replicates | +0.333 | 1.6x | 0.6x -- **INSIDE** |
+
+Caveat in the other direction: a single |d| draw has CV 0.756, so 0.561 is itself a wide
+estimate. It is nonetheless the only same-config 90k dehaze pair we have, and it is much
+larger than the mid-training floor. **Every dehaze claim in this project needs re-reading
+against a late-training floor, not the 51k-69k one.** The honest position is that dehaze
+differences below roughly 0.5 dB at 90k are not currently separable from seed noise.
+
+### 3. S12-SBG shows no improvement over its matched-size control
+
+| arm (7.45M each) | denoise | derain | dehaze | mean |
+|---|---:|---:|---:|---:|
+| B0V3-KD-FEAT (w16+KD from AdaIR) | 30.794 | 35.159 | 29.744 | 31.899 |
+| **S12-SBG** (SBG + self-distilled from w24) | 30.813 | 35.268 | 29.830 | 31.970 |
+| delta | +0.019 | +0.109 | +0.086 | **+0.071** |
+| floor (51k-69k) | 0.066 | 0.108 | 0.203 | |
+| verdict | inside | 1.01x -- at the floor | inside | **no effect** |
+
+Nothing here clears its floor with any margin, and against the wider late-training dehaze
+floor from section 2 the dehaze delta is not even close. **The separable band gate plus
+self-distillation from our own deployable teacher produces no measurable improvement over
+the previous w16+KD model.**
+
+Two things this does NOT establish, and must not be read as:
+- It does not isolate SBG. The arm changed the block AND the teacher simultaneously; the
+  SBG-off control against the same student-teacher was never run.
+- It does not show self-distillation fails. A 7.45M student distilled from our own 16.63M
+  model reached parity with one distilled from a 28.78M AdaIR -- while the teacher it used
+  is itself deployable and AdaIR is not. Parity from a deployable teacher is a
+  substantially cheaper pipeline for the same result, which is worth stating even though
+  it is not a PSNR win.
+
+### Status after these two arms
+
+Both GPUs are idle. Nothing is training.
