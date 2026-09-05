@@ -40,12 +40,34 @@ Two of the three tasks reproduce to four decimal places. That is strong evidence
 evaluation harness is faithful and NOT the source of the dehaze difference. The single
 task that differs is the single task where our test split removes the training overlap.
 
-**Inferred, not measured:** if the full 500-image split averages 31.06 while the 425
-non-overlapping images average 30.07, the 75 overlapping images must average about
-**36.6 dB** — roughly 6.5 dB above the clean ones. That magnitude is consistent with
-what we measured directly on the `demo` set, which is 100% training data and ran
-**+4.57 dB** inflated. We cannot verify the 36.6 figure because we do not hold the 75
-excluded images.
+**MEASURED, 2026-09-05 (`scripts/sots_full_vs_clean.py`, `reports/sots_full_vs_clean.json`).**
+The inference above was replaced by a direct evaluation: the full 500-image split was
+found on disk, and the same `adair3d` checkpoint was scored on it through the same
+harness.
+
+| split | n | PSNR |
+|---|---:|---:|
+| **FULL SOTS-outdoor** | 500 | **31.0626** |
+| AdaIR's published figure | 500 | **31.06** |
+| CLEAN (no training overlap) | 424 | **30.0719** |
+| DISJOINT subset of FULL | 424 | 30.0719 |
+| **OVERLAP** (scene IS in OTS training) | **76** | **36.5901** |
+
+**Memorisation advantage: +6.5182 dB.**
+
+Three things follow, and none of them are estimates any more:
+
+1. **Our harness reproduces AdaIR's published dehaze number exactly** -- 31.0626 against
+   31.06 -- once the same split is used. Combined with the exact denoise (31.2534 vs
+   31.2533) and derain (38.6412 vs 38.64) matches, our evaluation pipeline is now
+   verified faithful on ALL THREE tasks. It was never the source of the discrepancy.
+2. **The DISJOINT subset of the full split scores 30.0719, identical to our `sots_clean`**,
+   confirming the exclusion was computed correctly.
+3. **76 of the 500 images score 6.52 dB above the rest** because the model was trained on
+   those scenes. That is where roughly 1 dB of the published average comes from.
+
+The earlier arithmetic predicted the overlapping images would average about 36.6 dB.
+Measured: 36.5901.
 
 ## Consequences
 
