@@ -401,19 +401,37 @@ from width or from KD &mdash; it is both.</div>
 <h2>D &nbsp; Does it run on a phone?</h2>
 %s
 
-<h2>E &nbsp; Still open</h2>
+<h2>E &nbsp; Where things stand</h2>
 <table>
-<tr><th>question</th><th>status</th></tr>
-<tr><td>Does the headline replicate on a second seed?</td>
-    <td class="warn">S11-W24-KD seed 1 in flight</td></tr>
-<tr><td>Does the separable band gate work?</td>
-    <td class="warn">S12-SBG in flight; confounds block + teacher, needs an SBG-off control</td></tr>
-<tr><td>What are the DCP prior and strip pooling individually worth?</td>
-    <td class="bad">never measured; added in the same change, still confounded</td></tr>
-<tr><td>Frequency block dehaze magnitude</td>
-    <td class="bad">does not replicate: +0.404 / +0.184 / +0.410, mean +0.333</td></tr>
-<tr><td>Multi-tile latency at 1080p</td><td class="bad">unmeasured; 256x256 is one of ~32 tiles</td></tr>
+<tr><th>question</th><th>answer</th></tr>
+<tr><td>Does the headline reproduce on a second seed?</td>
+    <td class="bad">NO. seed0 dehaze 30.372 (+0.300 over teacher), seed1 29.811 (-0.261).
+        Mean 30.092 vs teacher 30.072 &mdash; a tie. &ldquo;Beats the teacher&rdquo; is retracted;
+        it <b>matches</b> the teacher on dehaze.</td></tr>
+<tr><td>What is the real dehaze floor at 90k?</td>
+    <td class="bad">~0.561 dB, not the 0.203 we have been using. Two seeds of an identical
+        config differ by that much. Dehaze claims below ~0.5 dB at 90k are not currently
+        separable from seed noise.</td></tr>
+<tr><td>Does the separable band gate improve on the previous best?</td>
+    <td class="bad">NO. S12-SBG vs B0V3-KD-FEAT at matched 7.45M:
+        +0.019 / +0.109 / +0.086, mean +0.071 &mdash; nothing clears its floor.</td></tr>
+<tr><td>Does self-distillation from our own deployable teacher work?</td>
+    <td class="warn">Parity, not a win &mdash; but reached using a teacher that itself runs
+        on the NPU, where AdaIR cannot be exported at all.</td></tr>
+<tr><td>Is SBG isolated?</td>
+    <td class="bad">No. The arm changed block AND teacher. The SBG-off control against the
+        same student-teacher was never run.</td></tr>
+<tr><td>Width vs KD</td>
+    <td class="good">Settled: both real, close to additive (+0.499 / +0.619 mean),
+        interaction +0.120.</td></tr>
+<tr><td>DCP prior and strip pooling, individually</td>
+    <td class="bad">Never measured; added in the same change, still confounded.</td></tr>
+<tr><td>Multi-tile latency at 1080p</td>
+    <td class="bad">Unmeasured; 256x256 is one of ~32 tiles.</td></tr>
 </table>
+<div class="sub" style="margin-top:14px">Both GPUs are idle. The cheapest decisive
+experiments now: a second seed for any dehaze claim (the floor is wider than assumed), and
+the SBG-off control.</div>
 </body></html>""" % (CSS, now.strftime("%Y-%m-%d %H:%M:%S"), section_live(rows),
                      section_curves(rows, arms),
                      tab2, chart2, section_gap(arms), section_device())
