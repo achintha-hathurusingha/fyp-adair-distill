@@ -1,6 +1,6 @@
 """Does the RESIDE SOTS-outdoor train/test overlap inflate OTHER methods too?
 
-Established for AdaIR (scripts/sots_full_vs_clean.py): 75 of SOTS-outdoor's 492
+Established for AdaIR (scripts/sots_full_vs_clean.py): 76 of SOTS-outdoor images (75 scenes, one contributing two renders) of 492
 clear scenes are also in the OTS training set, verified by content NCC, and the
 released AdaIR checkpoint scores FULL 31.0626 / DISJOINT 30.0719 / OVERLAP
 36.5901. The paper reports 31.06 -- i.e. the published number is the inflated one.
@@ -50,6 +50,14 @@ PUBLISHED = {
     "AirNet":    27.94,
     "HOGformer": 31.91,
     "DFPIR":     31.87,
+    # StarIR-B 30.89 (TPAMI 2026 Tab.XIV, "COMPARISONS IN THE THREE-TASK SETTING
+    # OF ALL-IN-ONE IMAGE RESTORATION"; read from the CC-BY published version
+    # mirrored at liu.diva-portal.org diva2:2076770, DOI 10.1109/TPAMI.2026.3672465.
+    # NOT the 5-task Tab.XIII value of 30.46). DSwinIR 31.86 (arXiv 2504.04869v2
+    # Tab.II, "Setting 1: three distinct degradation tasks"; NOT the 5-task
+    # Tab.III value of 30.09).
+    "StarIR":    30.89,
+    "DSwinIR":   31.86,
 }
 
 
@@ -99,6 +107,30 @@ def _check(model, sd, expect_ckpt_total=None, tag=""):
                            % (tag, total, expect_ckpt_total))
     model.eval().requires_grad_(False)
     return model
+
+
+def _pad_to_factor(m, factor):
+    """Run m with reflect padding to a multiple of factor, then crop back.
+
+    Our loader centre-crops every test image to a multiple of 16, which is
+    AdaIR's own test convention and what the other seven methods were scored
+    under. StarIR's FSAS patch attention needs the level-3 feature map to divide
+    by its patch_size of 8, i.e. the input must divide by 32, so 400x544 is
+    rejected. This is the SAME reflect-pad-and-crop that StarIR's own
+    All_in_One/test.py:82-92 applies (factor = 32), so the model sees exactly
+    what its authors' test script feeds it and the metric is still computed on
+    the unpadded image. It is a divisibility fix, not an architecture change.
+    """
+    import torch.nn.functional as F
+
+    def run(x):
+        h, w = x.shape[-2:]
+        ph = (factor - h % factor) % factor
+        pw = (factor - w % factor) % factor
+        if ph or pw:
+            x = F.pad(x, (0, pw, 0, ph), mode="reflect")
+        return m(x)[:, :, :h, :w]
+    return run
 
 
 # --------------------------------------------------------------------------
@@ -241,6 +273,36 @@ def build_dfpir():
     return lambda x: m(x, text_code)
 
 
+def build_starir():
+    """StarIR (TPAMI 2026), three-degradation all-in-one checkpoint.
+
+    All_in_One/test.py:141 is StarIRModel().load_from_checkpoint(ckpt), and
+    StarIRModel.__init__ (test.py:18-21) is exactly `self.net = StarIR()` with
+    no arguments -- so the released StarIR-AIO-3D.ckpt belongs to
+    net/model.py:231 StarIR() at its own declared defaults. No hyper-parameter
+    is chosen here; strict loading is what proves it.
+    """
+    sys.path.insert(0, TP + "/StarIR/All_in_One")
+    from net.model import StarIR
+    m = StarIR()
+    _check(m, _sd(TP + "/StarIR/weights/aio_folder/StarIR-AIO-3D.ckpt"),
+           8815536, "StarIR")
+    return _pad_to_factor(m.to(DEV), 32)
+
+
+def build_bioir():
+    """BioIR (NeurIPS 2025), three-degradation all-in-one checkpoint.
+
+    Same pattern: All_in_One/test.py:136 builds BioIRModel(), whose __init__ is
+    `self.net = BioIR()` at net/model.py:226 defaults.
+    """
+    sys.path.insert(0, TP + "/BioIR/All_in_One")
+    from net.model import BioIR
+    m = BioIR()
+    _check(m, _sd(TP + "/BioIR/weights/BioIR3D.ckpt"), 15847328, "BioIR")
+    return m.to(DEV)
+
+
 BUILDERS = {
     "PromptIR": build_promptir,
     "MoCE-IR": build_moce_ir,
@@ -248,21 +310,49 @@ BUILDERS = {
     "HOGformer": build_hogformer,
     "AirNet": build_airnet,
     "DFPIR": build_dfpir,
+    "StarIR": build_starir,
+    "BioIR": build_bioir,
 }
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("method")
+    ap.add_argument("--outputs", default=None, help=(
+        "Score a directory of ALREADY-RESTORED images instead of running a "
+        "model. Some authors release their restored SOTS outputs but not the "
+        "3-task weights (DSwinIR). Each output is matched to the test pair by "
+        "filename stem, put through the same crop-to-multiple-of-16 loader and "
+        "the same metric, and the model becomes the identity -- so the overlap "
+        "split is identical to every other row. The one difference from a live "
+        "forward pass is that these images are 8-bit PNGs, i.e. the authors' "
+        "float output already quantised; that costs a few hundredths of a dB "
+        "and it costs it equally on the overlap and disjoint halves, so the "
+        "inflation this row reports is unaffected."))
     a = ap.parse_args()
 
     train_scenes = {os.path.splitext(f)[0] for f in os.listdir(TRAIN_CLEAR)}
     print("OTS training clear scenes: %d" % len(train_scenes))
 
-    model = BUILDERS[a.method]()
-    n_params = LAST_NPARAMS[0]
-
-    ds = list(build_dataset("dehaze", FULL))
+    if a.outputs:
+        from src.data.datasets import load_rgb_uint8, to_tensor, CROP_BASE
+        import pathlib
+        out = {p.stem: p for p in sorted(pathlib.Path(a.outputs).iterdir())
+               if p.suffix.lower() in (".png", ".jpg", ".jpeg", ".bmp")}
+        base = list(build_dataset("dehaze", FULL))
+        missing = [n for n, _, _ in base if n not in out]
+        if missing:
+            raise RuntimeError("%s: no released output for %d images, e.g. %s"
+                               % (a.method, len(missing), missing[:3]))
+        ds = [(n, to_tensor(load_rgb_uint8(out[n], CROP_BASE)), c)
+              for n, _, c in base]
+        model = lambda x: x
+        n_params = None
+        print("scoring %d released output images from %s" % (len(ds), a.outputs))
+    else:
+        model = BUILDERS[a.method]()
+        n_params = LAST_NPARAMS[0]
+        ds = list(build_dataset("dehaze", FULL))
     print("SOTS-outdoor images: %d" % len(ds))
     res = evaluate(model, iter(ds), name=a.method, config=ADAIR_DEFAULT,
                    device=DEV, keep_per_image=True, progress=False)
@@ -275,6 +365,8 @@ def main():
     rec = {
         "published_sots": PUBLISHED.get(a.method),
         "n_params": n_params,
+        "source": ("released restored images: %s" % a.outputs) if a.outputs
+                  else "our forward pass on the released checkpoint",
         "full":     {"n": len(rows), "psnr": float(res.psnr), "ssim": float(res.ssim)},
         "overlap":  {"n": len(ov), "psnr": mean(ov, 0), "ssim": mean(ov, 1)},
         "disjoint": {"n": len(di), "psnr": mean(di, 0), "ssim": mean(di, 1)},
