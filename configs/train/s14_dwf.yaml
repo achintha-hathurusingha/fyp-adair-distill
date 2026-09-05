@@ -95,6 +95,13 @@ distill:
   teacher_task: all_in_one
   weight: 1.0
   feat_weight: 0.01
+  # Supervise the degradation classifier the FiLM conditions on. Without this the
+  # 3-dim code is only shaped by the reconstruction loss, so it is not forced to
+  # encode WHICH degradation the input is -- making the block a generic 3-channel
+  # squeeze-excite gate rather than the per-task conditioning the hypothesis is about
+  # (DaAIR +0.55 dB from per-degradation experts; PromptIR +0.30 from a dynamic prompt).
+  # 0.1 is the value the earlier conditioned arm used; deliberately not re-tuned.
+  aux_weight: 0.1
 
 eval:
   harness: src/eval/evaluate.py

@@ -350,6 +350,10 @@ class StudentV3(nn.Module):
         # is what made the earlier conditioning attempt regress on every task, because
         # it fought the feature-KD loss over the same representation.
         self.use_task_film = use_task_film
+        # always present: the trainer reads this attribute whenever
+        # distill.aux_weight > 0, and an AttributeError there would be a
+        # crash rather than a clean 'head never fired' error.
+        self.last_degradation_logits = None
         if use_task_film:
             self.task_film = TaskFiLM(middle_channels=chan,
                                       decoder_channels=list(decoder_channels))

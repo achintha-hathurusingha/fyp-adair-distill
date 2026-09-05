@@ -330,10 +330,12 @@ class Trainer:
         self._dfc_last = 0.0
         if (self.aux_weight > 0
                 and getattr(self.model, "degradation_head", None) is None
-                and getattr(self.model, "decoder_degradation_head", None) is None):
+                and getattr(self.model, "decoder_degradation_head", None) is None
+                and getattr(self.model, "task_film", None) is None):
             raise ValueError(
                 "distill.aux_weight is set but the model was not built with "
-                "use_degradation_head=True or use_decoder_degradation_head=True; "
+                "use_degradation_head=True, use_decoder_degradation_head=True "
+                "or use_task_film=True; "
                 "there is no degradation head to train against it.")
 
         # Optional MLflow logging -- best-effort, see src/utils/tracking.py for
