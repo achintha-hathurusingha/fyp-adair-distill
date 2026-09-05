@@ -1,0 +1,41 @@
+{
+  "floors": {
+    "denoise": {
+      "mean_abs_d": 0.01655880768740174,
+      "sigma": 0.014674590293691723,
+      "sd_diff": 0.020753004615607418,
+      "band95": 0.04067588904659054,
+      "n": 11,
+      "single_draw_90k": 0.018585073760409188
+    },
+    "derain": {
+      "mean_abs_d": 0.15405353355224802,
+      "sigma": 0.13652386879851827,
+      "sd_diff": 0.19307390684250958,
+      "band95": 0.37842485741131876,
+      "n": 11,
+      "single_draw_90k": 0.16470916305663508
+    },
+    "dehaze": {
+      "mean_abs_d": 0.5294533896946237,
+      "sigma": 0.4692071868970433,
+      "sd_diff": 0.6635591672727263,
+      "band95": 1.3005759678545437,
+      "n": 11,
+      "single_draw_90k": 0.6219751662155169
+    }
+  },
+  "late_window_start": 60000,
+  "band95_dehaze": 1.3005759678545437,
+  "claims": {
+    "KD at width 16 (B0V3-KD-FEAT - B0V3 seed0)": 1.44,
+    "KD at width 24 (S11-W24-KD - S11-W24 GT)": 1.325,
+    "width GT-only (S11-W24 GT - B0V3 seed0)": 0.743,
+    "width at matched KD (S11-W24-KD - B0V3-KD-FEAT)": 0.628,
+    "architecture at fixed KD (B0V3 - B0V2, KD-FEAT)": 0.573,
+    "norm swap: affine_clamp over LayerNorm": 0.466,
+    "DFMG, mean of 3 replicates": 0.333,
+    "S11-W24-KD vs teacher, seed 0": 0.3,
+    "S11-W24-KD vs teacher, mean of 2 seeds": 0.02
+  }
+}
