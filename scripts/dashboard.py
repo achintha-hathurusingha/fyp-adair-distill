@@ -106,7 +106,12 @@ for f in glob.glob('runs/*/*/*/history.json'):
         nm=os.path.basename(os.path.dirname(f)).split('_seed')[0]
         ser=[[r.get('iteration'),r.get('psnr_denoise'),r.get('psnr_derain'),
               r.get('psnr_dehaze')] for r in h if r.get('iteration')]
-        out[nm]={'it':it,'mtime':os.path.getmtime(f),'series':ser}
+        mt=os.path.getmtime(f)
+        # Two run dirs can share an arm name (e.g. a restarted arm alongside its
+        # abandoned predecessor). Keying by name alone let the STALE one win, and the
+        # arm then vanished from the dashboard as 'not live'. Keep the newest.
+        if nm not in out or mt > out[nm]['mtime']:
+            out[nm]={'it':it,'mtime':mt,'series':ser}
     except Exception: pass
 print(json.dumps(out))
 """
@@ -150,6 +155,14 @@ print(json.dumps(out))
             rows[-1]["series"] = [[q.get("iteration"), q.get("psnr_denoise"),
                                    q.get("psnr_derain"), q.get("psnr_dehaze")]
                                   for q in h if q.get("iteration")]
+            # drop an older duplicate of the same arm name, same reason as above
+            for j in range(len(rows) - 1):
+                if rows[j]["name"] == rows[-1]["name"]:
+                    if rows[j]["age"] <= rows[-1]["age"]:
+                        rows.pop()
+                    else:
+                        rows.pop(j)
+                    break
         except Exception:
             continue
 
