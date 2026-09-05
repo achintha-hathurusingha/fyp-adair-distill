@@ -1,0 +1,104 @@
+# S15-NOSTRIP -- ablation of a degradation-matched operator, single variable.
+#
+# THE CONFOUND THIS CLOSES. The dark-channel prior and the strip-pooling gate were added
+# to the student in the SAME change, motivated by one measured number (a -0.55 dB dehaze
+# gap against the GT-only baseline). Neither has ever been separated from the other, so
+# no per-operator claim in this project is currently attributable. Both operator reports
+# say so explicitly and name this arm as the way to close it.
+#
+# DESIGN. Identical to configs/train/s11_w24_kd.yaml in every field except
+# `use_strip_pool`. The control is therefore S11-W24-KD itself, which is the only
+# arm here with TWO seeds:
+#
+#     seed 0   denoise 30.959  derain 36.222  dehaze 30.372   mean 32.518
+#     seed 1   denoise 30.940  derain 36.058  dehaze 29.811   mean 32.270
+#     spread   denoise  0.019  derain  0.164  dehaze  0.561   mean  0.248
+#
+# That spread is the bar. An ablation effect smaller than it is not a result -- this is
+# the same discipline that forced the retraction of the beats-the-teacher claim, where a
+# +0.300 dehaze win reversed to -0.261 on reseed.
+#
+# WHAT REMOVING THIS COSTS. 161,280 parameters (0.970%). Strip pooling was measured to contribute 15.21% of
+# its input's magnitude on dehaze against ~12.5% on the other two tasks, and to be
+# the only task where it leans on the vertical axis -- but contribution magnitude is
+# NOT a PSNR claim, which is exactly what this arm tests.
+
+experiment: s15_nostrip
+model: configs/model/nafnet_locked.yaml
+
+arch:
+  arch: student_v3          # routes build_model() to StudentV3
+  width: 24
+  enc_blk_nums: [2, 2, 4, 8]
+  middle_blk_num: 12
+  dec_blk_nums: [2, 2, 2, 2]
+  # Normalisation is IDENTICAL to the locked NAFNet config so it is not a
+  # confound. The remaining deep-stage LayerNorm2d is the largest NPU lever
+  # left (~394 CAUTION ops, findings F1) but changing it is a training-
+  # stability experiment of its own (F6), not part of this one.
+  norm_type: layernorm2d
+  full_res_norm_type: affine_clamp
+  clamp_bound: 8.0
+  enc_clamp_stages: [3]
+  deep_clamp_bound: 32.0
+  # degradation-matched operators (all three ablatable independently)
+  use_dcp_prior: true
+  use_strip_pool: false
+  use_oriented_streak: true
+
+data:
+  patch_size: 128
+  batch_size: 16
+  sigmas: [15, 25, 50]
+  mixed_task: true
+  tasks:
+    denoise: Train/Denoise
+    derain:  Train/Derain
+    dehaze:
+      input:  Train/Dehaze/synthetic
+      target: Train/Dehaze/clear
+  num_workers: 6
+  cache_budget_gb: 0.75
+
+optim:
+  name: adamw
+  lr: 1.0e-3
+  weight_decay: 1.0e-4
+  betas: [0.9, 0.9]
+  grad_clip: 1.0
+
+schedule:
+  name: cosine
+  total_iters: 90000    # matches B0V2-KD-FEAT exactly, for a like-for-like curve
+  warmup_iters: 3000
+  min_lr: 1.0e-6
+
+train:
+  accum_steps: 2
+  ema_decay: 0.999
+  amp: true
+  val_every: 3000
+  ckpt_every: 3000
+  seeds: [0]
+  track_clamp_engagement: true
+
+loss:
+  name: charbonnier
+  eps: 1.0e-3
+
+distill:
+  teacher_task: all_in_one
+  weight: 1.0
+  feat_weight: 0.01
+
+eval:
+  harness: src/eval/evaluate.py
+  val_tasks:
+    # Leak-free sets. The former test/{derain,dehaze}/demo sets were carved out
+    # of the TRAINING corpora and multi-task runs never excluded them -- see
+    # scripts/fix_val_tasks.py. Training data is unchanged and still matches the
+    # published protocol (BSD400+WED / Rain100L-200 / OTS-72135).
+    denoise: test/denoise/bsd68      # 68 imgs; verified disjoint from BSD400+WED
+    derain:  test/derain/rain100L    # Rain100L TEST, 100 pairs; 0/200 content overlap
+    dehaze:  test/dehaze/sots_clean  # SOTS-outdoor minus the 75 scenes RESIDE leaks into OTS
+  test_sets: [bsd68, rain100L, sots_clean]
