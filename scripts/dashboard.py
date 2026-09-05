@@ -249,6 +249,96 @@ def section_curves(rows, arms):
     return svg(fig)
 
 
+
+# ------------------------------------------------------- A3. head-to-head comparison
+#: Arms whose DIFFERENCE is the experiment. (treatment, control, what it isolates)
+H2H = [("S14-DWF", "S13-DW", "per-task decoder FiLM"),
+       ("S13-DW", "S11-W24-KD", "derain sampling weight 2.0")]
+
+
+def _series_of(rows, name):
+    for r in rows:
+        if r["name"].split(" s")[0] == name and r.get("series"):
+            return r["series"]
+    # fall back to a finished arm on disk
+    import glob
+    for f in glob.glob("runs/*/*/*/history.json"):
+        base = os.path.basename(os.path.dirname(f))
+        if base.split("_seed")[0] == name and "_seed0" in base:
+            try:
+                h = json.load(open(f))
+                return [[q.get("iteration"), q.get("psnr_denoise"), q.get("psnr_derain"),
+                         q.get("psnr_dehaze")] for q in h if q.get("iteration")]
+            except Exception:
+                pass
+    return None
+
+
+def section_h2h(rows):
+    """Absolute curves plus the delta that is actually the experiment."""
+    out = ""
+    for treat, ctrl, isolates in H2H:
+        a, b = _series_of(rows, treat), _series_of(rows, ctrl)
+        if not a or not b:
+            continue
+        da = {q[0]: q[1:] for q in a if all(v is not None for v in q[1:])}
+        db = {q[0]: q[1:] for q in b if all(v is not None for v in q[1:])}
+        common = sorted(set(da) & set(db))
+        if len(common) < 2:
+            continue
+
+        fig, axes = plt.subplots(1, 4, figsize=(15.5, 3.3))
+        for ax, (task, idx) in zip(axes, (("denoise", 0), ("derain", 1),
+                                          ("dehaze", 2), ("mean", None))):
+            f = (lambda v: sum(v) / 3.0) if idx is None else (lambda v, i=idx: v[i])
+            ax.plot(common, [f(da[i]) for i in common], lw=1.8, color="#5bd98a", label=treat)
+            ax.plot(common, [f(db[i]) for i in common], lw=1.8, color="#8b93a7", label=ctrl)
+            ax.set_title(task, fontsize=10, weight="bold")
+            ax.set_xlabel("iteration", fontsize=8)
+            style(ax)
+            ax.legend(fontsize=7, loc="lower right", facecolor="#141821",
+                      edgecolor="#2a2f3a", labelcolor="#e6e8ec")
+        fig.tight_layout()
+        abs_svg = svg(fig)
+
+        # the delta -- this IS the experiment
+        fig2, axes2 = plt.subplots(1, 4, figsize=(15.5, 3.1))
+        summary = []
+        for ax, (task, idx) in zip(axes2, (("denoise", 0), ("derain", 1),
+                                           ("dehaze", 2), ("mean", None))):
+            f = (lambda v: sum(v) / 3.0) if idx is None else (lambda v, i=idx: v[i])
+            d = [f(da[i]) - f(db[i]) for i in common]
+            fl = FLOOR.get(task, sum(FLOOR.values()) / 3.0)
+            ax.axhspan(-fl, fl, color="#ffb454", alpha=.16)
+            ax.axhline(0, color="#8b93a7", lw=1)
+            ax.plot(common, d, lw=1.9,
+                    color="#5bd98a" if d[-1] > 0 else "#ff7b7b")
+            ax.set_title("%s  %+.3f" % (task, d[-1]), fontsize=10, weight="bold")
+            ax.set_xlabel("iteration", fontsize=8)
+            style(ax)
+            summary.append((task, d[-1], fl))
+        axes2[0].set_ylabel("delta (dB)", fontsize=9)
+        fig2.tight_layout()
+        del_svg = svg(fig2)
+
+        cells = "".join(
+            "<td class='num %s'>%+.3f</td>"
+            % (("good" if v > fl else "bad") if abs(v) > fl else "dim", v)
+            for _t, v, fl in summary)
+        out += ("<h3 style='font-size:14px;margin:22px 0 4px;color:#e6e8ec'>%s "
+                "<span class='dim'>vs</span> %s</h3>"
+                "<div class='sub'>isolates: <b>%s</b> &mdash; the two arms differ in "
+                "nothing else, so the lower row IS the experiment. Shaded band is the "
+                "reproducibility floor; inside it means no effect.</div>"
+                "<table><tr><th>latest delta</th><th class='num'>denoise</th>"
+                "<th class='num'>derain</th><th class='num'>dehaze</th>"
+                "<th class='num'>mean</th></tr><tr><td class='dim'>@%s iters</td>%s</tr>"
+                "</table>%s%s"
+                % (treat, ctrl, isolates, "{:,}".format(common[-1]), cells,
+                   abs_svg, del_svg))
+    return out or "<p class='dim'>No head-to-head pair has enough shared checkpoints yet.</p>"
+
+
 # ------------------------------------------------------------------ B. the 2x2
 def section_2x2(arms):
     def get(*keys):
@@ -383,6 +473,9 @@ def main():
 
 <h2>A &nbsp; Running now</h2>
 %s
+<h2>A3 &nbsp; Head-to-head &mdash; the experiments actually under test</h2>
+%s
+
 <h2>A2 &nbsp; Training curves &mdash; every live arm, all four PSNR values</h2>
 <div class="sub">Dotted lines are converged comparators; the dashed amber line is the
 teacher. A curve is only meaningful against what it has to beat.</div>
@@ -433,6 +526,7 @@ from width or from KD &mdash; it is both.</div>
 experiments now: a second seed for any dehaze claim (the floor is wider than assumed), and
 the SBG-off control.</div>
 </body></html>""" % (CSS, now.strftime("%Y-%m-%d %H:%M:%S"), section_live(rows),
+                     section_h2h(rows),
                      section_curves(rows, arms),
                      tab2, chart2, section_gap(arms), section_device())
 
