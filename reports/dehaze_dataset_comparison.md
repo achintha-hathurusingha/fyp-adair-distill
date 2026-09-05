@@ -86,3 +86,64 @@ Measured: 36.5901.
 Obtaining the 75 excluded SOTS-outdoor scenes and scoring `adair3d` on the full 500
 should return 31.06. That is a single evaluation pass, no training, and would convert
 the argument above from arithmetic to measurement.
+
+---
+
+## The teacher checkpoint's provenance — and what it implies about AdaIR's published results
+
+Asked and answered by measurement, 2026-09-05.
+
+### Is `adair3d.ckpt` the mask-fixed, fine-tuned checkpoint? NO.
+
+| evidence | value |
+|---|---|
+| file date | **2024-03-20** — predates all mask-repair work by two years |
+| md5 | `9f9096dd3b9f9cffe0b92bce7ca68fc5` |
+| structure | a PyTorch-Lightning checkpoint, `epoch 149`, `global_step 650700` — the authors' own run |
+| freq-fix marker (`mode` key) | **absent** — so `FrozenTeacher` applies no fix (`freq_fix_mode = None`) |
+
+This is the **released** AdaIR all-in-one checkpoint, unmodified. The repaired
+checkpoint is a separate artifact (`C_full_soft/final.pt`) and was never used as a
+teacher for any arm in this project.
+
+### Its frequency path is dead, measured directly
+
+The mask generator's output, per module, on a real input:
+
+| module | `rate` (sigmoid output) | implied mask half-width at 16 px |
+|---|---|---|
+| `fre1` | 0.4997, 0.5004 | **(0, 0) — empty** |
+| `fre2` | 0.4997, 0.4996 | **(0, 0) — empty** |
+| `fre3` | 0.5000, 0.4998 | **(0, 0) — empty** |
+
+All three sit at 0.4997–0.5004, i.e. sigmoid of approximately zero: `rate_conv` is still
+at its random initialisation after 149 epochs, exactly as the zero-gradient defect
+predicts. The mask is empty, so FFT and inverse FFT cancel and the module computes
+`torch.abs()`.
+
+### The implication, which is stronger than "the checkpoint is broken"
+
+This checkpoint reproduces AdaIR's **published** numbers on all three tasks through our
+harness:
+
+| task | AdaIR paper | this checkpoint, same split |
+|---|---:|---:|
+| denoise (mean of 3 sigmas) | 31.2533 | **31.2534** |
+| derain, Rain100L | 38.64 | **38.6412** |
+| dehaze, full SOTS-outdoor | 31.06 | **31.0626** |
+
+Because the released checkpoint reproduces the published table, and that checkpoint's
+mask is provably empty, **AdaIR's published results were themselves obtained with the
+frequency module inert**. The paper's headline contribution — adaptive frequency mining
+and modulation — contributed nothing to the numbers it reports.
+
+### Consequences for this project
+
+1. **Every KD arm distilled from a teacher with no working frequency path.** "Distilling
+   frequency knowledge" was never possible. This is consistent with, and retrospectively
+   explains, every null we measured on frequency blocks (DFMG, the separable band gate,
+   the frequency-spectrum KD term).
+2. It strengthens the deployability framing and weakens any behavioural-imitation
+   framing, which this project had already stopped claiming for independent reasons.
+3. When the mask is repaired and actually runs, it is worth **+0.056 dB overall**
+   (+0.244 dehaze) — so the mechanism is real but small even when working.
