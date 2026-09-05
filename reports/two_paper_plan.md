@@ -986,3 +986,55 @@ Deltas vs control, against the 51k–69k floors (denoise 0.066, derain 0.108, de
 controlled way, and one (DFC) was resumed across hosts. They are replicates in the loose
 sense of "same architecture, same control, independent optimisation trajectories" — not a
 designed multi-seed study.
+
+---
+
+## ARM COMPLETE — S11-W24 (GT-only, width 24), 90k, 2026-09-05
+
+**The 2x2 is closed, and it corrects an earlier claim.** Clean re-score:
+denoise 30.738 / derain 35.928 / dehaze 29.047 / mean 31.904.
+
+### The full factorial, all at 90k, all clean, all seed 0
+
+| mean PSNR | GT-only | +KD | KD effect |
+|---|---:|---:|---:|
+| **width 16** (7.45M) | 31.406 | 31.899 | +0.493 |
+| **width 24** (16.63M) | 31.904 | 32.518 | +0.614 |
+| **width effect** | **+0.498** | **+0.619** | |
+
+Per task, against the 51k-69k floors (denoise 0.066, derain 0.108, dehaze 0.203):
+
+| effect | denoise | derain | dehaze | verdict |
+|---|---:|---:|---:|---|
+| width, GT-only (w24 - w16) | +0.152 (2.3x) | +0.600 (5.6x) | +0.743 (3.7x) | **all outside floor** |
+| width, with KD | +0.165 (2.5x) | +1.063 (9.8x) | +0.628 (3.1x) | **all outside floor** |
+| KD, at w16 | +0.208 | -0.169 | +1.440 | dehaze dominates |
+| KD, at w24 | +0.221 (3.3x) | +0.294 (2.7x) | +1.325 (6.5x) | **all outside floor** |
+
+### What this changes
+
+1. **"Capacity buys nothing measurable without KD" is WITHDRAWN.** At GT-only, width 24
+   beats width 16 by +0.498 dB mean, with all three tasks outside their floors
+   (2.3x / 5.6x / 3.7x). That is not a null.
+
+   **Why the earlier claim was wrong:** it compared the w24 GT-only arm against
+   `B0V3 seed1` -- the run later identified as a dehaze outlier (29.167, sitting +0.86
+   above both seed0 and seed2) and formally withdrawn as a comparator. Against the correct
+   fresh control (seed0, dehaze 28.304) the width effect is large and clears its floor.
+   **A withdrawn outlier was still being used as a baseline after its withdrawal.**
+
+2. **Width and KD are close to ADDITIVE, not interacting.** Width buys +0.498 without KD
+   and +0.619 with it; KD buys +0.493 at w16 and +0.614 at w24. The interaction term is
+   about +0.12 dB mean -- positive, but small next to either main effect.
+
+3. **The headline is now attributable.** S11-W24-KD's -0.804 mean gap decomposes into a
+   real width contribution and a real distillation contribution, both individually outside
+   their floors. The previous caveat -- "width 24 + KD beats width 16 + KD, but width is
+   not separated from width x KD" -- is now resolved.
+
+4. **KD remains overwhelmingly a dehaze mechanism**: +1.440 dB at w16 and +1.325 at w24,
+   against derain effects near or inside the floor at both widths. Consistent with the
+   capacity-gap ordering already recorded.
+
+**Caveat:** n=1 per cell. The S11-W24-KD seed-1 replicate is at 54k/90k and will give a
+second draw for one of the four cells.
