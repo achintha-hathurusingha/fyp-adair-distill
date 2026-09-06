@@ -1,0 +1,10 @@
+{
+  "DFPIR": {
+    "qnn": "jpvd3nlkp",
+    "tflite": "jgj7x8rvg"
+  },
+  "HOGformer": {
+    "qnn": "jpez9n7op",
+    "tflite": "jgzme0lop"
+  }
+}

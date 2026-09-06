@@ -239,3 +239,45 @@ SSH session and, on one occasion, the wrong process. All process termination is 
 8. **Component-existence check against the source tree** before a claim enters a
    contribution list -- a "softmax-free LKA refine stage" was listed as a contribution with
    no such module anywhere in `src/`.
+
+---
+
+## 2026-09-06 — DFPIR and HOGformer did not "compile pending"; they FAILED
+
+**What we believed.** Figure 2 and the audit table carried DFPIR and HOGformer as
+exporters awaiting a latency measurement. A detached finisher was supposedly polling them.
+
+**What is true.** The finisher is not running and left no log. Querying the two job IDs
+directly:
+
+| method | job | status | message |
+|---|---|---|---|
+| DFPIR | `j574znzn5` | **FAILED** | Conversion to context binary failed with exit code 15 |
+| HOGformer | `jp41q4q2p` | **FAILED** | Internal compiler error |
+| BioIR | `jpr0kdkkp` | SUCCESS | (3701.034 ms, already in the table) |
+
+Both failed at QNN context-binary conversion on a Galaxy S24, from a clean ONNX export at
+(1,3,256,256).
+
+**Decision: do NOT reclassify them as architectural failures yet.** Neither message names
+an operator. The audit's own protocol says a failure is pushed through alternatives before
+being called a property of the network, and the same discipline that governs our PSNR
+claims applies here: one draw is not a result. "Internal compiler error" is exactly the
+shape of a toolchain fault.
+
+**Action taken.** Four jobs resubmitted -- each model against both QNN context-binary and
+TFLite (`reports/aihub_retry_jobs.json`), with a detached poller that profiles anything
+that compiles (`reports/aihub_retry_results.json`).
+
+- Both runtimes fail -> reproducible, report as **"exports to ONNX, does not compile for
+  the NPU"** -- a third category, distinct from "cannot be exported at all".
+- TFLite succeeds -> the model does reach the device; the QNN failure was tooling, and
+  they stay exporters with a real latency.
+
+**Why this matters to the paper.** If it holds, the headline count changes and gets
+stronger, not weaker: of ten published all-in-one methods, four export, but only **two**
+(PromptIR 2023, BioIR 2025) are demonstrated running on the NPU. Figure 2's caption
+currently says "4 export and 6 fail" and would need a three-state encoding.
+
+**Not yet changed:** Figure 2 and `export_audit_ten.json` still show these two as pending.
+They will be corrected from the retry results, not from this single failure.
