@@ -71,29 +71,43 @@ for name, e in carried.items():
         ok.append((name, y, e["latency_ms"], e.get("npu_pct"), None))
 ok.append(("OURS", 2026, 4.835, 100.0, None))
 
-fig, (ax, ax2) = plt.subplots(2, 1, figsize=(8.6, 6.4), sharex=True,
+fig, (ax, ax2) = plt.subplots(2, 1, figsize=(8.6, 6.7), sharex=True,
                               gridspec_kw={"height_ratios": [2.1, 1]})
 fig.patch.set_facecolor("white")
 
 # ---- upper: exporters, latency ----------------------------------------------------
-for m, y, lat, npu, _f in ok:
+import math
+placed = []
+for m, y, lat, npu, _f in sorted(ok, key=lambda r: r[1]):
     if lat is None:
-        ax.scatter(y, 1000, marker="v", s=70, color=MUTED, zorder=3)
-        ax.annotate(" %s\n compile pending" % m, (y, 1000), fontsize=7.6,
-                    color=MUTED, va="center")
+        # These methods DO export; their compile has not returned, so they have no
+        # latency. Pinned above the data in axes-fraction coords and drawn hollow, so
+        # the eye cannot read a value off the log axis. An earlier version put them at
+        # y=1000 ms, which reads as a measurement of 1000 ms.
+        ax.scatter(y, 1.045, marker="v", s=62, facecolor="none", edgecolor=MUTED,
+                   linewidth=1.3, zorder=6, clip_on=False,
+                   transform=ax.get_xaxis_transform())
+        ax.annotate("  %s" % m, (y, 1.045),
+                    xycoords=ax.get_xaxis_transform(), fontsize=7.8, color=MUTED,
+                    va="center", annotation_clip=False)
         continue
     mine = m == "OURS"
     c = OURS if mine else "#2563eb"
     ax.scatter(y, lat, s=150 if mine else 78, color=c, zorder=4,
                edgecolor="white", linewidth=1.2)
-    ax.annotate("  %s  %.1f ms%s" % ("ours" if mine else m, lat,
-                                     ("  %.0f%% NPU" % npu) if npu else ""),
-                (y, lat), fontsize=8.6, va="center",
-                color=c, weight="bold" if mine else "normal")
+    # dodge a label that would land on one already placed nearby
+    dy = -12 if any(abs(y - py) <= 1.6 and abs(math.log10(lat) - pl) <= 0.35
+                    for py, pl in placed) else 0
+    placed.append((y, math.log10(lat)))
+    ax.annotate("%s  %.1f ms%s" % ("ours" if mine else m, lat,
+                                   ("  %.0f%% NPU" % npu) if npu else ""),
+                (y, lat), textcoords="offset points", xytext=(11, dy),
+                fontsize=8.6, va="center", color=c,
+                weight="bold" if mine else "normal", annotation_clip=False)
 ax.set_yscale("log")
 ax.set_ylabel("on-device latency, 256x256 INT8 (ms)", fontsize=9.5, color=MUTED)
 ax.set_title("All-in-one restoration is moving away from the hardware it targets",
-             fontsize=12.4, weight="bold", color=INK, pad=12)
+             fontsize=12.4, weight="bold", color=INK, pad=30)
 ax.grid(alpha=.5, color=GRID)
 ax.set_axisbelow(True)
 for s in ("top", "right"):
@@ -114,7 +128,7 @@ for m, y, f in sorted(bad, key=lambda r: r[1]):
                 edgecolor="white", linewidth=1.0)
     seen.add(lab)
     ax2.annotate("  " + m, (y, yy), fontsize=8.6, va="center", color=c)
-ax2.set_ylim(0.3, max(jitter.values()) + 1.1 if jitter else 2)
+ax2.set_ylim(0.3, (max(jitter.values()) + 2.0) if jitter else 2)
 ax2.set_yticks([])
 ax2.set_xlabel("publication year", fontsize=10, color=INK)
 ax2.set_title("cannot be exported at all", fontsize=10.5, weight="bold",
@@ -128,14 +142,21 @@ ax2.legend(fontsize=8, loc="upper left", frameon=True, framealpha=.95,
            edgecolor=GRID, ncol=2)
 
 n_ok, n_bad = len({m for m, *_ in ok if m != "OURS"}), len(bad)
-fig.text(0.5, 0.005,
+fig.text(0.5, 0.012,
          "Of ten published all-in-one methods, %d export and %d fail on a property of what "
          "the network computes. Size is not the cause: the smallest method in the table "
-         "(8.8M) fails, and an 11.5M model fails identically to its 25.4M sibling."
+         "(8.8M) fails, and an 11.5M model fails identically to its 25.4M sibling.  "
+         "Hollow markers exported cleanly but their on-device profile has not returned, "
+         "so they have no latency and are drawn off the scale."
          % (n_ok - 2, n_bad),
          ha="center", fontsize=8.4, color=MUTED, wrap=True)
 
-fig.tight_layout(rect=[0, 0.035, 1, 1])
+years = [y for _, y, *_ in ok] + [y for _, y, _ in bad]
+ax2.set_xlim(min(years) - 0.6, max(years) + 2.6)
+ax2.set_xticks(list(range(min(years), max(years) + 1)))
+ax2.set_xticklabels([str(y) for y in range(min(years), max(years) + 1)])
+
+fig.tight_layout(rect=[0, 0.085, 1, 1])
 out = "reports/figures/fig2_deployability.png"
 fig.savefig(out, dpi=200, bbox_inches="tight", facecolor="white")
 fig.savefig(out.replace(".png", ".pdf"), bbox_inches="tight", facecolor="white")
