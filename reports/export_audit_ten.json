@@ -1,0 +1,889 @@
+{
+  "AdaIR": {
+    "attempts": {
+      "opset17_torchscript": "SymbolicValueError: Rank must be 0 or 1, not 2  [Caused by the value '8123 defined in (%8123 : Int(1, 1, strides=[1, 1], requires_grad=0, device=cpu) = onnx::Sub(%8122, %8113), scope: net.model.AdaIR::/net.model.FreModule::fre1 # /home/minura/FYP/Workspace/Achintha/fyp-adair-distill/third_party/AdaIR/net/model.py:349:0\n)' (type 'Tensor') in the TorchScript graph. The containing node has kind 'onnx::Sub'.] \n    (node defined in /home/minura/FYP/Workspace/Achintha/fyp-adair-distill/third_party/AdaIR/net/model.py(349): fft\n/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/third_party/AdaIR/net/model.py(317): forward\n/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/nn/modules/module.py(1726): _slow_forward\n/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/nn/modules/module.py(1747): _call_impl\n/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/nn/modules/module.py(1736): _wrapped_call_impl\n/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/third_party/AdaIR/net/model.py(444): forward\n/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/nn/modules/module.py(1726): _slow_forward\n/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/nn/modules/module.py(1747): _call_impl\n/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/nn/modules/module.py(1736): _wrapped_call_impl\n/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/jit/_trace.py(130): wrapper\n/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/jit/_trace.py(139): forward\n/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/nn/modules/module.py(1747): _call_impl\n/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/nn/modules/module.py(1736): _wrapped_call_impl\n/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/jit/_trace.py(1500): _get_trace_graph\n/h",
+      "opset18_dynamo": "TorchExportError: Failed to export the model with torch.export. \u001b[96mThis is step 1/2\u001b[0m of exporting the model to ONNX. Next steps:\n- Modify the model code for `torch.export.export` to succeed. Refer to https://pytorch.org/docs/stable/generated/exportdb/index.html for more information.\n- Debug `torch.export.export` and summit a PR to PyTorch.\n- Create an issue in the PyTorch GitHub repository against the \u001b[96m*torch.export*\u001b[0m component and attach the full error stack as well as reproduction scripts.\n\n## Exception summary\n\n<class 'torch._dynamo.exc.Unsupported'>: Dynamic slicing on data-dependent value is not supported\n\nfrom user code:\n   File \"/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/third_party/AdaIR/net/model.py\", line 444, in forward\n    latent = self.fre1(inp_img, latent)\n  File \"/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/nn/modules/module.py\", line 1747, in _call_impl\n    return forward_call(*args, **kwargs)\n  File \"/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/third_party/AdaIR/net/model.py\", line 317, in forward\n    high_feature, low_feature = self.fft(x)\n  File \"/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/third_party/AdaIR/net/model.py\", line 349, in fft\n    mask[i, :, h//2-h_:h//2+h_, w//2-w_:w//2+w_] = 1\n\nSet TORCH_LOGS=\"+dynamo\" and TORCHDYNAMO_VERBOSE=1 for more information\n\n\n(Refer to the full stack trace above for more information.)",
+      "opset20_dynamo": "TorchExportError: Failed to export the model with torch.export. \u001b[96mThis is step 1/2\u001b[0m of exporting the model to ONNX. Next steps:\n- Modify the model code for `torch.export.export` to succeed. Refer to https://pytorch.org/docs/stable/generated/exportdb/index.html for more information.\n- Debug `torch.export.export` and summit a PR to PyTorch.\n- Create an issue in the PyTorch GitHub repository against the \u001b[96m*torch.export*\u001b[0m component and attach the full error stack as well as reproduction scripts.\n\n## Exception summary\n\n<class 'torch._dynamo.exc.Unsupported'>: Dynamic slicing on data-dependent value is not supported\n\nfrom user code:\n   File \"/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/third_party/AdaIR/net/model.py\", line 444, in forward\n    latent = self.fre1(inp_img, latent)\n  File \"/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/nn/modules/module.py\", line 1747, in _call_impl\n    return forward_call(*args, **kwargs)\n  File \"/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/third_party/AdaIR/net/model.py\", line 317, in forward\n    high_feature, low_feature = self.fft(x)\n  File \"/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/third_party/AdaIR/net/model.py\", line 349, in fft\n    mask[i, :, h//2-h_:h//2+h_, w//2-w_:w//2+w_] = 1\n\nSet TORCH_LOGS=\"+dynamo\" and TORCHDYNAMO_VERBOSE=1 for more information\n\n\n(Refer to the full stack trace above for more information.)",
+      "opset20_torchscript": "SymbolicValueError: Rank must be 0 or 1, not 2  [Caused by the value '8092 defined in (%8092 : Int(1, 1, strides=[1, 1], requires_grad=0, device=cpu) = onnx::Sub(%8091, %8082), scope: net.model.AdaIR::/net.model.FreModule::fre1 # /home/minura/FYP/Workspace/Achintha/fyp-adair-distill/third_party/AdaIR/net/model.py:349:0\n)' (type 'Tensor') in the TorchScript graph. The containing node has kind 'onnx::Sub'.] \n    (node defined in /home/minura/FYP/Workspace/Achintha/fyp-adair-distill/third_party/AdaIR/net/model.py(349): fft\n/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/third_party/AdaIR/net/model.py(317): forward\n/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/nn/modules/module.py(1726): _slow_forward\n/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/nn/modules/module.py(1747): _call_impl\n/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/nn/modules/module.py(1736): _wrapped_call_impl\n/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/third_party/AdaIR/net/model.py(444): forward\n/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/nn/modules/module.py(1726): _slow_forward\n/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/nn/modules/module.py(1747): _call_impl\n/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/nn/modules/module.py(1736): _wrapped_call_impl\n/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/jit/_trace.py(130): wrapper\n/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/jit/_trace.py(139): forward\n/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/nn/modules/module.py(1747): _call_impl\n/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/nn/modules/module.py(1736): _wrapped_call_impl\n/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/jit/_trace.py(1500): _get_trace_graph\n/h"
+    },
+    "build_note": "released adair3d.ckpt via teacher_wrapper.load_teacher (zero missing/unexpected keys enforced)",
+    "export_ok": false,
+    "export_via": null,
+    "name": "AdaIR",
+    "note": "teacher; established FAIL, carried forward",
+    "onnx_path": "/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/runs/export_audit_ten/AdaIR.onnx",
+    "params": 28784824,
+    "venue": "ICLR 2025"
+  },
+  "AirNet": {
+    "attempts": {
+      "opset17_torchscript": "UnsupportedOperatorError: ONNX export failed on an operator with unrecognized namespace torchvision::deform_conv2d. If you are trying to export a custom operator, make sure you registered it with the right domain and version.",
+      "opset18_dynamo": "ConversionError: Failed to convert the exported program to an ONNX model. \u001b[96mThis is step 2/2\u001b[0m of exporting the model to ONNX. Next steps:\n- If there is a missing ONNX function, implement it and register it to the registry.\n- If there is an internal error during ONNX conversion, debug the error and summit a PR to PyTorch.\n- Save the ExportedProgram as a pt2 file and create an error report with `export(..., report=True)`. Create an issue in the PyTorch GitHub repository against the \u001b[96m*onnx*\u001b[0m component. Attach the pt2 model and the error report.\n\n## Exception summary\n\n<class 'AttributeError'>: 'tuple' object has no attribute 'dtype'\n\u2b06\ufe0f\n<class 'torch.onnx._internal.exporter._errors.ConversionError'>: Error when translating node %_native_batch_norm_legit_no_training : [num_users=1] = call_function[target=torch.ops.aten._native_batch_norm_legit_no_training.default](args = (%convolution, %p_m_e_e_encoder_q_e_pre_backbone_1_weight, %p_m_e_e_encoder_q_e_pre_backbone_1_bias, %b_m_e_e_encoder_q_e_pre_backbone_1_running_mean, %b_m_e_e_encoder_q_e_pre_backbone_1_running_var, 0.1, 1e-05), kwargs = {}). See the stack trace for more information.\n\n(Refer to the full stack trace above for more information.)",
+      "opset20_dynamo": "ConversionError: Failed to convert the exported program to an ONNX model. \u001b[96mThis is step 2/2\u001b[0m of exporting the model to ONNX. Next steps:\n- If there is a missing ONNX function, implement it and register it to the registry.\n- If there is an internal error during ONNX conversion, debug the error and summit a PR to PyTorch.\n- Save the ExportedProgram as a pt2 file and create an error report with `export(..., report=True)`. Create an issue in the PyTorch GitHub repository against the \u001b[96m*onnx*\u001b[0m component. Attach the pt2 model and the error report.\n\n## Exception summary\n\n<class 'AttributeError'>: 'tuple' object has no attribute 'dtype'\n\u2b06\ufe0f\n<class 'torch.onnx._internal.exporter._errors.ConversionError'>: Error when translating node %_native_batch_norm_legit_no_training : [num_users=1] = call_function[target=torch.ops.aten._native_batch_norm_legit_no_training.default](args = (%convolution, %p_m_e_e_encoder_q_e_pre_backbone_1_weight, %p_m_e_e_encoder_q_e_pre_backbone_1_bias, %b_m_e_e_encoder_q_e_pre_backbone_1_running_mean, %b_m_e_e_encoder_q_e_pre_backbone_1_running_var, 0.1, 1e-05), kwargs = {}). See the stack trace for more information.\n\n(Refer to the full stack trace above for more information.)",
+      "opset20_torchscript": "UnsupportedOperatorError: ONNX export failed on an operator with unrecognized namespace torchvision::deform_conv2d. If you are trying to export a custom operator, make sure you registered it with the right domain and version."
+    },
+    "build_note": "wrapped: forward(x) -> m(x_query=x, x_key=x)",
+    "export_ok": false,
+    "export_via": null,
+    "name": "AirNet",
+    "note": "established FAIL (deformable conv), re-run here WITH the verified torchvision DCN shim installed, which asks the sharper question: even given a working DCNv2 kernel, does the op have an ONNX representation?",
+    "onnx_path": "/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/runs/export_audit_ten/AirNet.onnx",
+    "params": 8930313,
+    "venue": "CVPR 2022"
+  },
+  "BioIR": {
+    "aihub": {
+      "compile": "jpr0kdkkp",
+      "quantize": "jgnn2q2jg",
+      "quantize_rejected": [
+        "j5qy81nog external-data",
+        "jgnn2qjjg un-inlined functions",
+        "jpyxe2905 sequence-typed graph"
+      ]
+    },
+    "attempts": {
+      "opset17_torchscript": "SymbolicValueError: Unsupported: ONNX export of operator adaptive_avg_pool2d, input size not accessible. Please feel free to request support or submit a pull request on PyTorch GitHub: https://github.com/pytorch/pytorch/issues  [Caused by the value '1406 defined in (%1406 : Float(*, *, *, *, strides=[6291456, 65536, 256, 1], requires_grad=0, device=cpu) = onnx::Slice(%1395, %1399, %1405, %1397), scope: net.model.BioI",
+      "opset18_dynamo": "SUCCESS",
+      "opset20_torchscript": "SymbolicValueError: Unsupported: ONNX export of operator adaptive_avg_pool2d, input size not accessible. Please feel free to request support or submit a pull request on PyTorch GitHub: https://github.com/pytorch/pytorch/issues  [Caused by the value '1407 defined in (%1407 : Float(*, *, *, *, strides=[6291456, 65536, 256, 1], requires_grad=0, device=cpu) = onnx::Slice(%1396, %1400, %1406, %1398), scope: net.model.BioI"
+    },
+    "export_ok": true,
+    "n_nodes": 4999,
+    "name": "BioIR",
+    "note": "bio-inspired retinal/cortical blocks",
+    "onnx_path": "/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/runs/export_audit_ten/BioIR_opt.onnx",
+    "onnx_postprocess": [
+      "re-saved self-contained (dynamo wrote weights to BioIR.onnx.data, which AI Hub rejected: job j5qy81nog)",
+      "onnx.inliner.inline_local_functions: 3 ONNX local functions -> 0 (AI Hub cannot inline them itself: job jgnn2qjjg)",
+      "onnxscript.optimizer.optimize + rewriter.rewrite: removed 112 SplitToSequence / 224 SequenceAt (ONNX Runtime rejected the sequence-typed graph: job jpyxe2905); 14828 -> 4999 nodes. All three are semantics-preserving ONNX graph transforms, not architecture edits."
+    ],
+    "op_histogram": {
+      "Add": 561,
+      "AveragePool": 56,
+      "Concat": 2,
+      "Conv": 512,
+      "Div": 168,
+      "Erf": 56,
+      "Gather": 224,
+      "MatMul": 56,
+      "Mul": 672,
+      "Pad": 224,
+      "ReduceMean": 448,
+      "ReduceSum": 112,
+      "Reshape": 784,
+      "Resize": 4,
+      "Split": 112,
+      "Sqrt": 112,
+      "Sub": 224,
+      "Transpose": 504,
+      "Unsqueeze": 168
+    },
+    "params": 15847328,
+    "risks": {
+      "qnn": {
+        "CAUTION": [
+          "Div",
+          "ReduceMean",
+          "Sqrt"
+        ],
+        "UNKNOWN": [
+          "Erf",
+          "Gather",
+          "MatMul",
+          "ReduceSum",
+          "Resize",
+          "Unsqueeze"
+        ]
+      },
+      "tensorrt": {
+        "UNKNOWN": [
+          "Erf",
+          "Gather",
+          "MatMul",
+          "ReduceSum",
+          "Resize",
+          "Unsqueeze"
+        ]
+      },
+      "tflite": {
+        "CAUTION": [
+          "Div",
+          "ReduceMean",
+          "Sqrt"
+        ],
+        "UNKNOWN": [
+          "Erf",
+          "Gather",
+          "MatMul",
+          "ReduceSum",
+          "Resize",
+          "Unsqueeze"
+        ]
+      }
+    },
+    "venue": "NeurIPS 2025"
+  },
+  "DFPIR": {
+    "aihub": {
+      "compile": "j574znzn5",
+      "quantize": "jpr0kdr7p"
+    },
+    "attempts": {
+      "opset17_torchscript": "SUCCESS"
+    },
+    "build_note": "wrapped: fixed CLIP text embedding baked in as a constant buffer (DFPIR's own test script encodes the prompt once per task)",
+    "export_ok": true,
+    "n_nodes": 5856,
+    "name": "DFPIR",
+    "note": "degradation-aware feature perturbation, CLIP-text conditioned",
+    "onnx_path": "/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/runs/export_audit_ten/DFPIR.onnx",
+    "op_histogram": {
+      "Add": 441,
+      "Clip": 96,
+      "Concat": 11,
+      "Constant": 1594,
+      "Conv": 314,
+      "DepthToSpace": 3,
+      "Div": 340,
+      "Erf": 48,
+      "Expand": 100,
+      "Flatten": 4,
+      "Gather": 112,
+      "Gemm": 8,
+      "Greater": 4,
+      "MatMul": 96,
+      "Mul": 636,
+      "ReduceL2": 96,
+      "ReduceMean": 300,
+      "Reshape": 598,
+      "ScatterElements": 4,
+      "Shape": 204,
+      "Slice": 236,
+      "Softmax": 48,
+      "Sqrt": 100,
+      "Sub": 200,
+      "TopK": 8,
+      "Transpose": 251,
+      "Where": 4
+    },
+    "params": 31104761,
+    "risks": {
+      "qnn": {
+        "CAUTION": [
+          "DepthToSpace",
+          "Div",
+          "ReduceMean",
+          "Slice",
+          "Sqrt"
+        ],
+        "UNKNOWN": [
+          "Constant",
+          "Erf",
+          "Expand",
+          "Flatten",
+          "Gather",
+          "Gemm",
+          "Greater",
+          "MatMul",
+          "ReduceL2",
+          "ScatterElements",
+          "Shape",
+          "Softmax",
+          "TopK",
+          "Where"
+        ]
+      },
+      "tensorrt": {
+        "UNKNOWN": [
+          "Constant",
+          "Erf",
+          "Expand",
+          "Flatten",
+          "Gather",
+          "Gemm",
+          "Greater",
+          "MatMul",
+          "ReduceL2",
+          "ScatterElements",
+          "Shape",
+          "Softmax",
+          "TopK",
+          "Where"
+        ]
+      },
+      "tflite": {
+        "CAUTION": [
+          "Div",
+          "ReduceMean",
+          "Sqrt"
+        ],
+        "UNKNOWN": [
+          "Constant",
+          "Erf",
+          "Expand",
+          "Flatten",
+          "Gather",
+          "Gemm",
+          "Greater",
+          "MatMul",
+          "ReduceL2",
+          "ScatterElements",
+          "Shape",
+          "Softmax",
+          "TopK",
+          "Where"
+        ]
+      }
+    },
+    "venue": "CVPR 2025"
+  },
+  "DSwinIR": {
+    "build_error": "ModuleNotFoundError: No module named 'natten'",
+    "name": "DSwinIR",
+    "note": "deformable sliding-window attention; NO released 3-task checkpoint (contamination audit scored it from the authors' released output PNGs)",
+    "onnx_path": "/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/runs/export_audit_ten/DSwinIR.onnx",
+    "venue": "arXiv 2025"
+  },
+  "HOGformer": {
+    "aihub": {
+      "compile": "jp41q4q2p",
+      "quantize": "jgk4z01np"
+    },
+    "attempts": {
+      "opset17_torchscript": "SUCCESS"
+    },
+    "export_ok": true,
+    "n_nodes": 51176,
+    "name": "HOGformer",
+    "note": "histogram-of-oriented-gradients dynamic attention",
+    "onnx_path": "/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/runs/export_audit_ten/HOGformer.onnx",
+    "op_histogram": {
+      "Add": 1321,
+      "Atan": 80,
+      "AveragePool": 3,
+      "Cast": 1680,
+      "Clip": 160,
+      "Concat": 1886,
+      "Constant": 19701,
+      "ConstantOfShape": 1400,
+      "Conv": 539,
+      "DepthToSpace": 43,
+      "Div": 1160,
+      "Equal": 1560,
+      "Erf": 40,
+      "Exp": 80,
+      "Expand": 1800,
+      "Gather": 1120,
+      "GatherElements": 240,
+      "Greater": 80,
+      "Identity": 150,
+      "Less": 80,
+      "MatMul": 160,
+      "Mod": 360,
+      "Mul": 3604,
+      "Pad": 200,
+      "Pow": 160,
+      "ReduceL2": 160,
+      "ReduceMean": 600,
+      "ReduceSum": 200,
+      "Reshape": 2646,
+      "Resize": 40,
+      "ScatterElements": 120,
+      "ScatterND": 400,
+      "Shape": 1760,
+      "Slice": 1120,
+      "Softplus": 40,
+      "Sqrt": 160,
+      "Sub": 440,
+      "Tanh": 40,
+      "TopK": 80,
+      "Transpose": 963,
+      "Unsqueeze": 3440,
+      "Where": 1360
+    },
+    "params": 16646220,
+    "risks": {
+      "qnn": {
+        "CAUTION": [
+          "DepthToSpace",
+          "Div",
+          "Pow",
+          "ReduceMean",
+          "Slice",
+          "Sqrt"
+        ],
+        "UNKNOWN": [
+          "Atan",
+          "Cast",
+          "Constant",
+          "ConstantOfShape",
+          "Equal",
+          "Erf",
+          "Exp",
+          "Expand",
+          "Gather",
+          "GatherElements",
+          "Greater",
+          "Identity",
+          "Less",
+          "MatMul",
+          "Mod",
+          "ReduceL2",
+          "ReduceSum",
+          "Resize",
+          "ScatterElements",
+          "ScatterND",
+          "Shape",
+          "Softplus",
+          "Tanh",
+          "TopK",
+          "Unsqueeze",
+          "Where"
+        ]
+      },
+      "tensorrt": {
+        "UNKNOWN": [
+          "Atan",
+          "Cast",
+          "Constant",
+          "ConstantOfShape",
+          "Equal",
+          "Erf",
+          "Exp",
+          "Expand",
+          "Gather",
+          "GatherElements",
+          "Greater",
+          "Identity",
+          "Less",
+          "MatMul",
+          "Mod",
+          "ReduceL2",
+          "ReduceSum",
+          "Resize",
+          "ScatterElements",
+          "ScatterND",
+          "Shape",
+          "Softplus",
+          "Tanh",
+          "TopK",
+          "Unsqueeze",
+          "Where"
+        ]
+      },
+      "tflite": {
+        "CAUTION": [
+          "Div",
+          "Pow",
+          "ReduceMean",
+          "Sqrt"
+        ],
+        "UNKNOWN": [
+          "Atan",
+          "Cast",
+          "Constant",
+          "ConstantOfShape",
+          "Equal",
+          "Erf",
+          "Exp",
+          "Expand",
+          "Gather",
+          "GatherElements",
+          "Greater",
+          "Identity",
+          "Less",
+          "MatMul",
+          "Mod",
+          "ReduceL2",
+          "ReduceSum",
+          "Resize",
+          "ScatterElements",
+          "ScatterND",
+          "Shape",
+          "Softplus",
+          "Tanh",
+          "TopK",
+          "Unsqueeze",
+          "Where"
+        ]
+      }
+    },
+    "venue": "AAAI 2026"
+  },
+  "MoCE-IR": {
+    "attempts": {
+      "opset17_torchscript": "UnsupportedOperatorError: Exporting the operator 'aten::fft_rfft2' to ONNX opset version 17 is not supported. Please feel free to request support or submit a pull request on PyTorch GitHub: https://github.com/pytorch/pytorch/issues.",
+      "opset18_dynamo": "TorchExportError: Failed to export the model with torch.export. \u001b[96mThis is step 1/2\u001b[0m of exporting the model to ONNX. Next steps:\n- Modify the model code for `torch.export.export` to succeed. Refer to https://pytorch.org/docs/stable/generated/exportdb/index.html for more information.\n- Debug `torch.export.export` and summit a PR to PyTorch.\n- Create an issue in the PyTorch GitHub repository against the \u001b[96m*torch.export*\u001b[0m component and attach the full error stack as well as reproduction scripts.\n\n## Exception summary\n\n<class 'torch._dynamo.exc.Unsupported'>: getitem on NNModuleVariable with key TensorVariable()\n\nfrom user code:\n   File \"/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/third_party/MoCE-IR/src/net/moce_ir.py\", line 849, in forward\n    feats = block(feats, freq_emb)\n  File \"/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/third_party/MoCE-IR/src/net/moce_ir.py\", line 667, in forward\n    x , loss = self.layers[i](x, freq_emb)\n  File \"/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/nn/modules/module.py\", line 1747, in _call_impl\n    return forward_call(*args, **kwargs)\n  File \"/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/third_party/MoCE-IR/src/net/moce_ir.py\", line 607, in forward\n    x_a = self.adapter(x_a, freq_emb, x_s)\n  File \"/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/third_party/MoCE-IR/src/net/moce_ir.py\", line 459, in forward\n    selected_experts = [self.experts[i] for i in top_k_indices.squeeze(0)]  # Select the corresponding experts\n  File \"/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/third_party/MoCE-IR/src/net/moce_ir.py\", line 459, in <listcomp>\n    selected_experts = [self.experts[i] for i in top_k_indices.squeeze(0)]  # Select the corresponding experts\n\nSet TORCH_LOGS=\"+dynamo\" and TORCHDYNAMO_VERBOSE=1 for more information\n\n\n(Refer to the full stack trace above for more information.)",
+      "opset20_dynamo": "TorchExportError: Failed to export the model with torch.export. \u001b[96mThis is step 1/2\u001b[0m of exporting the model to ONNX. Next steps:\n- Modify the model code for `torch.export.export` to succeed. Refer to https://pytorch.org/docs/stable/generated/exportdb/index.html for more information.\n- Debug `torch.export.export` and summit a PR to PyTorch.\n- Create an issue in the PyTorch GitHub repository against the \u001b[96m*torch.export*\u001b[0m component and attach the full error stack as well as reproduction scripts.\n\n## Exception summary\n\n<class 'torch._dynamo.exc.Unsupported'>: getitem on NNModuleVariable with key TensorVariable()\n\nfrom user code:\n   File \"/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/third_party/MoCE-IR/src/net/moce_ir.py\", line 849, in forward\n    feats = block(feats, freq_emb)\n  File \"/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/third_party/MoCE-IR/src/net/moce_ir.py\", line 667, in forward\n    x , loss = self.layers[i](x, freq_emb)\n  File \"/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/nn/modules/module.py\", line 1747, in _call_impl\n    return forward_call(*args, **kwargs)\n  File \"/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/third_party/MoCE-IR/src/net/moce_ir.py\", line 607, in forward\n    x_a = self.adapter(x_a, freq_emb, x_s)\n  File \"/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/third_party/MoCE-IR/src/net/moce_ir.py\", line 459, in forward\n    selected_experts = [self.experts[i] for i in top_k_indices.squeeze(0)]  # Select the corresponding experts\n  File \"/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/third_party/MoCE-IR/src/net/moce_ir.py\", line 459, in <listcomp>\n    selected_experts = [self.experts[i] for i in top_k_indices.squeeze(0)]  # Select the corresponding experts\n\nSet TORCH_LOGS=\"+dynamo\" and TORCHDYNAMO_VERBOSE=1 for more information\n\n\n(Refer to the full stack trace above for more information.)",
+      "opset20_torchscript": "UnsupportedOperatorError: Exporting the operator 'aten::fft_rfft2' to ONNX opset version 20 is not supported. Please feel free to request support or submit a pull request on PyTorch GitHub: https://github.com/pytorch/pytorch/issues."
+    },
+    "export_ok": false,
+    "export_via": null,
+    "name": "MoCE-IR",
+    "note": "mixture-of-complexity-experts, dim=48",
+    "onnx_path": "/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/runs/export_audit_ten/MoCE-IR.onnx",
+    "params": 25353796,
+    "venue": "CVPR 2025"
+  },
+  "MoCE-IR-S": {
+    "attempts": {
+      "opset17_torchscript": "UnsupportedOperatorError: Exporting the operator 'aten::fft_rfft2' to ONNX opset version 17 is not supported. Please feel free to request support or submit a pull request on PyTorch GitHub: https://github.com/pytorch/pytorch/issues.",
+      "opset18_dynamo": "TorchExportError: Failed to export the model with torch.export. \u001b[96mThis is step 1/2\u001b[0m of exporting the model to ONNX. Next steps:\n- Modify the model code for `torch.export.export` to succeed. Refer to https://pytorch.org/docs/stable/generated/exportdb/index.html for more information.\n- Debug `torch.export.export` and summit a PR to PyTorch.\n- Create an issue in the PyTorch GitHub repository against the \u001b[96m*torch.export*\u001b[0m component and attach the full error stack as well as reproduction scripts.\n\n## Exception summary\n\n<class 'torch._dynamo.exc.Unsupported'>: getitem on NNModuleVariable with key TensorVariable()\n\nfrom user code:\n   File \"/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/third_party/MoCE-IR/src/net/moce_ir.py\", line 849, in forward\n    feats = block(feats, freq_emb)\n  File \"/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/third_party/MoCE-IR/src/net/moce_ir.py\", line 667, in forward\n    x , loss = self.layers[i](x, freq_emb)\n  File \"/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/nn/modules/module.py\", line 1747, in _call_impl\n    return forward_call(*args, **kwargs)\n  File \"/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/third_party/MoCE-IR/src/net/moce_ir.py\", line 607, in forward\n    x_a = self.adapter(x_a, freq_emb, x_s)\n  File \"/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/third_party/MoCE-IR/src/net/moce_ir.py\", line 459, in forward\n    selected_experts = [self.experts[i] for i in top_k_indices.squeeze(0)]  # Select the corresponding experts\n  File \"/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/third_party/MoCE-IR/src/net/moce_ir.py\", line 459, in <listcomp>\n    selected_experts = [self.experts[i] for i in top_k_indices.squeeze(0)]  # Select the corresponding experts\n\nSet TORCH_LOGS=\"+dynamo\" and TORCHDYNAMO_VERBOSE=1 for more information\n\n\n(Refer to the full stack trace above for more information.)",
+      "opset20_dynamo": "TorchExportError: Failed to export the model with torch.export. \u001b[96mThis is step 1/2\u001b[0m of exporting the model to ONNX. Next steps:\n- Modify the model code for `torch.export.export` to succeed. Refer to https://pytorch.org/docs/stable/generated/exportdb/index.html for more information.\n- Debug `torch.export.export` and summit a PR to PyTorch.\n- Create an issue in the PyTorch GitHub repository against the \u001b[96m*torch.export*\u001b[0m component and attach the full error stack as well as reproduction scripts.\n\n## Exception summary\n\n<class 'torch._dynamo.exc.Unsupported'>: getitem on NNModuleVariable with key TensorVariable()\n\nfrom user code:\n   File \"/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/third_party/MoCE-IR/src/net/moce_ir.py\", line 849, in forward\n    feats = block(feats, freq_emb)\n  File \"/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/third_party/MoCE-IR/src/net/moce_ir.py\", line 667, in forward\n    x , loss = self.layers[i](x, freq_emb)\n  File \"/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/nn/modules/module.py\", line 1747, in _call_impl\n    return forward_call(*args, **kwargs)\n  File \"/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/third_party/MoCE-IR/src/net/moce_ir.py\", line 607, in forward\n    x_a = self.adapter(x_a, freq_emb, x_s)\n  File \"/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/third_party/MoCE-IR/src/net/moce_ir.py\", line 459, in forward\n    selected_experts = [self.experts[i] for i in top_k_indices.squeeze(0)]  # Select the corresponding experts\n  File \"/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/third_party/MoCE-IR/src/net/moce_ir.py\", line 459, in <listcomp>\n    selected_experts = [self.experts[i] for i in top_k_indices.squeeze(0)]  # Select the corresponding experts\n\nSet TORCH_LOGS=\"+dynamo\" and TORCHDYNAMO_VERBOSE=1 for more information\n\n\n(Refer to the full stack trace above for more information.)",
+      "opset20_torchscript": "UnsupportedOperatorError: Exporting the operator 'aten::fft_rfft2' to ONNX opset version 20 is not supported. Please feel free to request support or submit a pull request on PyTorch GitHub: https://github.com/pytorch/pytorch/issues."
+    },
+    "export_ok": false,
+    "export_via": null,
+    "name": "MoCE-IR-S",
+    "note": "small variant, dim=32",
+    "onnx_path": "/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/runs/export_audit_ten/MoCE-IR-S.onnx",
+    "params": 11477752,
+    "venue": "CVPR 2025"
+  },
+  "PromptIR": {
+    "attempts": {
+      "opset17_torchscript": "SUCCESS"
+    },
+    "export_ok": true,
+    "n_nodes": 5619,
+    "name": "PromptIR",
+    "note": "established PASS, carried forward",
+    "onnx_path": "/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/runs/export_audit_ten/PromptIR.onnx",
+    "op_histogram": {
+      "Add": 424,
+      "Clip": 94,
+      "Concat": 9,
+      "Constant": 1541,
+      "ConstantOfShape": 3,
+      "Conv": 298,
+      "DepthToSpace": 3,
+      "Div": 329,
+      "Erf": 47,
+      "Expand": 97,
+      "Gather": 94,
+      "Gemm": 3,
+      "MatMul": 94,
+      "Mul": 614,
+      "ReduceL2": 94,
+      "ReduceMean": 285,
+      "ReduceSum": 3,
+      "Reshape": 570,
+      "Resize": 3,
+      "Shape": 191,
+      "Slice": 238,
+      "Softmax": 50,
+      "Sqrt": 94,
+      "Squeeze": 3,
+      "Sub": 188,
+      "Tile": 3,
+      "Transpose": 238,
+      "Unsqueeze": 9
+    },
+    "params": 35592263,
+    "risks": {
+      "qnn": {
+        "CAUTION": [
+          "DepthToSpace",
+          "Div",
+          "ReduceMean",
+          "Slice",
+          "Sqrt"
+        ],
+        "UNKNOWN": [
+          "Constant",
+          "ConstantOfShape",
+          "Erf",
+          "Expand",
+          "Gather",
+          "Gemm",
+          "MatMul",
+          "ReduceL2",
+          "ReduceSum",
+          "Resize",
+          "Shape",
+          "Softmax",
+          "Squeeze",
+          "Tile",
+          "Unsqueeze"
+        ]
+      },
+      "tensorrt": {
+        "UNKNOWN": [
+          "Constant",
+          "ConstantOfShape",
+          "Erf",
+          "Expand",
+          "Gather",
+          "Gemm",
+          "MatMul",
+          "ReduceL2",
+          "ReduceSum",
+          "Resize",
+          "Shape",
+          "Softmax",
+          "Squeeze",
+          "Tile",
+          "Unsqueeze"
+        ]
+      },
+      "tflite": {
+        "CAUTION": [
+          "Div",
+          "ReduceMean",
+          "Sqrt"
+        ],
+        "UNKNOWN": [
+          "Constant",
+          "ConstantOfShape",
+          "Erf",
+          "Expand",
+          "Gather",
+          "Gemm",
+          "MatMul",
+          "ReduceL2",
+          "ReduceSum",
+          "Resize",
+          "Shape",
+          "Softmax",
+          "Squeeze",
+          "Tile",
+          "Unsqueeze"
+        ]
+      }
+    },
+    "venue": "NeurIPS 2023"
+  },
+  "StarIR": {
+    "attempts": {
+      "opset17_torchscript": "UnsupportedOperatorError: Exporting the operator 'aten::fft_rfft2' to ONNX opset version 17 is not supported. Please feel free to request support or submit a pull request on PyTorch GitHub: https://github.com/pytorch/pytorch/issues.",
+      "opset18_dynamo": "TorchExportError: Failed to export the model with torch.export. \u001b[96mThis is step 1/2\u001b[0m of exporting the model to ONNX. Next steps:\n- Modify the model code for `torch.export.export` to succeed. Refer to https://pytorch.org/docs/stable/generated/exportdb/index.html for more information.\n- Debug `torch.export.export` and summit a PR to PyTorch.\n- Create an issue in the PyTorch GitHub repository against the \u001b[96m*torch.export*\u001b[0m component and attach the full error stack as well as reproduction scripts.\n\n## Exception summary\n\n<class 'AssertionError'>: illegal argument '-1]'\n\nWhile executing %q_fft : [num_users=1] = call_function[target=torch._C._fft.fft_rfft2](args = (%float_1,), kwargs = {})\nOriginal traceback:\n  File \"/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/third_party/StarIR/All_in_One/net/model.py\", line 288, in forward\n    out_enc_level1 = self.encoder_level1(inp_enc_level1)\n  File \"/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/third_party/StarIR/All_in_One/net/model.py\", line 174, in forward\n    x = x + self.attn(self.norm1(x))\n  File \"/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/third_party/StarIR/All_in_One/net/model.py\", line 145, in forward\n    q_fft = torch.fft.rfft2(q_patch.float())\n\n\n(Refer to the full stack trace above for more information.)",
+      "opset20_dynamo": "TorchExportError: Failed to export the model with torch.export. \u001b[96mThis is step 1/2\u001b[0m of exporting the model to ONNX. Next steps:\n- Modify the model code for `torch.export.export` to succeed. Refer to https://pytorch.org/docs/stable/generated/exportdb/index.html for more information.\n- Debug `torch.export.export` and summit a PR to PyTorch.\n- Create an issue in the PyTorch GitHub repository against the \u001b[96m*torch.export*\u001b[0m component and attach the full error stack as well as reproduction scripts.\n\n## Exception summary\n\n<class 'AssertionError'>: illegal argument '-1]'\n\nWhile executing %q_fft : [num_users=1] = call_function[target=torch._C._fft.fft_rfft2](args = (%float_1,), kwargs = {})\nOriginal traceback:\n  File \"/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/third_party/StarIR/All_in_One/net/model.py\", line 288, in forward\n    out_enc_level1 = self.encoder_level1(inp_enc_level1)\n  File \"/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/third_party/StarIR/All_in_One/net/model.py\", line 174, in forward\n    x = x + self.attn(self.norm1(x))\n  File \"/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/third_party/StarIR/All_in_One/net/model.py\", line 145, in forward\n    q_fft = torch.fft.rfft2(q_patch.float())\n\n\n(Refer to the full stack trace above for more information.)",
+      "opset20_torchscript": "UnsupportedOperatorError: Exporting the operator 'aten::fft_rfft2' to ONNX opset version 20 is not supported. Please feel free to request support or submit a pull request on PyTorch GitHub: https://github.com/pytorch/pytorch/issues."
+    },
+    "build_note": "raw module (256 is already a multiple of StarIR's factor 32)",
+    "export_ok": false,
+    "export_via": null,
+    "name": "StarIR",
+    "note": "star-operation blocks + FSAS frequency attention",
+    "onnx_path": "/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/runs/export_audit_ten/StarIR.onnx",
+    "params": 8815536,
+    "venue": "TPAMI 2026"
+  },
+  "TUR": {
+    "attempts": {
+      "opset17_torchscript": "UnsupportedOperatorError: ONNX export failed on an operator with unrecognized namespace torchvision::deform_conv2d. If you are trying to export a custom operator, make sure you registered it with the right domain and version.",
+      "opset18_dynamo": "ConversionError: Failed to convert the exported program to an ONNX model. \u001b[96mThis is step 2/2\u001b[0m of exporting the model to ONNX. Next steps:\n- If there is a missing ONNX function, implement it and register it to the registry.\n- If there is an internal error during ONNX conversion, debug the error and summit a PR to PyTorch.\n- Save the ExportedProgram as a pt2 file and create an error report with `export(..., report=True)`. Create an issue in the PyTorch GitHub repository against the \u001b[96m*onnx*\u001b[0m component. Attach the pt2 model and the error report.\n\n## Exception summary\n\n<class 'AttributeError'>: 'tuple' object has no attribute 'dtype'\n\u2b06\ufe0f\n<class 'torch.onnx._internal.exporter._errors.ConversionError'>: Error when translating node %_native_batch_norm_legit_no_training : [num_users=1] = call_function[target=torch.ops.aten._native_batch_norm_legit_no_training.default](args = (%convolution, %p_m_e_e_encoder_q_e_pre_backbone_1_weight, %p_m_e_e_encoder_q_e_pre_backbone_1_bias, %b_m_e_e_encoder_q_e_pre_backbone_1_running_mean, %b_m_e_e_encoder_q_e_pre_backbone_1_running_var, 0.1, 1e-05), kwargs = {}). See the stack trace for more information.\n\n(Refer to the full stack trace above for more information.)",
+      "opset20_dynamo": "ConversionError: Failed to convert the exported program to an ONNX model. \u001b[96mThis is step 2/2\u001b[0m of exporting the model to ONNX. Next steps:\n- If there is a missing ONNX function, implement it and register it to the registry.\n- If there is an internal error during ONNX conversion, debug the error and summit a PR to PyTorch.\n- Save the ExportedProgram as a pt2 file and create an error report with `export(..., report=True)`. Create an issue in the PyTorch GitHub repository against the \u001b[96m*onnx*\u001b[0m component. Attach the pt2 model and the error report.\n\n## Exception summary\n\n<class 'AttributeError'>: 'tuple' object has no attribute 'dtype'\n\u2b06\ufe0f\n<class 'torch.onnx._internal.exporter._errors.ConversionError'>: Error when translating node %_native_batch_norm_legit_no_training : [num_users=1] = call_function[target=torch.ops.aten._native_batch_norm_legit_no_training.default](args = (%convolution, %p_m_e_e_encoder_q_e_pre_backbone_1_weight, %p_m_e_e_encoder_q_e_pre_backbone_1_bias, %b_m_e_e_encoder_q_e_pre_backbone_1_running_mean, %b_m_e_e_encoder_q_e_pre_backbone_1_running_var, 0.1, 1e-05), kwargs = {}). See the stack trace for more information.\n\n(Refer to the full stack trace above for more information.)",
+      "opset20_torchscript": "UnsupportedOperatorError: ONNX export failed on an operator with unrecognized namespace torchvision::deform_conv2d. If you are trying to export a custom operator, make sure you registered it with the right domain and version."
+    },
+    "build_note": "strict load, batch_size=12 from queue length",
+    "export_ok": false,
+    "export_via": null,
+    "name": "TUR",
+    "note": "AirNet backbone + uncertainty head; NOT an independent data point -- shares AirNet's deformable conv",
+    "onnx_path": "/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/runs/export_audit_ten/TUR.onnx",
+    "params": 9005900,
+    "venue": "2025"
+  },
+  "_carried_forward": {
+    "NAFNet": {
+      "aihub": {
+        "profile": "jgj79yv1g"
+      },
+      "compute_units": {
+        "NPU": 1321
+      },
+      "export": "OK",
+      "latency_ms": 6.11,
+      "layers": 1321,
+      "note": "reference backbone / positive control, not an all-in-one method",
+      "npu_pct": 100.0,
+      "params": 29159715,
+      "peak_memory_mb": 103.4,
+      "venue": "ECCV 2022"
+    },
+    "Restormer": {
+      "aihub": {
+        "profile": "jpyxl26r5"
+      },
+      "compute_units": {
+        "NPU": 2402
+      },
+      "export": "OK",
+      "latency_ms": 564.493,
+      "layers": 2402,
+      "note": "reference backbone, not an all-in-one method",
+      "npu_pct": 100.0,
+      "params": 26126644,
+      "venue": "CVPR 2022"
+    },
+    "ours (S11-W24-KD)": {
+      "compute_units": {
+        "NPU": 1347
+      },
+      "export": "OK",
+      "latency_ms": 4.835,
+      "layers": 1347,
+      "note": "INT8, same device and same 256x256 protocol",
+      "npu_pct": 100.0,
+      "params": 16632387,
+      "venue": "this work"
+    }
+  },
+  "_meta": {
+    "dated": "2026-09-06",
+    "environment": "no package was installed into the adair-distill or fyp training envs. Everything ran in the existing /home/minura/venvs/sots-audit venv (--system-site-packages), which gained exactly two additions: onnxscript (required for the dynamo exporter to run AT ALL -- without it every dynamo attempt returns ModuleNotFoundError, which would have made the whole dynamo half of the ladder vacuous) and timm (a TUR import). No GPU was used: every worker ran with CUDA_VISIBLE_DEVICES=''.",
+    "protocol": {
+      "build": "each model from its own vendored repo code with its own released checkpoint at load_state_dict(strict=True), via the builders in scripts/sots_overlap_audit.py; no architecture was patched or simplified",
+      "compute_units": "counted from the profile job's execution_detail, per src/export/aihub.py _extract_compute_units -- a compile can succeed while layers fall back to CPU/GPU, so the layer split is reported alongside every latency",
+      "coverage": "src/export/op_coverage.py against the curated QNN/TFLite/TensorRT tables",
+      "device": "Samsung Galaxy S24 (Family), INT8 weights and activations, --target_runtime qnn_context_binary",
+      "export": "fixed (1,3,256,256), src.export.to_onnx.export_onnx at opset 17; on failure, TorchScript opset 20, then the dynamo exporter at opset 18 and 20 (onnxscript installed, so those attempts are real)"
+    },
+    "question": "Of the ten published all-in-one restoration methods audited for benchmark contamination in reports/sots_overlap_audit.json, which can actually be deployed to a mobile NPU?",
+    "scripts": [
+      "scripts/export_audit_ten.py",
+      "scripts/sots_overlap_audit.py",
+      "scripts/probe_adair_export.py",
+      "scripts/npu_compare_papers.py",
+      "scripts/npu_bench_s11.py"
+    ],
+    "shims": "one, and it is the pre-existing verified one: AirNet's (and TUR's) mmcv.ops.modulated_deform_conv2d served by torchvision.ops.deform_conv2d, validated in scripts/airnet_shim_check.py against AirNet's own published BSD68 and Rain100L numbers to within 0.01 dB. It makes AirNet's row STRONGER, not weaker: the export still fails, so the failure cannot be blamed on a missing kernel. No other architecture was touched.",
+    "the_ten": [
+      "AdaIR",
+      "AirNet",
+      "PromptIR",
+      "MoCE-IR",
+      "MoCE-IR-S",
+      "DFPIR",
+      "HOGformer",
+      "StarIR",
+      "BioIR",
+      "DSwinIR"
+    ],
+    "wrappers": "three models' builders return a callable rather than a Module and were re-wrapped without changing what is computed: AirNet/TUR forward(x) -> m(x_query=x, x_key=x) (their own test.py call); DFPIR forward(x) -> m(x, text_code) with the fixed CLIP prompt embedding as a constant buffer (its own test script encodes it once per task); StarIR unwrapped from its pad-to-multiple-of-32 helper, which is the identity at 256x256."
+  },
+  "_table": [
+    {
+      "aihub_jobs": null,
+      "aihub_note": null,
+      "blocker_class": "ARCHITECTURAL",
+      "blocking_op": "value-dependent slice in FreModule.fft (third_party/AdaIR/net/model.py:349) -> then aten::fft_fft2",
+      "compute_units": null,
+      "evidence": "The slice extent h_/w_ comes from self.rate_conv(...).sigmoid(), i.e. a learned THRESHOLD, so the number of elements written is a value, not a shape. TorchScript opset 17 and 20: SymbolicValueError 'Rank must be 0 or 1, not 2'. Dynamo opset 18 and 20 (with onnxscript present, so the attempt is real): torch._dynamo.exc.Unsupported 'Dynamic slicing on data-dependent value is not supported', naming model.py:349 directly. Prior work (scripts/probe_adair_export.py) additionally patched the slice to a constant and the export then died on aten::fft_fft2, which has no ONNX representation at any opset -- two independent architectural blockers.",
+      "exported_via": null,
+      "latency_ms": null,
+      "layers": null,
+      "method": "AdaIR",
+      "npu_pct": null,
+      "onnx_export": "FAILED",
+      "onnx_nodes": null,
+      "op_coverage_verdict": "n/a (no graph)",
+      "params": 28784824,
+      "peak_memory_mb": null,
+      "venue": "ICLR 2025"
+    },
+    {
+      "aihub_jobs": null,
+      "aihub_note": null,
+      "blocker_class": "ARCHITECTURAL",
+      "blocking_op": "torchvision::deform_conv2d (mmcv.ops.modulated_deform_conv2d in the unshimmed repo)",
+      "compute_units": null,
+      "evidence": "DCNv2's sampling grid is computed from learned offsets, so it is a dynamic gather with no ONNX operator. Verified at the source: torchvision 0.20.1's ops/_register_onnx_ops.py registers ONNX symbolics for nms, roi_align and roi_pool ONLY -- deform_conv2d is absent, hence 'unrecognized namespace' at opset 17 and 20. This run was made WITH the verified torchvision DCN shim installed, which is the stronger test: even handed a working DCNv2 kernel, the op cannot be written down in ONNX. (Shim validity is established independently in scripts/airnet_shim_check.py, which reproduces AirNet's own published BSD68 33.92/31.26/28.00 and Rain100L 34.90 to within 0.01 dB.) The dynamo path dies earlier still, on a torch.onnx internal AttributeError in batch-norm translation, so it adds nothing either way.",
+      "exported_via": null,
+      "latency_ms": null,
+      "layers": null,
+      "method": "AirNet",
+      "npu_pct": null,
+      "onnx_export": "FAILED",
+      "onnx_nodes": null,
+      "op_coverage_verdict": "n/a (no graph)",
+      "params": 8930313,
+      "peak_memory_mb": null,
+      "venue": "CVPR 2022"
+    },
+    {
+      "aihub_jobs": null,
+      "aihub_note": null,
+      "blocker_class": null,
+      "blocking_op": null,
+      "compute_units": null,
+      "evidence": "Exports first try, TorchScript opset 17. Carried forward from the earlier sweep (reports/npu_compare_latency.json): 471.018 ms, 2597/2597 layers on NPU.",
+      "exported_via": "opset17_torchscript",
+      "latency_ms": null,
+      "layers": null,
+      "method": "PromptIR",
+      "npu_pct": null,
+      "onnx_export": "SUCCESS",
+      "onnx_nodes": 5619,
+      "op_coverage_verdict": "15 op types outside the curated QNN table (Constant, ConstantOfShape, Erf, Expand, Gather, Gemm...); 5 INT8-caution (DepthToSpace, Div, ReduceMean, Slice, Sqrt). The table lists this project's own conv-only op set, so UNKNOWN means 'not in our list', not 'proven unsupported' -- the AI Hub job is the ground truth.",
+      "params": 35592263,
+      "peak_memory_mb": null,
+      "venue": "NeurIPS 2023"
+    },
+    {
+      "aihub_jobs": null,
+      "aihub_note": null,
+      "blocker_class": "ARCHITECTURAL",
+      "blocking_op": "aten::fft_rfft2 in FFTAttention; and tensor-indexed expert selection in the MoCE router",
+      "compute_units": null,
+      "evidence": "Two independent blockers, one per exporter. TorchScript opset 17 and 20: 'Exporting the operator aten::fft_rfft2 is not supported' -- moce_ir.py:332-335 is the released expert_layer (the builder passes FFTAttention, options.py's default). Dynamo opset 18 and 20: torch._dynamo.exc.Unsupported 'getitem on NNModuleVariable with key TensorVariable()' at moce_ir.py:459, 'selected_experts = [self.experts[i] for i in top_k_indices.squeeze(0)]' -- WHICH SUBMODULES RUN is chosen by a tensor computed from the input. That is data-dependent control flow over the module graph itself; no static graph format can represent it without enumerating every route.",
+      "exported_via": null,
+      "latency_ms": null,
+      "layers": null,
+      "method": "MoCE-IR",
+      "npu_pct": null,
+      "onnx_export": "FAILED",
+      "onnx_nodes": null,
+      "op_coverage_verdict": "n/a (no graph)",
+      "params": 25353796,
+      "peak_memory_mb": null,
+      "venue": "CVPR 2025"
+    },
+    {
+      "aihub_jobs": null,
+      "aihub_note": null,
+      "blocker_class": "ARCHITECTURAL",
+      "blocking_op": "aten::fft_rfft2 in FFTAttention; and tensor-indexed expert selection in the MoCE router",
+      "compute_units": null,
+      "evidence": "Identical to MoCE-IR (same code, dim=32). Not an independent data point about the blocker, but it is an independent data point about the parameter budget: shrinking the model 25.4M -> 11.5M does not make it exportable, because neither blocker is about size.",
+      "exported_via": null,
+      "latency_ms": null,
+      "layers": null,
+      "method": "MoCE-IR-S",
+      "npu_pct": null,
+      "onnx_export": "FAILED",
+      "onnx_nodes": null,
+      "op_coverage_verdict": "n/a (no graph)",
+      "params": 11477752,
+      "peak_memory_mb": null,
+      "venue": "CVPR 2025"
+    },
+    {
+      "aihub_jobs": {
+        "compile": "j574znzn5",
+        "quantize": "jpr0kdr7p"
+      },
+      "aihub_note": null,
+      "blocker_class": null,
+      "blocking_op": null,
+      "compute_units": null,
+      "evidence": "Exports first try, TorchScript opset 17. The CLIP text embedding is baked in as a constant buffer, which is what DFPIR's own test_3D_DFPIR.py does (it encodes the per-task prompt once, outside the image loop) and is the choice most favourable to DFPIR, since the CLIP text tower never enters the graph.",
+      "exported_via": "opset17_torchscript",
+      "latency_ms": null,
+      "layers": null,
+      "method": "DFPIR",
+      "npu_pct": null,
+      "onnx_export": "SUCCESS",
+      "onnx_nodes": 5856,
+      "op_coverage_verdict": "14 op types outside the curated QNN table (Constant, Erf, Expand, Flatten, Gather, Gemm...); 5 INT8-caution (DepthToSpace, Div, ReduceMean, Slice, Sqrt). The table lists this project's own conv-only op set, so UNKNOWN means 'not in our list', not 'proven unsupported' -- the AI Hub job is the ground truth.",
+      "params": 31104761,
+      "peak_memory_mb": null,
+      "venue": "CVPR 2025"
+    },
+    {
+      "aihub_jobs": {
+        "compile": "jp41q4q2p",
+        "quantize": "jgk4z01np"
+      },
+      "aihub_note": null,
+      "blocker_class": null,
+      "blocking_op": null,
+      "compute_units": null,
+      "evidence": "Exports first try, TorchScript opset 17 -- but into 51,176 nodes for a 16.6M parameter model (~9x PromptIR's 5,619 at 2.1x fewer parameters), because the histogram-of-oriented-gradients binning unrolls into thousands of Constant/Equal/Where/ScatterND/Mod/Atan nodes. Graph size, not parameter count, is what an NPU compiler has to swallow.",
+      "exported_via": "opset17_torchscript",
+      "latency_ms": null,
+      "layers": null,
+      "method": "HOGformer",
+      "npu_pct": null,
+      "onnx_export": "SUCCESS",
+      "onnx_nodes": 51176,
+      "op_coverage_verdict": "26 op types outside the curated QNN table (Atan, Cast, Constant, ConstantOfShape, Equal, Erf...); 6 INT8-caution (DepthToSpace, Div, Pow, ReduceMean, Slice, Sqrt). The table lists this project's own conv-only op set, so UNKNOWN means 'not in our list', not 'proven unsupported' -- the AI Hub job is the ground truth.",
+      "params": 16646220,
+      "peak_memory_mb": null,
+      "venue": "AAAI 2026"
+    },
+    {
+      "aihub_jobs": null,
+      "aihub_note": null,
+      "blocker_class": "ARCHITECTURAL",
+      "blocking_op": "aten::fft_rfft2 in the FSAS frequency attention",
+      "compute_units": null,
+      "evidence": "net/model.py:94-96 and 145-148. The FFT is not incidental: self.fft and self.fft_FSAS are nn.Parameters living IN the frequency domain (dim,1,1,patch,patch//2+1), so the trained weights only mean anything after an rfft2. TorchScript opset 17/20: operator not supported. Dynamo opset 18/20: AssertionError while executing torch._C._fft.fft_rfft2. Both exporters, four attempts, same op.",
+      "exported_via": null,
+      "latency_ms": null,
+      "layers": null,
+      "method": "StarIR",
+      "npu_pct": null,
+      "onnx_export": "FAILED",
+      "onnx_nodes": null,
+      "op_coverage_verdict": "n/a (no graph)",
+      "params": 8815536,
+      "peak_memory_mb": null,
+      "venue": "TPAMI 2026"
+    },
+    {
+      "aihub_jobs": {
+        "compile": "jpr0kdkkp",
+        "quantize": "jgnn2q2jg"
+      },
+      "aihub_note": [
+        "j5qy81nog external-data",
+        "jgnn2qjjg un-inlined functions",
+        "jpyxe2905 sequence-typed graph"
+      ],
+      "blocker_class": "TOOLING",
+      "blocking_op": "F.adaptive_avg_pool2d on a chunk() output (TorchScript only)",
+      "compute_units": null,
+      "evidence": "TorchScript opset 17 and 20 fail with 'ONNX export of operator adaptive_avg_pool2d, input size not accessible' -- the tracer loses the static size through the Slice that chunk() becomes, at net/model.py:116 (L2H.forward, r=16). The DYNAMO exporter at opset 18 succeeds, so the blocker is the tracer, not the network. Getting the resulting graph through the INT8 toolchain then took three standard, semantics-preserving ONNX transforms (see onnx_postprocess): self-contained re-save, function inlining, and onnxscript.optimizer, the last of which also folded 112 SplitToSequence / 224 SequenceAt away and cut the graph 14,828 -> 4,999 nodes. Friction, not a wall.",
+      "exported_via": "opset18_dynamo",
+      "latency_ms": null,
+      "layers": null,
+      "method": "BioIR",
+      "npu_pct": null,
+      "onnx_export": "SUCCESS",
+      "onnx_nodes": 4999,
+      "op_coverage_verdict": "6 op types outside the curated QNN table (Erf, Gather, MatMul, ReduceSum, Resize, Unsqueeze); 3 INT8-caution (Div, ReduceMean, Sqrt). The table lists this project's own conv-only op set, so UNKNOWN means 'not in our list', not 'proven unsupported' -- the AI Hub job is the ground truth.",
+      "params": 15847328,
+      "peak_memory_mb": null,
+      "venue": "NeurIPS 2025"
+    },
+    {
+      "aihub_jobs": null,
+      "aihub_note": null,
+      "blocker_class": "ARCHITECTURAL (by source inspection -- NOT a reproduced export failure)",
+      "blocking_op": "natten.functional.na2d_qk / na2d_av (custom fused CUDA extension); and no released 3-degradation checkpoint",
+      "compute_units": null,
+      "evidence": "Weakest row in the table and labelled as such. (a) The contamination audit already established there is no 3-task checkpoint to load: the README's three-task 'Haze' link is a 220 MB zip of 500 restored PNGs. (b) The upstream repo at f1036e3 tracks exactly two source files; deformable_self_attention.py:11 is an unconditional 'from natten.functional import na2d_qk, na2d_av' and calls them at lines 200/210 and 446-491, i.e. on the only attention path, alongside an F.grid_sample deformable sampler at 181/423. natten publishes no wheel for this box's torch 2.5.1+cu124 (pip falls back to a source build) and has no ONNX symbolic. With basicsr's registry and LayerNorm2d stubbed out -- stubs that cannot touch a measurement, since the module never finishes importing -- the build stops exactly at ModuleNotFoundError: No module named 'natten'.",
+      "exported_via": null,
+      "latency_ms": null,
+      "layers": null,
+      "method": "DSwinIR",
+      "npu_pct": null,
+      "onnx_export": "NOT TESTABLE",
+      "onnx_nodes": null,
+      "op_coverage_verdict": "n/a (no graph)",
+      "params": null,
+      "peak_memory_mb": null,
+      "venue": "arXiv 2025"
+    },
+    {
+      "aihub_jobs": null,
+      "aihub_note": null,
+      "blocker_class": "ARCHITECTURAL (not independent of AirNet)",
+      "blocking_op": "torchvision::deform_conv2d",
+      "compute_units": null,
+      "evidence": "Same failure, same op, same two exporters as AirNet, because TUR's restorer IS AirNet's DGRN. Recorded for completeness and explicitly NOT counted as a separate data point.",
+      "exported_via": null,
+      "latency_ms": null,
+      "layers": null,
+      "method": "TUR",
+      "npu_pct": null,
+      "onnx_export": "FAILED",
+      "onnx_nodes": null,
+      "op_coverage_verdict": "n/a (no graph)",
+      "params": 9005900,
+      "peak_memory_mb": null,
+      "venue": "2025"
+    }
+  ]
+}
