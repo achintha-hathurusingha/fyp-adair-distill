@@ -344,3 +344,75 @@ for which the clean control already exists (`runs/b0v3_s2`, seed 2, clean roots)
 **Also to fix, separately:** CLAUDE.md trap #2's wording, and the inventory line calling
 B0V3-DFMG-DFC's loss inert -- `dfc_last` is logged and decreasing, so it ran. The arm that
 never ran its DFC loss is **DFMG-V2**, which has no `dfc` key at all.
+
+---
+
+## 2026-09-07 — Online (live-teacher) distillation: measured feasibility
+
+**Question raised:** we have only ever done offline KD against a frozen teacher. Can we do
+online distillation, where teacher and student train together?
+
+**How the teacher is held today.** `FrozenTeacher` is `eval()`, `requires_grad_(False)`,
+every forward under `@torch.no_grad()`, and it raises if put in training mode. The trainer
+also runs the teacher forward under `autocast(enabled=False)`. That last detail turns out
+to be load-bearing.
+
+### Measured on the 4090, at the ACTUAL recipe (patch 128, batch 16)
+
+An earlier probe used 256x256 fp32 and was ~8x pessimistic; these are at the real settings.
+
+| scheme | VRAM | + student (3.16) | verdict |
+|---|---:|---:|---|
+| frozen AdaIR (what we run today) | 2.50 GB | 5.66 GB | current |
+| **live AdaIR, batch 16** | **OOM** | -- | **impossible** |
+| live AdaIR, batch 4 | 13.46 GB | -- | recipe-breaking |
+| live AdaIR, batch 2 | 7.04 GB | -- | recipe-breaking |
+| AdaIR with last **2** blocks live (0.47M of 28.78M) | 13.88 GB | 17.04 GB | feasible |
+| AdaIR with last 3 blocks live (0.95M) | OOM | -- | no |
+| **two peer students, mutual (DML)** | **6.23 GB** | n/a | **comfortable** |
+
+**Fully live AdaIR is ruled out by measurement**, not by estimate: ~3.4 GB per sample, so
+~54 GB at batch 16 against 24.5 GB of card. Two independent obstacles, either fatal:
+
+1. **`torch.fft.fft2` rejects bfloat16.** A trainable AdaIR cannot share the student's bf16
+   budget -- forward, backward and Adam state are all fp32. This is precisely why the
+   trainer already wraps the teacher forward in `autocast(enabled=False)`.
+2. Activation memory for the frequency path is ~5.5x the frozen cost even when only the
+   last two blocks carry gradients.
+
+Gradient checkpointing (~4x saving) could bring fully-live to roughly 13 GB, but it means
+modifying vendored third-party code and running ~2x slower.
+
+### Is it aimed at the right problem?
+
+Our gaps are denoise -0.308, derain -2.498, dehaze -0.065. Measured as the fraction of the
+teacher gap that KD actually closes, paired at the same seed:
+
+| task | teacher gap | KD gains | fraction closed |
+|---|---:|---:|---:|
+| dehaze | 1.287 | +1.446 | **112%** (student passes teacher) |
+| denoise | 0.52-0.68 | +0.21 | ~35% |
+| **derain** | **2.755** | **+0.308** | **11%** |
+
+And derain's failure is not task dilution: single-task `DERAIN-ONLY-KD` beats
+`DERAIN-ONLY` by only +0.047 dB. **The teacher's derain knowledge does not transfer through
+frozen KD, diluted or not.** That is the honest motivation for an adaptive teacher. Note the
+raw correlation between teacher gap and KD benefit over our 4 paired points is +0.058 --
+i.e. nothing -- so the capacity-gap law is NOT claimed here; only the per-task fractions
+above, which are directly measured.
+
+### Decision
+
+**Not pursuing a live AdaIR.** Fully live does not fit; the only variant that fits unfreezes
+0.47M of 28.78M parameters (1.6%, the refinement and output stages) at 5.5x the memory. That
+adapts the teacher's output stage, not what it knows about rain, so it is a large cost
+against the wrong mechanism.
+
+**Two-peer mutual learning (DML) is feasible and cheap** -- 6.23 GB, no recipe change, no
+vendored-code surgery, and both peers stay NPU-legal, which suits the paper's deployability
+thesis. Equal-capacity peers are the regime DML was designed for. It is speculative for
+derain, since it injects no AdaIR knowledge at all, but it is one run and it is paired.
+
+**Deadline context:** CVPR 2027 is ~13 Nov 2026, about two months out, and the paper is
+already reframed as audit + deployable baseline. Any new training line is a side bet, not a
+dependency. Recorded here so the option is costed rather than re-litigated.
