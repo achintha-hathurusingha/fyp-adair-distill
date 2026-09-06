@@ -6,16 +6,20 @@ model                                      params  denoise  derain  dehaze    me
 ----------------------------------------------------------------------------------------------------------------------
 >> AdaIR TEACHER (adair3d, 28.78M)         28.78M   31.253  38.641  30.072  33.322   reference
 ----------------------------------------------------------------------------------------------------------------------
-S1.1 w24 16.63M                            16.63M   30.732  35.896  29.239  31.956   test-set eval | final @63000
+S11-W24-KD seed0                           16.63M   30.958  36.224  30.424  32.535   in-training (clean) | final @90k
+S11-W24-KD MEAN of 3 seeds                 16.63M   30.945  36.143  30.006  32.365   in-training (clean) | final @90k
+S11-W24-KD seed2                           16.63M   30.937  36.146  29.793  32.292   in-training (clean) | final @90k
+S11-W24-KD seed1                           16.63M   30.940  36.059  29.802  32.267   in-training (clean) | final @90k
+S11 w24 16.63M GT-only                     16.63M   30.732  35.896  29.239  31.956   test-set eval | final @63000
 B0V3-KD-FEAT                                7.45M   30.794  35.159  29.744  31.899   clean re-score | final @90000
-S1.1 w32 29.46M                            29.46M   30.755  36.082  28.766  31.867   test-set eval | final @63000
+S11 w32 29.46M GT-only                     29.46M   30.755  36.082  28.766  31.867   test-set eval | final @63000
 B0V3                                        7.45M   30.649  35.547  29.167  31.788   clean re-score | final @90000
-S1.1 b0v3 7.45M                             7.45M   30.649  35.547  29.167  31.788   test-set eval | final @90000
+S11 b0v3 7.45M GT-only                      7.45M   30.649  35.547  29.167  31.788   test-set eval | final @90000
 B0V2-KD-FEAT                                7.45M   30.693  35.133  29.171  31.666   clean re-score | final @90000
 B0V3-DFMG  (freq block)                     7.47M   30.590  35.268  28.747  31.535   in-training (clean) | RUNNING @90k/90k
 B0V3 seed0 (paired control)                 7.45M   30.588  35.331  28.282  31.400   in-training (clean) | RUNNING @90k/90k
 B0V3 seed2 (control)                        7.45M   30.591  35.041  28.284  31.305   in-training (clean) | RUNNING @90k/90k
-S1.1 w16-deep 14.47M                       14.47M   30.346  34.154  28.785  31.095   test-set eval | final @33000
+S11 w16-deep 14.47M GT-only                14.47M   30.346  34.154  28.785  31.095   test-set eval | final @33000
 DERAIN-ONLY (GT-only, single-task)          7.45M     --    37.135    --      --     in-training (clean) | final @39k (peak @27k)
 DERAIN-ONLY-KD (+KD, single-task)           7.45M     --    37.182    --      --     in-training (clean) | final @90k (peak @60k)
 DERAIN-ONLY seed1                           7.45M     --    37.090    --      --     in-training (clean) | final @90k (peak @27k)
@@ -26,16 +30,20 @@ GAP TO TEACHER (model - teacher; negative = below teacher)
 ======================================================================================================================
 model                                       denoise   derain   dehaze     mean
 ----------------------------------------------------------------------------------------------------------------------
-S1.1 w24 16.63M                              -0.521   -2.745   -0.833   -1.366
+S11-W24-KD seed0                             -0.295   -2.418   +0.352   -0.787
+S11-W24-KD MEAN of 3 seeds                   -0.308   -2.498   -0.065   -0.957
+S11-W24-KD seed2                             -0.317   -2.495   -0.279   -1.031
+S11-W24-KD seed1                             -0.314   -2.582   -0.270   -1.055
+S11 w24 16.63M GT-only                       -0.521   -2.745   -0.833   -1.366
 B0V3-KD-FEAT                                 -0.460   -3.482   -0.328   -1.423
-S1.1 w32 29.46M                              -0.499   -2.559   -1.306   -1.455
+S11 w32 29.46M GT-only                       -0.499   -2.559   -1.306   -1.455
 B0V3                                         -0.604   -3.095   -0.905   -1.535
-S1.1 b0v3 7.45M                              -0.604   -3.095   -0.905   -1.535
+S11 b0v3 7.45M GT-only                       -0.604   -3.095   -0.905   -1.535
 B0V2-KD-FEAT                                 -0.560   -3.508   -0.901   -1.657
 B0V3-DFMG  (freq block)                      -0.663   -3.373   -1.324   -1.787
 B0V3 seed0 (paired control)                  -0.666   -3.310   -1.790   -1.922
 B0V3 seed2 (control)                         -0.662   -3.601   -1.787   -2.017
-S1.1 w16-deep 14.47M                         -0.907   -4.487   -1.287   -2.227
+S11 w16-deep 14.47M GT-only                  -0.907   -4.487   -1.287   -2.227
 DERAIN-ONLY (GT-only, single-task)                    -1.507                  
 DERAIN-ONLY-KD (+KD, single-task)                     -1.459                  
 DERAIN-ONLY seed1                                     -1.552                  

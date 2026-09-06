@@ -36,7 +36,8 @@ try:
         if None not in (dn, dr, dh):
             m = (dn + dr + dh) / 3.0
         params = arm.split()[-1] if arm.split()[-1].endswith("M") else "?"
-        add("S1.1 " + arm, params, "test-set eval", "final @%s" % v.get("iteration", "?"),
+        add("S11 " + arm + " GT-only", params, "test-set eval",
+            "final @%s" % v.get("iteration", "?"),
             dn, dr, dh, m)
 except Exception as e:
     print("  (s11_test_eval unavailable:", e, ")")
@@ -71,6 +72,27 @@ for run, label in (("b0v3_dfmg", "B0V3-DFMG  (freq block)"),
     par = "7.47M" if "dfmg" in run else "7.45M"
     add(label, par, "in-training (clean)", "RUNNING @%dk/90k" % (e["iteration"] // 1000),
         e.get("psnr_denoise"), e.get("psnr_derain"), e.get("psnr_dehaze"), e.get("psnr"))
+
+# --- 5. S11-W24-KD, the flagship arm: all three seeds, finished at 90k -----
+import statistics as _st
+_kd = []
+for _run, _seed in (("s11_w24_kd", 0), ("s11_w24_kd_s1", 1), ("s11_w24_kd_s2", 2)):
+    _fs = sorted(glob.glob("runs/%s/*/*/history.json" % _run), key=os.path.getmtime)
+    if not _fs:
+        continue
+    _h = [e for e in json.load(open(_fs[-1])) if e.get("psnr_dehaze") is not None]
+    if not _h:
+        continue
+    _e = sorted(_h, key=lambda x: x["iteration"])[-1]
+    _kd.append((_e.get("psnr_denoise"), _e.get("psnr_derain"), _e.get("psnr_dehaze")))
+    add("S11-W24-KD seed%d" % _seed, "16.63M", "in-training (clean)",
+        "final @%dk" % (_e["iteration"] // 1000),
+        _e.get("psnr_denoise"), _e.get("psnr_derain"), _e.get("psnr_dehaze"),
+        sum(_e[k] for k in ("psnr_denoise", "psnr_derain", "psnr_dehaze")) / 3.0)
+if len(_kd) >= 2:
+    _m = [_st.mean([r[i] for r in _kd]) for i in range(3)]
+    add("S11-W24-KD MEAN of %d seeds" % len(_kd), "16.63M", "in-training (clean)",
+        "final @90k", _m[0], _m[1], _m[2], sum(_m) / 3.0)
 
 # --- print -----------------------------------------------------------------
 def f(x):
