@@ -1468,3 +1468,44 @@ real on-device number.
 Files: `reports/export_audit_ten.json`, `scripts/export_audit_ten.py`. Three compiles
 (DFPIR, HOGformer, BioIR) are still in flight with a detached finisher at
 `scripts/export_audit_finish.sh`; only those latency cells remain.
+
+---
+
+### 2026-09-07 — S11-W24-KD seed 2 complete (90,000): the arm now has three seeds
+
+**Arm:** S11-W24-KD (width 24 + response&feature KD from AdaIR). Final iteration 90,000.
+Checkpoint `runs/s11_w24_kd_s2/S11-W24-KD/S11-W24-KD_seed2_20260906_072533/last.pth`.
+All three seeds evaluated on leak-free roots (bsd68 / rain100L / sots_clean).
+
+| seed | denoise | derain | dehaze |
+|---|---:|---:|---:|
+| 0 | 30.9584 | 36.2236 | 30.4243 |
+| 1 | 30.9398 | 36.0589 | 29.8023 |
+| 2 | 30.9366 | 36.1457 | 29.7927 |
+| **mean** | **30.9450** | **36.1428** | **30.0064** |
+| SD (n=3) | 0.0118 | 0.0824 | 0.3619 |
+
+**Gap to the AdaIR all-in-one teacher** (31.2534 / 38.6412 / 30.0719):
+
+| task | gap |
+|---|---:|
+| denoise | -0.3084 |
+| derain | -2.4984 |
+| **dehaze** | **-0.0655** |
+
+**Verdict.** Dehaze is level with the teacher: -0.066 dB from a 16.63M student against a
+28.78M teacher, and far inside the seed SD of 0.362 -- i.e. indistinguishable. Denoise is
+-0.31 dB, which is 26x the denoise seed SD and so a real deficit. Derain is -2.50 dB and
+remains the outstanding gap; it is the task S13-DW's sampling change targets.
+
+**Refined seed SDs.** These three seeds give SD 0.0118 / 0.0824 / 0.3619, tighter than the
+0.015 / 0.137 / 0.469 previously carried from a two-seed estimate. Both describe CROSS-seed
+spread. They are the right yardstick for comparing arms at different seeds and the WRONG
+one for a paired same-seed comparison -- see the 2026-09-07 entry in
+`cvpr2027/DECISIONS.md`, where applying the cross-seed band to a paired design had been
+hiding a real +0.42 dB dehaze effect from the frequency block.
+
+**Seed 1 is not uniformly low.** The earlier observation that seed 1 sits below seed 0 at
+16/16 late checkpoints holds for this arm on denoise and dehaze, but seed 1's derain
+(36.0589) is the lowest of the three while its denoise is mid-pack -- so the bias is
+per-task, not a global "bad seed".
