@@ -51,18 +51,30 @@ def norm(s):
     return s.upper().replace(" ", "").replace("-", "").replace("_", "")
 
 
-def match(arm, seed):
-    """EXACT match only. A fuzzy prefix match previously assigned B0V3-KD-FEAT's scores
-    to every arm beginning 'B0V3' -- a wrong number is worse than a blank."""
-    want_seed = norm("%s seed%s" % (arm, seed))
-    want = norm(arm)
+# Which arms have any seed-qualified score key. If an arm has one, then an unqualified
+# key belongs to a SPECIFIC seed, and must not be lent to the arm's other seeds.
+SEEDED = set()
+for _k in scores:
+    _b = _k.split(" (")[0].strip()
+    if " seed" in _b:
+        SEEDED.add(norm(_b.split(" seed")[0]))
+
+
+def match(arm, seed, seeds_present):
+    """Attach a score only when it demonstrably belongs to THIS run.
+
+    Two earlier versions of this got it wrong in ways that produced plausible numbers:
+    a prefix match lent B0V3-KD-FEAT's scores to every B0V3* arm, and an arm-level
+    fallback labelled S11-W24-KD seed 2 -- still training at 69k -- with seed 0's
+    final scores. Blank is the correct output when we cannot prove ownership.
+    """
     for k, v in scores.items():
-        base = k.split(" (")[0].strip()
-        if norm(base) == want_seed:
+        if norm(k.split(" (")[0].strip()) == norm("%s seed%s" % (arm, seed)):
             return v
+    if str(seed) != "0":
+        return None       # unqualified keys are seed 0 here; a named seed needs a named key
     for k, v in scores.items():
-        base = k.split(" (")[0].split(" seed")[0].strip()
-        if norm(base) == want:
+        if norm(k.split(" (")[0].split(" seed")[0].strip()) == norm(arm):
             return v
     return None
 
@@ -95,7 +107,12 @@ rows.sort(key=lambda r: (r["arm"], r["seed"]))
 print("| arm | seed | iters | idea | clean dn/dr/dh | eval | checkpoint |")
 print("|---|---|---:|---|---|---|---|")
 for r in rows:
-    s = match(r["arm"], r["seed"])
+    grp = [q for q in rows if q["arm"] == r["arm"] and q["seed"] == r["seed"]]
+    top = max(q["iters"] for q in grp)
+    owner = sorted([q for q in grp if q["iters"] == top],
+                   key=lambda q: (q["leaked"] is not False, q["ckpt"]))[0]
+    seeds_present = {q["seed"] for q in rows if q["arm"] == r["arm"]}
+    s = match(r["arm"], r["seed"], seeds_present) if r["ckpt"] == owner["ckpt"] else None
     sc = ("%.3f / %.3f / %.3f" % (s["psnr_denoise"], s["psnr_derain"], s["psnr_dehaze"])
           if s else "--")
     ev = "LEAKED" if r["leaked"] else ("clean" if r["leaked"] is False else "?")

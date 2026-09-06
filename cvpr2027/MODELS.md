@@ -12,7 +12,6 @@ unusable for comparison; the checkpoint itself is fine and can be re-scored.
 run, NOT that the arm failed. Matching is exact and seed-aware: an earlier fuzzy prefix
 match assigned one arm's scores to every arm sharing its prefix, which is worse than a
 blank.
-
 | arm | seed | iters | idea | clean dn/dr/dh | eval | checkpoint |
 |---|---|---:|---|---|---|---|
 | B0 | 0 | 28,654 | -- | -- | clean | `runs/trace/B0/B0_seed0_20260801_150903/last.pth` (119 MB) |
@@ -27,16 +26,16 @@ blank.
 | B0V2-KD-FEAT-CACHED | 0 | 12,000 | -- | -- | LEAKED | `runs/b0v2_kd_feat_cached/B0V2-KD-FEAT-CACHED/B0V2-KD-FEAT-CACHED_seed0_20260829_181115/last.pth` (120 MB) |
 | B0V2-KD-FEAT-COND | 0 | 69,000 | -- | -- | LEAKED | `runs/b0v2_kd_feat_cond/B0V2-KD-FEAT-COND/B0V2-KD-FEAT-COND_seed0_20260828_200459/last.pth` (120 MB) |
 | B0V2-KD-FEAT-COND-DECFILM | 0 | 3,000 | -- | -- | clean | `runs/b0v2_kd_feat_cond_decfilm/B0V2-KD-FEAT-COND-DECFILM/B0V2-KD-FEAT-COND-DECFILM_seed0_20260902_213848/last.pth` (120 MB) |
-| B0V3 | 0 | 69,000 | baseline: StudentV3 architecture, GT-only, 3 tasks | 30.586 / 35.328 / 28.304 | LEAKED | `runs/b0v3/B0V3/B0V3_seed0_20260830_141103/last.pth` (120 MB) |
+| B0V3 | 0 | 69,000 | baseline: StudentV3 architecture, GT-only, 3 tasks | -- | LEAKED | `runs/b0v3/B0V3/B0V3_seed0_20260830_141103/last.pth` (120 MB) |
 | B0V3 | 0 | 90,000 | baseline: StudentV3 architecture, GT-only, 3 tasks | 30.586 / 35.328 / 28.304 | clean | `runs/b0v3_s0_clean/B0V3/B0V3_seed0_20260903_121102/last.pth` (120 MB) |
-| B0V3 | 1 | 90,000 | baseline: StudentV3 architecture, GT-only, 3 tasks | 30.649 / 35.547 / 29.167 | LEAKED | `runs/b0v3/B0V3/B0V3_seed1_20260830_180851/last.pth` (120 MB) |
+| B0V3 | 1 | 90,000 | baseline: StudentV3 architecture, GT-only, 3 tasks | -- | LEAKED | `runs/b0v3/B0V3/B0V3_seed1_20260830_180851/last.pth` (120 MB) |
 | B0V3 | 2 | 90,000 | baseline: StudentV3 architecture, GT-only, 3 tasks | 30.591 / 35.038 / 28.327 | clean | `runs/b0v3_s2/B0V3/B0V3_seed2_20260903_024109/last.pth` (120 MB) |
 | B0V3-DFMG | 0 | 51,000 | frequency mining via the Plancherel identity (conv-square-pool) | -- | clean | `runs/b0v3_dfmg_fresh/B0V3-DFMG/B0V3-DFMG_seed0_20260904_022533/last.pth` (120 MB) |
 | B0V3-DFMG | 0 | 90,000 | frequency mining via the Plancherel identity (conv-square-pool) | -- | clean | `runs/b0v3_dfmg/B0V3-DFMG/B0V3-DFMG_seed0_20260903_031753/last.pth` (120 MB) |
 | B0V3-DFMG-BANK | 0 | 6,000 | DFMG with a fixed oriented basis (DCFNet-style) -- regressed derain | -- | clean | `runs/b0v3_dfmg_bank/B0V3-DFMG-BANK/B0V3-DFMG-BANK_seed0_20260903_222012/last.pth` (120 MB) |
 | B0V3-DFMG-DFC | 0 | 69,000 | DFMG + degradation-frequency-curve loss (the loss was INERT: config key dropped) | 30.521 / 35.097 / 28.366 | clean | `runs/b0v3_dfmg_dfc/B0V3-DFMG-DFC/B0V3-DFMG-DFC_seed0_20260903_234956/last.pth` (120 MB) |
 | B0V3-DFMG-V2 | 0 | 24,000 | basis bank + DFC supervision; identical to BANK once the dropped key was found | -- | clean | `runs/b0v3_dfmg_v2/B0V3-DFMG-V2/B0V3-DFMG-V2_seed0_20260903_180258/last.pth` (120 MB) |
-| B0V3-KD-FEAT | 0 | 90,000 | StudentV3 + response&feature KD from AdaIR -- the w16 workhorse | 30.794 / 35.159 / 29.744 | LEAKED | `runs/b0v3_kd_feat/B0V3-KD-FEAT/B0V3-KD-FEAT_seed0_20260831_083259/last.pth` (121 MB) |
+| B0V3-KD-FEAT | 0 | 90,000 | StudentV3 + response&feature KD from AdaIR -- the w16 workhorse | -- | LEAKED | `runs/b0v3_kd_feat/B0V3-KD-FEAT/B0V3-KD-FEAT_seed0_20260831_083259/last.pth` (121 MB) |
 | B0V3-KD-FEAT | 0 | 90,000 | StudentV3 + response&feature KD from AdaIR -- the w16 workhorse | 30.794 / 35.159 / 29.744 | clean | `runs/s33_ctrl_live/B0V3-KD-FEAT/B0V3-KD-FEAT_seed0_20260901_045505/last.pth` (121 MB) |
 | B0V3-KD-FEAT-LN | 0 | 90,000 | as above but LayerNorm at full resolution -- isolates the norm swap | 30.756 / 35.179 / 29.278 | clean | `runs/b0v3_kd_feat_ln/B0V3-KD-FEAT-LN/B0V3-KD-FEAT-LN_seed0_20260903_182128/last.pth` (121 MB) |
 | B0V3-KD-K11 | 0 | 42,000 | -- | -- | clean | `runs/s33_b0v3_kd_k11_v2/B0V3-KD-K11/B0V3-KD-K11_seed0_20260901_034333/last.pth` (121 MB) |
@@ -65,7 +64,7 @@ blank.
 | S11-W24 | 0 | 90,000 | width 24, GT-only -- the control that separates width from width x KD | 30.738 / 35.928 / 29.047 | clean | `runs/s11_w24_gt/S11-W24/S11-W24_seed0_20260904_163008/last.pth` (267 MB) |
 | S11-W24-KD | 0 | 90,000 | width 24 + KD -- the project's strongest student (seeds 0,1,2) | 30.959 / 36.222 / 30.372 | clean | `runs/s11_w24_kd/S11-W24-KD/S11-W24-KD_seed0_20260904_010017/last.pth` (268 MB) |
 | S11-W24-KD | 1 | 90,000 | width 24 + KD -- the project's strongest student (seeds 0,1,2) | 30.940 / 36.058 / 29.811 | clean | `runs/s11_w24_kd_s1/S11-W24-KD/S11-W24-KD_seed1_20260904_222211/last.pth` (268 MB) |
-| S11-W24-KD | 2 | 69,000 | width 24 + KD -- the project's strongest student (seeds 0,1,2) | 30.959 / 36.222 / 30.372 | clean | `runs/s11_w24_kd_s2/S11-W24-KD/S11-W24-KD_seed2_20260906_072533/last.pth` (268 MB) |
+| S11-W24-KD | 2 | 72,000 | width 24 + KD -- the project's strongest student (seeds 0,1,2) | -- | clean | `runs/s11_w24_kd_s2/S11-W24-KD/S11-W24-KD_seed2_20260906_072533/last.pth` (268 MB) |
 | S13-DW | 0 | 90,000 | derain sampling weight 2.0 (25/50/25) -- RECIPE only, no arch change | 30.924 / 36.569 / 29.564 | clean | `runs/s13_dw/S13-DW/S13-DW_seed0_20260905_155340/last.pth` (268 MB) |
 | S16-NODCP | 0 | 15,000 | dark-channel prior REMOVED -- the other half of that confound | -- | clean | `runs/s16_nodcp/S16-NODCP/S16-NODCP_seed0_20260905_222608/last.pth` (268 MB) |
 | S33-CTRL-CACHED | 0 | 21,000 | -- | -- | clean | `runs/s33_ctrl_cached/S33-CTRL-CACHED/S33-CTRL-CACHED_seed0_20260901_024016/last.pth` (121 MB) |
