@@ -281,3 +281,66 @@ currently says "4 export and 6 fail" and would need a three-state encoding.
 
 **Not yet changed:** Figure 2 and `export_audit_ten.json` still show these two as pending.
 They will be corrected from the retry results, not from this single failure.
+
+---
+
+## 2026-09-07 — The frequency block was never null. We measured it against the wrong yardstick.
+
+**Trigger:** direction to resume frequency-domain work. Before designing anything new, the
+five prior "null" frequency results were re-examined.
+
+### 1. Same-seed training is bitwise reproducible
+
+CLAUDE.md trap #2 says "same-seed runs diverge (determinism is half-applied in
+seeding.py)". **That is wrong.** Two B0V3 runs at seed 0, launched four days apart into
+different output roots (`runs/b0v3/` and `runs/b0v3_s0_clean/`), agree to
+
+    max |diff| = 0.000000 dB over 23 shared iterations
+
+Supporting probes: the student's forward+backward is bitwise identical across
+constructions with and without `torch.use_deterministic_algorithms`, and reports no
+nondeterministic kernel. The data pipeline keys augmentation to the sample index
+(`np.random.default_rng((base_seed, idx))`), so it is immune to worker ordering.
+
+What actually varies is **seed to seed** (denoise finals 30.5720 / 30.6490 / 30.5913,
+spread 0.077 dB). The reproducibility floors are cross-seed quantities. They were correct
+for what they measured and were applied to something else.
+
+### 2. Applying a cross-seed band to a paired design destroyed a real effect
+
+Because same-seed training is exact, treatment vs control at the SAME seed is a **paired**
+comparison with zero run-to-run noise; the only residual is eval wobble across nearby
+checkpoints. Re-analysed that way, B0V3-DFMG seed 0 vs B0V3 seed 0 over 13 matched evals
+(54k-90k), both on clean roots:
+
+| task | paired delta | per-eval SD | t (naive) | t (block-of-4) | sign consistency |
+|---|---:|---:|---:|---:|---:|
+| **dehaze** | **+0.4196 dB** | 0.2113 | 7.2 | **11.1** | 12/13 |
+| **derain** | **-0.1046 dB** | 0.0289 | -13.0 | -10.6 | 13/13 |
+| denoise | -0.0004 dB | 0.0041 | -0.4 | -0.2 | 6/13 |
+
+Previously judged "inside noise" by comparing +0.42 against the +/-1.301 **cross-seed**
+dehaze band. The second DFMG run (`b0v3_dfmg_fresh`, seed 0) independently shows +0.393
+against the same control.
+
+**Control for a real confound:** `DataLoader(shuffle=True)` is built with no `generator=`,
+so its sampler seeds itself from the global torch RNG -- and one extra global draw
+reshuffles the entire epoch (verified). An architecture that consumes a different number
+of init draws would therefore get different data from its control. Checked for this pair:
+`b0v3.yaml` and `b0v3_dfmg.yaml` leave the global RNG in the identical state after model
+construction, so the shuffle matches. **This must be pinned explicitly regardless** -- it
+is luck, not design.
+
+### 3. What this does and does not license
+
+It does NOT yet license "the frequency block works". It is one seed. The paired design
+removes run-to-run noise, which is genuinely zero, but cannot rule out that seed 0
+responds favourably. **The decisive test is the same paired comparison at a second seed**,
+for which the clean control already exists (`runs/b0v3_s2`, seed 2, clean roots).
+
+**Decision: queue B0V3-DFMG seed 2 behind the running S11-W24-KD seed 2**, paired against
+`b0v3_s2`. One run, ~12h, and it either replicates +0.42/-0.10 or it does not.
+
+**Also to fix, separately:** CLAUDE.md trap #2's wording, and the inventory line calling
+B0V3-DFMG-DFC's loss inert -- `dfc_last` is logged and decreasing, so it ran. The arm that
+never ran its DFC loss is **DFMG-V2**, which has no `dfc` key at all.

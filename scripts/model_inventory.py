@@ -17,7 +17,7 @@ IDEA = {
     "B0V3-KD-FEAT":    "StudentV3 + response&feature KD from AdaIR -- the w16 workhorse",
     "B0V3-KD-FEAT-LN": "as above but LayerNorm at full resolution -- isolates the norm swap",
     "B0V3-DFMG":       "frequency mining via the Plancherel identity (conv-square-pool)",
-    "B0V3-DFMG-DFC":   "DFMG + degradation-frequency-curve loss (the loss was INERT: config key dropped)",
+    "B0V3-DFMG-DFC":   "DFMG + degradation-frequency-curve loss (DFC loss DID run: dfc_last logged and decreasing)",
     "B0V3-DFMG-BANK":  "DFMG with a fixed oriented basis (DCFNet-style) -- regressed derain",
     "B0V3-DFMG-V2":    "basis bank + DFC supervision; identical to BANK once the dropped key was found",
     "S11-W24":         "width 24, GT-only -- the control that separates width from width x KD",
