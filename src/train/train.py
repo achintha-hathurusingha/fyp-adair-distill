@@ -376,6 +376,27 @@ ARMS: dict[str, dict] = {
     # control needs to be trained. The only difference is the distill block in
     # its config. Tests whether the KD derain penalty (-0.388 dB at w16
     # multi-task) is capacity contention or task interference.
+    # The frequency block on the strongest student. B0V3-DFMG showed +0.42 dB dehaze
+    # paired at seed 0 (t=11.1) on the 7.45M model; this asks whether that survives at
+    # width 24 where KD has already closed the dehaze gap. Paired control: S11-W24-KD,
+    # same seed, identical in every other respect.
+    "S17-W24-DFMG": {"norm": {"arch": "student_v3",
+                 "width": 24,
+                 "enc_blk_nums": [2, 2, 4, 8],
+                 "middle_blk_num": 12,
+                 "dec_blk_nums": [2, 2, 2, 2],
+                 "use_dcp_prior": True,
+                 "use_strip_pool": True,
+                 "use_oriented_streak": True,
+                 "use_decoder_freq_mining": True,
+                 "dfmg_bands": 4,
+                 "dfmg_kernel": 7,
+                 "norm_type": "layernorm2d",
+                 "full_res_norm_type": "affine_clamp",
+                 "clamp_bound": 8.0,
+                 "enc_clamp_stages": [3], "deep_clamp_bound": 32.0},
+              "config": "configs/train/s17_w24_dfmg.yaml",
+              "desc": "S11-W24-KD + DFMG frequency block; paired control S11-W24-KD"},
     "S11-W24-KD": {"norm": {"arch": "student_v3",
                  "width": 24,
                  "enc_blk_nums": [2, 2, 4, 8],
