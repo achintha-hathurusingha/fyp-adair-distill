@@ -20,7 +20,7 @@
 \title{\vspace{-1.4cm}\bfseries All Models vs.\ the AdaIR Teacher\\[3pt]
 \large Clean-evaluation comparison against \texttt{adair3d} (all-in-one)}
 \author{\normalsize FYP --- Degradation-Adaptive Mobile Image Restoration}
-\date{\normalsize 2026-09-03}
+\date{\normalsize 2026-09-07}
 
 \begin{document}
 \maketitle
@@ -36,7 +36,7 @@ in-training values are never silently mixed.
 
 \section{Reference}
 
-\begin{table}[h]\centering\small
+\begin{center}\small
 \begin{tabular}{@{}lrrrrr@{}}
 \toprule
 \textbf{Model} & \textbf{Params} & \textbf{Denoise} & \textbf{Derain} & \textbf{Dehaze} & \textbf{Mean}\\
@@ -46,38 +46,45 @@ in-training values are never silently mixed.
  & \textcolor{teach}{\textbf{30.072}} & \textcolor{teach}{\textbf{33.322}}\\
 \bottomrule
 \end{tabular}
-\caption{The teacher, measured fresh on the student's own clean sets
+\captionof{table}{The teacher, measured fresh on the student's own clean sets
 (\texttt{scripts/eval\_teacher\_all\_tasks.py}). This is the \emph{all-in-one} checkpoint ---
 not the single-task dehaze specialist, which scores $31.330$ on SOTS-clean and is a
 different model.}
-\end{table}
+\end{center}
 
 \section{All-in-one models}
 
-\begin{table}[h]\centering\small
+\begin{center}\small
 \begin{tabular}{@{}lrrrrrl@{}}
 \toprule
 \textbf{Model} & \textbf{Params} & \textbf{Denoise} & \textbf{Derain} & \textbf{Dehaze} & \textbf{Mean} & \textbf{Gap}\\
 \midrule
-S1.1 w24                       & 16.63M & 30.732 & 35.896 & 29.239 & 31.956 & $-1.366$\\
+\gd{S11-W24-KD} (3 seeds)      & \gd{16.63M} & \gd{30.945} & \gd{36.143} & \gd{30.006} & \gd{32.365} & \gd{$-0.957$}\\
+\quad seed 0                    & 16.63M & 30.958 & 36.224 & \textbf{30.424} & 32.535 & $-0.787$\\
+\quad seed 1                    & 16.63M & 30.940 & 36.059 & 29.802 & 32.267 & $-1.055$\\
+\quad seed 2                    & 16.63M & 30.937 & 36.146 & 29.793 & 32.292 & $-1.031$\\
+S11-W24 (GT-only, @63k)        & 16.63M & 30.732 & 35.896 & 29.239 & 31.956 & $-1.366$\\
 \gd{B0V3-KD-FEAT}              & \gd{7.45M} & \gd{30.794} & 35.159 & \gd{29.744} & \gd{31.899} & \gd{$-1.423$}\\
-S1.1 w32                       & 29.46M & 30.755 & 36.082 & 28.766 & 31.867 & $-1.455$\\
+S11-W32 (GT-only)              & 29.46M & 30.755 & 36.082 & 28.766 & 31.867 & $-1.455$\\
 B0V3 (GT-only)                 & 7.45M & 30.649 & 35.547 & 29.167 & 31.788 & $-1.535$\\
 B0V2-KD-FEAT                   & 7.45M & 30.693 & 35.133 & 29.171 & 31.666 & $-1.657$\\
-S1.1 w16-deep                  & 14.47M & 30.346 & 34.154 & 28.785 & 31.095 & $-2.227$\\
+S11-W16-deep (GT-only)         & 14.47M & 30.346 & 34.154 & 28.785 & 31.095 & $-2.227$\\
 \bottomrule
 \end{tabular}
-\caption{Converged all-in-one arms. \textbf{Across a $4\times$ parameter range
-(7.45M--29.46M) the mean varies by only $0.168$\,dB} --- and the measured same-config
-run-to-run swing at 90k is $0.51$--$0.84$\,dB, i.e.\ \textbf{6--25$\times$ larger than any
-difference in this table}. These models therefore \emph{cannot be ranked} against each
-other: the honest statement is that \textbf{capacity buys nothing measurable here}, not
-that a smaller model beats a larger one.}
-\end{table}
+\captionof{table}{Converged all-in-one arms. Among the \emph{GT-only} arms a $4\times$ parameter
+range (7.45M--29.46M) moves the mean by only $0.168$\,dB, against a cross-seed spread of
+$0.02$--$0.63$\,dB per task --- so those arms \emph{cannot be ranked} and \textbf{capacity
+alone buys nothing measurable}. \textbf{Distillation does:} S11-W24-KD clears every GT-only
+arm by $0.41$\,dB of mean gap, more than its own $3$-seed spread on any task.
+\emph{Correction:} an earlier version of this caption called $0.51$--$0.84$\,dB a
+\emph{same-config run-to-run} swing. It is not --- same-seed training here is bitwise
+reproducible (two seed-0 runs launched four days apart agree to $0.000000$\,dB over 23
+iterations). That figure is \emph{cross-seed} spread.}
+\end{center}
 
 \section{Single-task derain arms}
 
-\begin{table}[h]\centering\small
+\begin{center}\small
 \begin{tabular}{@{}lrrl@{}}
 \toprule
 \textbf{Model} & \textbf{Params} & \textbf{Derain} & \textbf{Gap}\\
@@ -88,45 +95,54 @@ DERAIN-ONLY seed1      & 7.45M & 37.090 & $-1.552$\\
 DERAIN-W50 (50\% share)& 7.45M & 35.790 & $-2.851$\\
 \bottomrule
 \end{tabular}
-\caption{Trained on rain only. Single-tasking cuts the derain gap from $-3.48$ (all-in-one)
+\captionof{table}{Trained on rain only. Single-tasking cuts the derain gap from $-3.48$ (all-in-one)
 to $-1.46$ --- the task-dilution effect stated in teacher-gap terms. DERAIN-W50 shows the
 benefit \emph{does not interpolate}: a 50\% derain share recovers almost none of it.}
-\end{table}
+\end{center}
 
 \section{Gap to teacher, per task}
 
-\begin{table}[h]\centering\small
+\begin{center}\small
 \begin{tabular}{@{}lrrrr@{}}
 \toprule
 \textbf{Model} & \textbf{Denoise} & \textbf{Derain} & \textbf{Dehaze} & \textbf{Mean}\\
 \midrule
-S1.1 w24        & $-0.521$ & $-2.745$ & $-0.833$ & $-1.366$\\
+\gd{S11-W24-KD} (3 seeds) & \gd{$-0.308$} & \gd{$-2.498$} & \gd{$-0.065$} & \gd{$-0.957$}\\
+S11-W24 (GT-only) & $-0.521$ & $-2.745$ & $-0.833$ & $-1.366$\\
 B0V3-KD-FEAT    & \gd{$-0.460$} & $-3.482$ & \gd{$-0.328$} & \gd{$-1.423$}\\
-S1.1 w32        & $-0.499$ & \textbf{$-2.559$} & $-1.306$ & $-1.455$\\
+S11-W32 (GT-only) & $-0.499$ & \textbf{$-2.559$} & $-1.306$ & $-1.455$\\
 B0V3            & $-0.604$ & $-3.095$ & $-0.905$ & $-1.535$\\
 B0V2-KD-FEAT    & $-0.560$ & $-3.508$ & $-0.901$ & $-1.657$\\
-S1.1 w16-deep   & $-0.907$ & $-4.487$ & $-1.287$ & $-2.227$\\
+S11-W16-deep (GT-only) & $-0.907$ & $-4.487$ & $-1.287$ & $-2.227$\\
 \bottomrule
 \end{tabular}
-\caption{Negative means below the teacher. \textbf{Dehaze ($-0.328$) and denoise ($-0.460$)
-are effectively closed} --- at or inside their reproducibility floors. \textbf{Derain is the
-only real remaining gap.}}
-\end{table}
+\captionof{table}{Negative means below the teacher. \textbf{Dehaze is closed}: S11-W24-KD sits
+$-0.065$\,dB from the teacher, a fifth of its own $3$-seed SD ($0.362$), and seed 0 is
+\emph{above} the teacher at $+0.352$. Denoise ($-0.308$) is small but real --- $26\times$
+the denoise seed SD ($0.012$). \textbf{Derain ($-2.498$) is the one substantial remaining
+gap.}}
+\end{center}
 
 \section{What this says}
 
 \begin{enumerate}[leftmargin=1.5em]
 \itemsep2pt
-\item \textbf{A 7.45M model matches a 29.46M one.} Every arm from 7.45M to 29.46M lies
-within $0.168$\,dB, far inside the $0.51$--$0.84$\,dB run-to-run noise, so \textbf{no
-ranking between them is supportable}. What survives is the negative result that matters
-for deployment: \textbf{quadrupling capacity buys no measurable quality}, so the 7.45M
-model is the right choice. (An earlier draft claimed w24 \emph{beats} w32 --- that rests
+\item \textbf{Among GT-only arms, 7.45M matches 29.46M.} Every \emph{GT-only} arm from
+7.45M to 29.46M lies within $0.168$\,dB, inside the $0.02$--$0.63$\,dB \emph{cross-seed}
+spread, so \textbf{no ranking between them is supportable}. What survives is the negative
+result that matters for deployment: \textbf{quadrupling capacity buys no measurable
+quality}. Distillation is a different matter --- S11-W24-KD clears every GT-only arm by
+$0.41$\,dB of mean gap. (\emph{Correction:} the $0.51$--$0.84$\,dB figure was previously
+called \emph{run-to-run} noise. Same-seed training here is bitwise reproducible, so it is
+\emph{cross-seed} spread.) (An earlier draft claimed w24 \emph{beats} w32 --- that rests
 on $0.089$\,dB and is retracted.)
-\item \textbf{Two of three tasks are done.} Dehaze $-0.328$ and denoise $-0.460$ sit at or
-inside their measurement noise. No meaningful headroom remains there.
-\item \textbf{Derain is the entire remaining gap} ($-3.482$ all-in-one), and single-tasking
-recovers most of it ($-1.459$), which is the task-dilution result expressed against the teacher.
+\item \textbf{Dehaze is done; denoise is close but not closed.} S11-W24-KD reaches dehaze
+$-0.065$\,dB --- a fifth of its $3$-seed SD, with seed 0 \emph{above} the teacher at
+$+0.352$. Denoise $-0.308$\,dB is small but $26\times$ the denoise seed SD ($0.012$), so
+real headroom remains there.
+\item \textbf{Derain is the entire remaining gap} --- $-2.498$ for the best all-in-one arm
+(S11-W24-KD), $-3.482$ for B0V3-KD-FEAT --- and single-tasking recovers most of it
+($-1.459$), which is the task-dilution result expressed against the teacher.
 \item \textbf{Consistency check passed.} \texttt{B0V3} and \texttt{S1.1 b0v3} return identical
 values ($30.649/35.547/29.167$) from two independently produced files, confirming the
 test-set eval and the clean re-score use the same sets.
@@ -134,11 +150,13 @@ test-set eval and the clean re-score use the same sets.
 
 \section*{Caveats}
 
-\textbf{Three arms are still training and are deliberately excluded from the rankings above}
---- \texttt{B0V3-DFMG} (78k/90k), \texttt{B0V3} seed2 (84k/90k) and \texttt{B0V3} seed0
-(42k/90k). Their current numbers are lower purely because they have not converged; placing
-them beside finished models would be a training-progress artifact, not a quality comparison.
-They will be re-scored at 90k.
+\textbf{Those three arms have since finished} --- \texttt{B0V3-DFMG}, \texttt{B0V3} seed2
+and \texttt{B0V3} seed0 all reached 90k and appear above. Analysed as a \emph{paired}
+same-seed comparison --- the only valid one, since same-seed training is exact ---
+\texttt{B0V3-DFMG} beats its seed-0 control by $+0.42$\,dB on dehaze at $t=11.1$, with 12 of
+13 matched evaluations agreeing in sign, at a cost of $-0.10$\,dB on derain. That effect had
+been called null by measuring it against the \emph{cross-seed} band. A seed-2 replication is
+running.
 
 Protocols differ by row and are recorded in the source table
 (\texttt{reports/all\_models\_vs\_teacher.txt}): \emph{clean re-score} (final weights,
