@@ -702,17 +702,21 @@
       "venue": "CVPR 2022"
     },
     {
-      "aihub_jobs": null,
-      "aihub_note": null,
+      "aihub_jobs": {
+        "profile": "jp39d7exp"
+      },
+      "aihub_note": "reports/npu_compare_latency.json (earlier sweep, same recipe)",
       "blocker_class": null,
       "blocking_op": null,
-      "compute_units": null,
+      "compute_units": {
+        "NPU": 2597
+      },
       "evidence": "Exports first try, TorchScript opset 17. Carried forward from the earlier sweep (reports/npu_compare_latency.json): 471.018 ms, 2597/2597 layers on NPU.",
       "exported_via": "opset17_torchscript",
-      "latency_ms": null,
-      "layers": null,
+      "latency_ms": 471.018,
+      "layers": 2597,
       "method": "PromptIR",
-      "npu_pct": null,
+      "npu_pct": 100.0,
       "onnx_export": "SUCCESS",
       "onnx_nodes": 5619,
       "op_coverage_verdict": "15 op types outside the curated QNN table (Constant, ConstantOfShape, Erf, Expand, Gather, Gemm...); 5 INT8-caution (DepthToSpace, Div, ReduceMean, Slice, Sqrt). The table lists this project's own conv-only op set, so UNKNOWN means 'not in our list', not 'proven unsupported' -- the AI Hub job is the ground truth.",
