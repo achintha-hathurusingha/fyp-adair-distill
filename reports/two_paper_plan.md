@@ -1346,3 +1346,53 @@ papers reports, since none reports any.
 3. A real multi-seed campaign is the only way to firm any of this up.
 
 File: `reports/dehaze_floor_reaudit.json`, script `scripts/dehaze_floor_reaudit.py`.
+
+---
+
+## ARM COMPLETE — S13-DW (derain sampling weight 2.0), 90k, 2026-09-06
+
+Clean re-score: **denoise 30.924 / derain 36.569 / dehaze 29.564 / mean 32.352**.
+
+The first claim in this project judged against a TWO-SEED control rather than a single
+point, and the first clean positive result since the architecture line was abandoned.
+
+| vs | denoise | derain | dehaze |
+|---|---:|---:|---:|
+| control seed 0 | -0.035 (1.7 SD) | +0.347 (1.8 SD) | -0.808 (1.2 SD) |
+| control seed 1 | -0.016 (0.8 SD) | +0.511 (2.6 SD) | -0.247 (0.4 SD) |
+| **control 2-seed mean** | -0.026 (1.2 SD) | **+0.429 (2.2 SD)** | -0.527 (0.8 SD) |
+
+SDs are of a two-run difference, from the re-derived late-training floors
+(denoise 0.021, derain 0.193, dehaze 0.664).
+
+**Result: raising derain's batch share from 33% to 50% buys +0.429 dB on deraining, at no
+measurable cost to denoising or dehazing.** A recipe change, not an architectural one --
+the third time in this project that a recipe change has outperformed the block it was
+paired with, after the separable band gate and per-task FiLM both failed.
+
+### A failed prediction, recorded
+
+The stop/continue analysis fitted the decaying derain delta (peak +0.839 at 18k, +0.379 at
+63k, 13 of 15 consecutive steps down, slope -0.0090 dB per 1k) and extrapolated **+0.116 at
+90k**. The actual figure is **+0.347** against the same seed.
+
+The decay did not continue. It flattened around 55-65k and held. A linear fit through a
+decaying-then-plateauing curve over-predicts the decline, and the conclusion drawn from it
+-- "derain weighting buys a transient gain that decays" -- was wrong. The arm was
+nonetheless continued precisely so the extrapolation could be tested rather than asserted,
+which is the only reason we know.
+
+### Caveats
+
+- One seed of the treatment against two of the control. The +0.429 is a point estimate
+  from a single S13 run; a second S13 seed would bound it.
+- Dehaze -0.527 is 0.8 SD, inside the band, and should not be read as a cost -- the same
+  wobble was already mis-called as a real cost earlier in this arm's life and corrected.
+
+### Follow-on
+
+The control seed-2 watcher fired at 07:25:30 on S13's completion and launched
+S11-W24-KD seed 2, which is now training. A third control seed is queued behind
+S15-NOSTRIP on qbits. Those two are the highest-leverage runs available: they improve
+every existing and future comparison retroactively, because the entire floor currently
+rests on one seed pair with 1 degree of freedom.
