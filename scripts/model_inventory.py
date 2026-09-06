@@ -103,6 +103,64 @@ for h in glob.glob("runs/*/*/*/history.json"):
     rows.append(dict(arm=arm, seed=seed, iters=it, ckpt=ck, leaked=leaked,
                      size_mb=os.path.getsize(ck) / 1e6))
 
+# Arms with no hand-written idea get one DERIVED from their own saved config: the keys
+# that differ from their family baseline. That is what the arm actually tested, and unlike
+# a guess from the name it is checkable.
+import yaml
+
+BASE = {"B0V3": "B0V3", "S1": "B0V3", "S3": "B0V3", "B0V2": "B0V2", "B0": "B0V3",
+        "M-": "M-DEHAZE", "DERAIN": "DERAIN-ONLY-W16"}
+SKIP = {"seed", "out_root", "run_name", "exp_name", "tag", "notes", "output_dir",
+        "arm", "config_source", "name", "resume", "resume_from", "ckpt_dir"}
+
+
+def flat(d, pre=""):
+    o = {}
+    for k, v in (d or {}).items():
+        kk = pre + str(k)
+        if isinstance(v, dict):
+            o.update(flat(v, kk + "."))
+        else:
+            o[kk] = v
+    return o
+
+
+def load_cfg(path):
+    try:
+        return flat(yaml.safe_load(open(path)))
+    except Exception:
+        return {}
+
+
+cfg_by_arm = {}
+for r in rows:
+    cfg_by_arm.setdefault(r["arm"], load_cfg(os.path.join(os.path.dirname(r["ckpt"]),
+                                                          "config.yaml")))
+
+
+def derived_idea(arm):
+    # the run's own config usually states its purpose; that beats any diff or guess
+    mine0 = cfg_by_arm.get(arm) or {}
+    for k in ("description", "desc", "purpose"):
+        for kk, vv in mine0.items():
+            if kk.split(".")[-1] == k and isinstance(vv, str) and len(vv) > 8:
+                return vv.strip()
+    base = None
+    for pre, b in sorted(BASE.items(), key=lambda kv: -len(kv[0])):
+        if arm.startswith(pre) and b in cfg_by_arm and b != arm:
+            base = cfg_by_arm[b]
+            break
+    mine = cfg_by_arm.get(arm) or {}
+    if not base or not mine:
+        return "--"
+    diff = [k for k in sorted(set(base) | set(mine))
+            if k.split(".")[-1] not in SKIP and base.get(k) != mine.get(k)]
+    if not diff:
+        return "config identical to its baseline"
+    show = ", ".join("%s=%s" % (k.split(".")[-1], mine.get(k)) for k in diff[:4])
+    return "(from config) " + show + (" ...+%d more" % (len(diff) - 4) if len(diff) > 4 else "")
+
+
 rows.sort(key=lambda r: (r["arm"], r["seed"]))
 print("| arm | seed | iters | idea | clean dn/dr/dh | eval | checkpoint |")
 print("|---|---|---:|---|---|---|---|")
@@ -118,7 +176,7 @@ for r in rows:
     ev = "LEAKED" if r["leaked"] else ("clean" if r["leaked"] is False else "?")
     print("| %s | %s | %s | %s | %s | %s | `%s` (%.0f MB) |"
           % (r["arm"], r["seed"], "{:,}".format(r["iters"]),
-             IDEA.get(r["arm"], "--"), sc, ev, r["ckpt"], r["size_mb"]))
+             IDEA.get(r["arm"]) or derived_idea(r["arm"]), sc, ev, r["ckpt"], r["size_mb"]))
 print()
 print("total runs with a checkpoint: %d, %.1f GB"
       % (len(rows), sum(r["size_mb"] for r in rows) / 1000))
