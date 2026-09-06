@@ -88,3 +88,51 @@ not week 6. It is the first thing to run.
   can be audited. QuaHaarIR is additionally a non-peer-reviewed Research Square preprint
   targeting a Q2 mathematics journal -- it was previously over-weighted here as evidence
   that AdaIR has been superseded.
+
+---
+
+## STATUS — 2026-09-06 morning
+
+Roughly 9 weeks to the CVPR 2027 paper deadline (~13 Nov, provisional).
+
+| # | step | status |
+|---|---|---|
+| 1 | Overlap generalisation (contribution D) | **DONE** -- ten methods, CVPR'22 to TPAMI'26, all inflated, no counterexample. Nine of ten change rank on the clean split. |
+| 2 | Re-audit dehaze claims vs the corrected floor | **DONE** -- on dehaze only the KD effect survives; width, architecture, norm swap, DFMG and beats-teacher all fall inside noise. |
+| 3 | Multi-seed the control | **RUNNING** -- seed 2 on devon (launched automatically when S13-DW hit 90k), seed 3 queued behind S15-NOSTRIP on qbits. |
+| 4 | Finish the operator ablations | **PARTIAL** -- S15-NOSTRIP at 45k; S16-NODCP stopped at 15k and needs re-scoping as a SEEDED design, since a single seed cannot resolve a sub-noise dehaze effect at any iteration count. |
+| 5 | Export audit across the same ten methods | **RUNNING** -- extends contribution B to the breadth D now has. |
+| 6 | Draft the paper | **NOT STARTED**, and deliberately not gated on GPU. |
+
+### Results banked since the plan was written
+
+- **S13-DW complete.** Derain sampling weight 2.0 buys **+0.429 dB on deraining at 2.2 SD**
+  against a two-seed control, at no measurable cost to the other tasks. The first claim
+  here measured against a seed distribution rather than a single point, and the third time
+  a recipe change has outperformed the architectural block it was paired with.
+- **A prediction failed and is recorded.** The decaying derain delta was extrapolated to
+  +0.116 at 90k; the actual figure is +0.347 against the same seed. The decay flattened
+  rather than continuing, so the linear fit over-predicted it.
+- **The between-seed difference is a persistent bias, not a fluctuation** -- seed 1 sits
+  below seed 0 in the same direction at 16 of 16 late checkpoints. No amount of extra
+  training averages it away, which is why the control seeds are the binding constraint on
+  every comparison in the project.
+
+### The shape the paper is taking
+
+Contributions C, D and B are all deterministic and now all broad:
+- **C** one model's headline mechanism provably never executes, and its released checkpoint
+  reproduces its published table -- so the published results were obtained with it inert;
+- **D** the benchmark those results are measured on is 15.4% training data, inflating ten
+  published methods by +0.64 to +1.53 dB and reordering nine of them;
+- **B** several of those same methods cannot reach the hardware they target at all.
+
+Plus the constructive half: a deployable student at 4.835 ms / 206.8 FPS, 100% NPU
+residency, and a recipe change worth +0.429 dB on the task everyone is weakest at.
+
+### Immediate priorities
+
+1. Finish the export audit (running) -- last major measurement.
+2. Let the control seeds land; they retroactively improve every comparison.
+3. **Start writing.** The audit needs no further GPU time and the deadline, not compute, is
+   now the constraint.
