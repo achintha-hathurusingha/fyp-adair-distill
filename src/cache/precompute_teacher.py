@@ -120,7 +120,7 @@ def degrade(job: dict) -> tuple[np.ndarray, np.ndarray]:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="Cache frozen-teacher outputs.")
-    ap.add_argument("--checkpoint", default="data/ckpt/inference/adair3d.pth")
+    ap.add_argument("--checkpoint", default="weights_stable/models/adair3d.ckpt")
     ap.add_argument("--out-dir", default="data/pairs")
     ap.add_argument("--manifest", default="data/pairs/manifest.json")
     ap.add_argument("--tasks", nargs="+", default=["derain", "denoise", "dehaze"])

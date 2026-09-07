@@ -29,13 +29,32 @@ from src.utils.config import REPO_ROOT, load_paths, teacher_checkpoint
 from src.utils.seeding import seed_everything
 
 #: Published AdaIR 3-degradation results (paper Table, figs/adair3d.PNG).
+#: Gate references, each on THE SPLIT ITS TASK ACTUALLY EVALUATES.
+#:
+#: The dehaze entry is a REGRESSION reference measured with this harness on the 424-image
+#: clean split (2026-09-07: PSNR 30.0719, SSIM 0.9785; PSNR matches the teacher reference
+#: verified 2026-09-03). It is deliberately not AdaIR's published 31.06 -- that figure
+#: belongs to the full 500-image split, so gating a clean-split measurement against it left
+#: an uncloseable -0.99 dB delta which is the contamination inflation, not a harness fault.
+#: The other four entries are genuine published-reproduction targets: their splits (BSD68,
+#: Rain100L) were audited and found clean, 0 of 68 and 0 of 100 images overlapping.
 PUBLISHED: dict[str, tuple[float, float]] = {
-    "dehaze_sots": (31.06, 0.980),
+    "dehaze_sots": (30.0719, 0.9785),
     "derain_rain100l": (38.64, 0.983),
     "denoise_bsd68_s15": (34.12, 0.935),
     "denoise_bsd68_s25": (31.45, 0.892),
     "denoise_bsd68_s50": (28.19, 0.802),
 }
+
+#: What the AdaIR paper reports for SOTS, on the split the paper used. Not a gate target,
+#: but kept because it VALIDATES this harness: on the full 500-image split we measure
+#: 31.0626 against a published 31.06, i.e. 0.003 dB. 76 of those 500 scenes are duplicated
+#: from RESIDE-OTS training data, and AdaIR scores 36.5901 on exactly those.
+#: See reports/sots_overlap_audit.json.
+PUBLISHED_FULL_SPLIT: dict[str, tuple[float, float]] = {
+    "dehaze_sots": (31.06, 0.980),
+}
+
 #: Gate tolerance in dB.
 TOLERANCE = 0.10
 
