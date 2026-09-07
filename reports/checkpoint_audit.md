@@ -74,3 +74,55 @@ Deraining is repeated **120x** while dehazing is used **once**. The absolute cou
 
 - These are **full Lightning training checkpoints** (~346 MB ≈ 3× the 28.78M parameters: weights plus two Adam moments), not inference-only exports. Weights live under `state_dict` with a uniform `net.` prefix from the `AdaIRModel` wrapper (`test.py:21`); it is stripped before loading.
 - Loading is verified with `strict=False` **and then asserted** to have produced no missing and no unexpected keys, which is stricter than `strict=True` alone because it also reports what would have been silently ignored.
+
+---
+
+## CORRECTION (2026-09-07): the exposure confound in this document runs the OPPOSITE way
+
+The section above concluded that the single-task specialists' advantage over the all-in-one
+teacher is confounded by training protocol -- "part is exposure, not specialisation" -- and
+treated the dehaze figure as an upper bound. **That is backwards.** Re-derived in
+`cvpr2027/evidence/specialist_exposure_audit.md`:
+
+| task | AIO presentations | specialist presentations | ratio | measured gap |
+|---|---:|---:|---:|---:|
+| denoise | 6,404,400 | 6,404,400 | **1.00x** | +0.270 |
+| derain | 3,600,000 | 1,200,000 | **0.33x** | +0.254 |
+| dehaze | 10,820,400 | 3,606,800 | **0.33x** | +1.259 |
+
+The specialists saw the **same or one third as much data** and still won. Exposure cannot
+explain the advantage; on derain and dehaze it runs the wrong way.
+
+**Why this document got it wrong.** The checkpoints do not store `batch_size` or
+`num_gpus`, so `global_step` is not interpretable as exposure. Recovering per-GPU batch = 8
+from the fixed stream sizes in `dataset_utils.py` gives exact fits (denoise 4,744x9 =
+42,696; derain 200x120 = 24,000), re-derives the hazy list two independent ways
+(72,136-72,143 against published OTS 72,135), and passes an untuned cross-check on
+`adair5d` (GoPro x5 + LOL x20 = 20,215; predicted 20,193-20,255).
+
+Two specific claims above are withdrawn:
+1. **"9,017 vs 4,338 steps/epoch"** is batch-confounded: 9,017 at bs8 on 1 GPU against
+   4,338 at bs32 on 4 GPUs. Per-epoch dehaze exposure is **identical**; the all-in-one
+   simply ran 3x more epochs.
+2. **"dehaze is the only task with no repetition"** was read as deprivation. It is the
+   opposite: at ~72k images a x1 factor still makes dehaze **52.0% of the mix**, the
+   dominant task, while derain's x120 over 200 images buys only 17.3%.
+
+**And the gaps are probably lower bounds.** The derain and dehaze specialists are 50-epoch
+snapshots frozen at 89.9% of base learning rate, 21% into their cosine schedule (the
+all-in-one is at 8.5%, 81% through). They are un-annealed mid-training checkpoints that win
+anyway.
+
+**What still cannot be attributed from checkpoints alone**, stated plainly: update count
+versus batch size, learning-rate schedule position, and task interference versus capacity
+sharing. Separating those needs a single-task control trained on the specialist's stream
+under the all-in-one's protocol (bs32, 150 epochs, same cosine, same seed).
+
+**Bearing on the per-task-teacher decision.** This removes the protocol objection but does
+not by itself make specialist teachers worth using -- and per-task, the advantage is not
+where the mean suggests. On derain there is effectively nothing to attribute: the median is
+**-0.023 dB**, the specialist wins only **49%** of images, and the mean is carried by a
+single +10.83 dB outlier. On dehaze the +1.259 is a distribution shift, not a uniform win:
+median +1.342, wins 63.9%, but **loses by more than 0.5 dB on 30.9%** of images. Combined
+with the teacher-disagreement measurement (agreement 44.2 dB denoise / 41.8 derain / 33.2
+dehaze), dehaze remains the only task where a specialist teacher has anything to offer.
