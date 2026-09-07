@@ -107,7 +107,7 @@ train:
   track_clamp_engagement: true
 
 loss:
-  prog_weight: 0.5
+  prog_weight: 0.0
   name: charbonnier
   eps: 1.0e-3
 
