@@ -496,7 +496,7 @@ ARMS: dict[str, dict] = {
                  "clamp_bound": 8.0, "enc_clamp_stages": [3],
                  "deep_clamp_bound": 32.0},
               "config": "configs/train/s20_fcascade.yaml",
-              "desc": "3-stage progressive student, coarse-to-fine band supervision; "
+              "desc": "3-stage recurrent progressive student, band supervision OFF; "
                       "control S11-W24-KD"},
     "S19-LFW": {"norm": {"arch": "student_v3", "width": 24,
                  "enc_blk_nums": [2, 2, 4, 8], "middle_blk_num": 12,
