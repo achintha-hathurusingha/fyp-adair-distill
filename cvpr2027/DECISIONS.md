@@ -554,3 +554,87 @@ which is busy with S17 until roughly 90k -- costs more than the risk.
 - Reverses or vanishes: S13-DW joins DFMG, and the honest position becomes that *no*
   architecture or recipe change in this project survived reseeding -- which is itself a
   finding, and squarely the paper's measurement-discipline argument.
+
+---
+
+## 2026-09-07 — DFMG never had its oriented band-pass prior: a layout bug invalidates every DFMG result
+
+**Found while redesigning the block**, by static analysis during a salvage audit and then
+confirmed empirically.
+
+### The bug
+
+`self.bank = nn.Conv2d(channels, bands*channels, kernel, groups=channels)` is
+**channel-major**: with `groups=C`, group `c` owns input channel `c` and output slots
+`[c*B, (c+1)*B)`, so band `b` of channel `c` lives at index `c*B + b`.
+
+`_oriented_bandpass_init` wrote `weight[b*C:(b+1)*C]` -- **band-major**, index `b*C + c`.
+
+Measured consequence, on a freshly constructed gate (C=8, B=4, K=7): **every channel held
+1 distinct filter out of 4.** Each channel received four identical copies of a single
+filter. The bank started **rank-1 per channel** and the separable-oriented geometry the
+block was designed around -- the one measured at 98.3% degradation ID -- was never
+installed.
+
+`band_power()` had the same mismatch: `.view(n, B, C).mean(dim=2)` mixed the band and
+channel axes. `merge = Conv2d(B*C, C, 1, groups=C)` reads channel-major and is what pinned
+down that the convolution layout is right and the init was the odd one out.
+
+Both fixed: `weight[b::B, 0] = k`, and `.view(n, C, B).mean(dim=1)`. Re-verified: 4 distinct
+filters of 4 on every channel inspected.
+
+### Why this explains everything we measured
+
+Forensics run earlier today on the trained seed-0 and seed-2 checkpoints found the block is
+**not inert** -- it rewrites 29-81% of the signal norm -- and is not a brightness detector
+(unlike AdaIR's own mask). But the two seeds learn **completely unrelated** band
+preferences:
+
+| condition | corr(seed 0 gains, seed 2 gains) |
+|---|---:|
+| clean | +0.056 |
+| noise sigma 25 | -0.083 |
+| rain | -0.070 |
+| haze | +0.086 |
+
+With four identical filters per channel, the four band powers are identical at
+initialisation, the squeeze/excite gate sees four copies of one number, and **nothing breaks
+the symmetry except noise.** Which band becomes which is decided per seed, arbitrarily.
+That is precisely a zero-correlation outcome, and precisely a +0.42 / -0.42 dB coin flip.
+
+The 5.4-5.9 decades of unnormalised squared power entering the sigmoid is a real
+conditioning defect too, but it is the second-order problem. This was the first-order one.
+
+### What is now invalid
+
+**Every DFMG arm tested a degenerate block, not the design:** `B0V3-DFMG` seeds 0 and 2,
+`B0V3-DFMG-DFC`, `B0V3-DFMG-V2`, and `S17-W24-DFMG`, which is at 81,000/90,000 as this is
+written. Their checkpoints and numbers remain valid records of what those runs did; they are
+**not** evidence about oriented band decomposition, and the two-seed null must not be quoted
+as a verdict on the design.
+
+`B0V3-DFMG-BANK` used `OrientedBasisBank` rather than the plain `Conv2d` path, so it may be
+unaffected -- **not yet verified**, and it only reached 6,000 iterations.
+
+S17 is not being killed: the standing rule forbids it, the defect is init-only so the run is
+internally consistent, and it is 9,000 iterations from finishing. Its result should be
+recorded and labelled uninterpretable as a DFMG test.
+
+### What this means for the redesign
+
+The user's instruction was to recraft DFMG with more bands, learned coefficients and
+NPU-legal cross-attention. **The first fix is a one-line index change, not a new
+architecture.** Before adding any expressiveness, the existing block deserves one clean
+two-seed run with a working prior -- because we have never seen what it does.
+
+Two further constraints, recovered from local project records that predate this session and
+should not be re-litigated:
+- The **oracle** linear frequency filter is worth only **+0.68 dB dehaze / +0.87 dB derain**.
+  Against cross-seed bands of +/-1.301 (dehaze) and +/-0.378 (derain), dehaze is
+  unmeasurable in principle and **derain is the only task where a frequency block can be
+  demonstrated**. Orientation is worth +0.009 dB on denoise and +0.001 on haze.
+- The design was deliberately settled as **k = 11** (gain saturates: +0.384 at k=11 vs
+  +0.385 at k=15, +0.365 at k=7) and with **no normalisation or nonlinearity between the
+  branches and the sum**, because that is what keeps the multi-branch bank exactly mergeable
+  into one Conv at export. Our arms run **k = 7**, the weakest of the three. Any cross-band
+  nonlinearity must sit outside the merge path or the deployability argument breaks.

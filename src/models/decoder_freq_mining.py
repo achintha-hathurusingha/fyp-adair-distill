@@ -82,7 +82,10 @@ def _oriented_bandpass_init(weight: torch.Tensor, B: int, K: int) -> None:
                 s = k.abs().sum()
                 if s > 0:
                     k = k / s
-            weight[b * C:(b + 1) * C, 0] = k
+            # CHANNEL-major: band b of channel c is at index c*B + b, so stride by B.
+            # A band-major write (b*C:(b+1)*C) gave every channel B identical copies
+            # of ONE band -- rank-1 per channel, and the oriented prior never applied.
+            weight[b::B, 0] = k
 
 
 class DecoderFreqMiningGate(nn.Module):
@@ -141,8 +144,10 @@ class DecoderFreqMiningGate(nn.Module):
     def band_power(self, x: torch.Tensor) -> torch.Tensor:
         """The frequency signal itself: per-band power via identity (*)."""
         b = self.bank(x)
-        p = F.adaptive_avg_pool2d(b * b, 1).view(x.shape[0], self.B, self.C, 1, 1)
-        return p.mean(dim=2).flatten(1)                       # (n, B)
+        # channel-major: reshape (n, C*B) as (n, C, B) and average over CHANNELS, not
+        # bands. The old (n, B, C) view mixed the two axes.
+        p = F.adaptive_avg_pool2d(b * b, 1).view(x.shape[0], self.C, self.B)
+        return p.mean(dim=1)                                  # (n, B)
 
     def fuse(self) -> "DecoderFreqMiningGate":
         """Fuse a basis-parameterised bank into a plain conv, in place."""
