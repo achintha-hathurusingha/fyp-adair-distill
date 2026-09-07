@@ -44,11 +44,11 @@ CONTROL_SEED1 = "runs/s11_w24_kd_s1/*/*/history.json"
 
 #: the live experiment only. Retired arms are deliberately absent.
 ARMS = [
-    ("S18-GCTX", "#2a78d6",
-     "pyramid global context at the bottleneck",
-     "+258,576 params (+1.555%), +0.56% MACs. Targets the LOW-frequency 75% of the "
-     "derain gap. Not a band gate -- oriented band-pass atoms are zero-mean and have "
-     "no DC response."),
+    ("S18B-GCTX", "#2a78d6",
+     "pyramid global context REPLACING strip pooling",
+     "+97,296 params (+0.585%), +0.14% MACs. Replaces strip pooling rather than "
+     "stacking on it: S18-GCTX stacked two global-context paths and lost 0.613 dB of "
+     "dehaze by 15k with nothing on derain."),
     ("S19-LFW", "#eb6834",
      "low-frequency reconstruction loss",
      "+0 params, +0 MACs -- architecture byte-identical to the control. Adds the same "

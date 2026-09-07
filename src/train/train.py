@@ -459,6 +459,25 @@ ARMS: dict[str, dict] = {
     # S19: loss-only. A pixel loss weights every frequency equally; this adds the same
     # criterion on a low-passed pair so the objective sees the band the gap is in.
     # Identical architecture to S11-W24-KD, so zero inference cost and zero export risk.
+    # S18B: the pyramid REPLACES strip pooling rather than stacking on it.
+    # S18-GCTX put pyramid global context immediately after StripPoolingGate, which is
+    # itself a global-context mechanism (it pools along full H and W axes). Two global
+    # paths back to back gave dehaze -0.613 dB by 15k and worsening, with nothing on
+    # derain -- the task it was aimed at. This asks the cleaner question: is pyramid
+    # global context BETTER than strip pooling, rather than does a second one help.
+    # Net cost vs the control: -161,280 (strip removed) +258,576 (pyramid) = +97,296.
+    # S15-NOSTRIP is the existing reference for removing strip pooling alone.
+    "S18B-GCTX": {"norm": {"arch": "student_v3", "width": 24,
+                 "enc_blk_nums": [2, 2, 4, 8], "middle_blk_num": 12,
+                 "dec_blk_nums": [2, 2, 2, 2],
+                 "use_dcp_prior": True, "use_strip_pool": False,
+                 "use_oriented_streak": True,
+                 "use_global_context": True, "gctx_scales": [1, 2, 4],
+                 "norm_type": "layernorm2d", "full_res_norm_type": "affine_clamp",
+                 "clamp_bound": 8.0, "enc_clamp_stages": [3],
+                 "deep_clamp_bound": 32.0},
+              "config": "configs/train/s18b_gctx.yaml",
+              "desc": "pyramid global context REPLACING strip pooling; control S11-W24-KD"},
     "S19-LFW": {"norm": {"arch": "student_v3", "width": 24,
                  "enc_blk_nums": [2, 2, 4, 8], "middle_blk_num": 12,
                  "dec_blk_nums": [2, 2, 2, 2],
