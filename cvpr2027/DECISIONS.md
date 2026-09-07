@@ -638,3 +638,45 @@ should not be re-litigated:
   branches and the sum**, because that is what keeps the multi-branch bank exactly mergeable
   into one Conv at export. Our arms run **k = 7**, the weakest of the three. Any cross-band
   nonlinearity must sit outside the merge path or the deployability argument breaks.
+
+---
+
+## 2026-09-08 — Training throughput: the low-pass loss is free, and MACs badly understate the global-context block
+
+Measured while checking whether S19-LFW was starved on qbits. It was not; two of my
+suspicions were wrong and one real finding fell out.
+
+**The low-frequency loss costs nothing.** Same machine, same architecture, with and without:
+
+| arm on qbits | s / 1000 it |
+|---|---:|
+| S13-DW (no LF loss) | 856.3 |
+| S19-LFW (with LF loss) | **854.3** |
+
+Within noise, marginally faster. The added term is two depthwise separable blurs
+(1x9 then 9x1) on a 128px patch, applied to a prediction/target pair. Negligible.
+
+**qbits is simply 2.11x slower than devon** for identical work: S11-W24-KD ran at 406.0
+s/1000it on the 4090, S13-DW at 856.3 on the 4080 SUPER. S19 therefore needs ~21.4h for
+90k. Nothing is starving it -- sustained GPU utilisation 88%, dataloader workers at 2.5%
+CPU, load average 1.11 of 32 cores, **0.0% IO wait**. An earlier reading of "30%
+utilisation" was a single momentary sample and was wrong.
+
+**The finding worth keeping: the global-context block costs +26% wall-clock for +0.56%
+MACs.**
+
+| devon arm | s / 1000 it | vs control |
+|---|---:|---|
+| S11-W24-KD | 406.0 | -- |
+| S18-GCTX | 512.2 | **+26%** |
+
+Pyramid pooling -- `adaptive_avg_pool2d`, `interpolate`, `concat` at the bottleneck -- is
+far more expensive in latency than in arithmetic. This is the exact mirror of the band-gate
+problem, where parameter count understated cost and MACs captured it: here MACs understate
+it badly. **Neither parameters nor MACs predict this block's cost**, so if S18B works it
+needs a real INT8 device profile before any latency claim is made. The export gate already
+returns CONDITIONAL for it on op-type grounds (`AveragePool`, `Resize`); this is a second,
+independent reason not to quote a speed number without profiling.
+
+**Decision: S19-LFW stays on qbits.** Moving it to devon would forfeit the 9,000 iterations
+already done, and the slower machine does not change the result -- only when it arrives.
