@@ -59,7 +59,7 @@ different model.}
 \toprule
 \textbf{Model} & \textbf{Params} & \textbf{Denoise} & \textbf{Derain} & \textbf{Dehaze} & \textbf{Mean} & \textbf{Gap}\\
 \midrule
-\gd{S11-W24-KD} (3 seeds)      & \gd{16.63M} & \gd{30.945} & \gd{36.143} & \gd{30.006} & \gd{32.365} & \gd{$-0.957$}\\
+\gd{S11-W24-KD} (3 seeds)      & \gd{16.63M} & \gd{30.945} & \gd{36.141} & \gd{29.998} & \gd{32.362} & \gd{$-0.960$}\\
 \quad seed 0                    & 16.63M & 30.958 & 36.224 & \textbf{30.424} & 32.535 & $-0.787$\\
 \quad seed 1                    & 16.63M & 30.940 & 36.059 & 29.802 & 32.267 & $-1.055$\\
 \quad seed 2                    & 16.63M & 30.937 & 36.146 & 29.793 & 32.292 & $-1.031$\\
@@ -107,7 +107,7 @@ benefit \emph{does not interpolate}: a 50\% derain share recovers almost none of
 \toprule
 \textbf{Model} & \textbf{Denoise} & \textbf{Derain} & \textbf{Dehaze} & \textbf{Mean}\\
 \midrule
-\gd{S11-W24-KD} (3 seeds) & \gd{$-0.308$} & \gd{$-2.498$} & \gd{$-0.065$} & \gd{$-0.957$}\\
+\gd{S11-W24-KD} (3 seeds) & \gd{$-0.308$} & \gd{$-2.500$} & \gd{$-0.074$} & \gd{$-0.960$}\\
 S11-W24 (GT-only) & $-0.521$ & $-2.745$ & $-0.833$ & $-1.366$\\
 B0V3-KD-FEAT    & \gd{$-0.460$} & $-3.482$ & \gd{$-0.328$} & \gd{$-1.423$}\\
 S11-W32 (GT-only) & $-0.499$ & \textbf{$-2.559$} & $-1.306$ & $-1.455$\\
@@ -117,9 +117,9 @@ S11-W16-deep (GT-only) & $-0.907$ & $-4.487$ & $-1.287$ & $-2.227$\\
 \bottomrule
 \end{tabular}
 \captionof{table}{Negative means below the teacher. \textbf{Dehaze is closed}: S11-W24-KD sits
-$-0.065$\,dB from the teacher, a fifth of its own $3$-seed SD ($0.362$), and seed 0 is
+$-0.074$\,dB from the teacher, a fifth of its own $3$-seed SD ($0.362$), and seed 0 is
 \emph{above} the teacher at $+0.352$. Denoise ($-0.308$) is small but real --- $26\times$
-the denoise seed SD ($0.012$). \textbf{Derain ($-2.498$) is the one substantial remaining
+the denoise seed SD ($0.012$). \textbf{Derain ($-2.500$) is the one substantial remaining
 gap.}}
 \end{center}
 
@@ -133,6 +133,11 @@ gap.}}
 Dehaze  & $+0.4196$ ~($t=+11.1$, 12/13) & \gp{$-0.4198$} ~($t=-23.3$, 13/13) & $-0.0001$\\
 Derain  & $-0.1046$ ~($t=-10.6$, 13/13) & $+0.3001$ ~($t=+13.9$, 13/13) & $+0.0978$\\
 Denoise & $-0.0004$ ~($t=-0.2$, n.s.)   & $-0.0060$ ~($t=-3.4$, 12/13)  & $-0.0032$\\
+\midrule
+\multicolumn{4}{@{}l@{}}{\footnotesize\itshape Independent check --- final-weight clean re-score, not in-training EMA:}\\
+Dehaze  & $+0.404$ & \gp{$-0.301$} & $+0.052$\\
+Derain  & $-0.060$ & $+0.270$ & $+0.105$\\
+Denoise & $+0.004$ & $-0.007$ & $-0.002$\\
 \bottomrule
 \end{tabular}
 \captionof{table}{\texttt{B0V3-DFMG} minus its \texttt{B0V3} control at the \emph{same seed},
@@ -142,7 +147,10 @@ which is why the $t$-statistics are so large. \textbf{They are also meaningless 
 about the block:} the two seeds disagree in sign at nearly identical magnitude, and averaged
 over them the dehaze effect is $-0.0001$\,dB. \textbf{The frequency block has no reproducible
 effect} --- this row is an explicit null, not a pending result. See the retraction under
-Caveats.}
+Caveats. \textbf{The reversal has since been confirmed by a second, independent route:}
+re-scoring each arm's \emph{final weights} on the clean sets (rather than reading its
+in-training EMA validation) reproduces the same sign flip --- $+0.404$ then $-0.301$\,dB
+on dehaze. Two different measurement paths, the same conclusion.}
 \end{center}
 
 \section{What this says}
@@ -159,10 +167,10 @@ called \emph{run-to-run} noise. Same-seed training here is bitwise reproducible,
 \emph{cross-seed} spread.) (An earlier draft claimed w24 \emph{beats} w32 --- that rests
 on $0.089$\,dB and is retracted.)
 \item \textbf{Dehaze is done; denoise is close but not closed.} S11-W24-KD reaches dehaze
-$-0.065$\,dB --- a fifth of its $3$-seed SD, with seed 0 \emph{above} the teacher at
+$-0.074$\,dB --- a fifth of its $3$-seed SD, with seed 0 \emph{above} the teacher at
 $+0.352$. Denoise $-0.308$\,dB is small but $26\times$ the denoise seed SD ($0.012$), so
 real headroom remains there.
-\item \textbf{Derain is the entire remaining gap} --- $-2.498$ for the best all-in-one arm
+\item \textbf{Derain is the entire remaining gap} --- $-2.500$ for the best all-in-one arm
 (S11-W24-KD), $-3.482$ for B0V3-KD-FEAT --- and single-tasking recovers most of it
 ($-1.459$), which is the task-dilution result expressed against the teacher.
 \item \textbf{The frequency block (DFMG) is a two-seed null --- and this retracts a
