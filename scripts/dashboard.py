@@ -141,8 +141,8 @@ def val(triple, idx):
 
 
 # ----------------------------------------------------------------- svg helpers
-W, H = 340, 150
-PAD_L, PAD_R, PAD_T, PAD_B = 46, 12, 14, 26
+W, H = 620, 300
+PAD_L, PAD_R, PAD_T, PAD_B = 68, 22, 24, 42
 
 
 def sx(it):
@@ -171,14 +171,14 @@ def axis(lo, hi, unit=""):
         o.append("<line x1='%.1f' y1='%d' x2='%.1f' y2='%d' stroke='%s' stroke-width='1'/>"
                  % (x, PAD_T, x, H - PAD_B, LINE))
         o.append("<text x='%.1f' y='%d' class='tk' text-anchor='middle'>%s</text>"
-                 % (x, H - PAD_B + 13, "0" if t == 0 else "%dk" % (t // 1000)))
-    for i in range(3):
-        v = lo + (hi - lo) * i / 2.0
+                 % (x, H - PAD_B + 20, "0" if t == 0 else "%dk" % (t // 1000)))
+    for i in range(5):
+        v = lo + (hi - lo) * i / 4.0
         y = sy(v, lo, hi)
         o.append("<line x1='%d' y1='%.1f' x2='%d' y2='%.1f' stroke='%s' stroke-width='1'/>"
                  % (PAD_L, y, W - PAD_R, y, LINE))
         o.append("<text x='%d' y='%.1f' class='tk' text-anchor='end'>%.2f%s</text>"
-                 % (PAD_L - 6, y + 3, v, unit))
+                 % (PAD_L - 9, y + 4, v, unit))
     return "".join(o)
 
 
@@ -202,7 +202,7 @@ def chart_abs(name, colour, arm, ctl, idx, task, gid):
     o.append("<line x1='%d' y1='%.1f' x2='%d' y2='%.1f' stroke='%s' stroke-width='1.5' "
              "stroke-dasharray='5 4' opacity='.85'/>" % (PAD_L, ty, W - PAD_R, ty, GOOD))
     o.append("<text x='%d' y='%.1f' class='tl' fill='%s' text-anchor='end'>teacher</text>"
-             % (W - PAD_R, ty - 4, GOOD))
+             % (W - PAD_R - 8, ty - 7, GOOD))
     # control
     if cits:
         cp = [(sx(i), sy(val(ctl[i], idx), lo, hi)) for i in cits]
@@ -212,17 +212,17 @@ def chart_abs(name, colour, arm, ctl, idx, task, gid):
     ap = [(sx(i), sy(val(arm[i], idx), lo, hi)) for i in its]
     o.append("<path d='%s L%.1f %d L%.1f %d Z' fill='url(#g%s)'/>"
              % (path(ap), ap[-1][0], H - PAD_B, ap[0][0], H - PAD_B, gid))
-    o.append("<path d='%s' fill='none' stroke='%s' stroke-width='2.2' "
+    o.append("<path d='%s' fill='none' stroke='%s' stroke-width='3' "
              "stroke-linejoin='round' stroke-linecap='round'/>" % (path(ap), colour))
     for (x, y), i in zip(ap, its):
-        o.append("<circle cx='%.1f' cy='%.1f' r='3.4' fill='%s' stroke='%s' "
+        o.append("<circle cx='%.1f' cy='%.1f' r='5' fill='%s' stroke='%s' "
                  "stroke-width='2'><title>%s @ %s iters\n%s %.4f dB\nteacher %.4f "
                  "(gap %+.3f)</title></circle>"
                  % (x, y, colour, SURF, esc(name), "{:,}".format(i), task,
                     val(arm[i], idx), tv, val(arm[i], idx) - tv))
     last = val(arm[its[-1]], idx)
     o.append("<text x='%.1f' y='%.1f' class='tl' fill='%s'>%.3f</text>"
-             % (min(ap[-1][0] + 6, W - PAD_R - 26), ap[-1][1] - 6, colour, last))
+             % (min(ap[-1][0] + 9, W - PAD_R - 42), ap[-1][1] - 9, colour, last))
     return "<svg viewBox='0 0 %d %d' role='img'>%s</svg>" % (W, H, "".join(o))
 
 
@@ -247,12 +247,12 @@ def chart_delta(name, colour, arm, ctl, noise, idx, task):
              % (PAD_L, zy, W - PAD_R, zy, SUB))
     dp = [(sx(i), sy(v, lo, hi)) for i, v in zip(common, d)]
     col = GOOD if d[-1] > 0 else BAD
-    o.append("<path d='%s' fill='none' stroke='%s' stroke-width='2.4' "
+    o.append("<path d='%s' fill='none' stroke='%s' stroke-width='3.2' "
              "stroke-linejoin='round' stroke-linecap='round'/>" % (path(dp), col))
     for (x, y), i, v, b in zip(dp, common, d, bnd):
         verdict = "no band yet" if b is None else \
             ("OUTSIDE the noise band" if abs(v) > b else "inside the noise band")
-        o.append("<circle cx='%.1f' cy='%.1f' r='3.4' fill='%s' stroke='%s' "
+        o.append("<circle cx='%.1f' cy='%.1f' r='5' fill='%s' stroke='%s' "
                  "stroke-width='2'><title>%s @ %s\n%s delta %+.4f dB\n%s</title></circle>"
                  % (x, y, col, SURF, esc(name), "{:,}".format(i), task, v, verdict))
     return ("<svg viewBox='0 0 %d %d' role='img'>%s</svg>" % (W, H, "".join(o)),
@@ -306,12 +306,13 @@ h2{font-size:12px;margin:30px 0 10px;color:#475467;font-weight:680;
 .tile .v{font-size:21px;font-weight:690;font-variant-numeric:tabular-nums;margin-top:3px}
 .tile .s{font-size:11px;color:#98a2b3;font-variant-numeric:tabular-nums}
 .good{color:#067647}.bad{color:#b42318}.dim{color:#98a2b3}
-.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:8px}
-.pan{border:1px solid #eef1f5;border-radius:11px;padding:8px 6px 4px;background:#fff}
-.pan .t{font-size:11.5px;font-weight:660;color:#344054;text-align:center;margin-bottom:2px}
+.grid4{display:grid;grid-template-columns:repeat(2,1fr);gap:18px;margin-top:10px}
+@media (max-width:900px){.grid4{grid-template-columns:1fr}}
+.pan{border:1px solid #eef1f5;border-radius:13px;padding:12px 12px 8px;background:#fff}
+.pan .t{font-size:14px;font-weight:670;color:#344054;text-align:center;margin-bottom:4px}
 svg{width:100%;height:auto;display:block}
-.tk{font-size:8.5px;fill:#98a2b3;font-family:ui-monospace,monospace}
-.tl{font-size:10px;font-weight:660;font-family:ui-monospace,monospace}
+.tk{font-size:12px;fill:#98a2b3;font-family:ui-monospace,monospace}
+.tl{font-size:14px;font-weight:670;font-family:ui-monospace,monospace}
 .lg{display:flex;gap:16px;flex-wrap:wrap;font-size:11.5px;color:#475467;margin-top:10px}
 .lg i{display:inline-block;width:15px;height:3px;border-radius:2px;vertical-align:middle;
  margin-right:5px}
