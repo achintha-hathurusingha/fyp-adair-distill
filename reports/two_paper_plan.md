@@ -1555,3 +1555,43 @@ confusion becomes.
 single-seed paired test of the same block at width 24. Given a measured seed-to-seed swing
 of +/-0.42 dB on dehaze, a single seed cannot answer whether the block helps. Flagged for a
 decision rather than stopped, per the standing rule against killing training processes.
+
+---
+
+### 2026-09-07 — S13-DW seed 1 launched on qbits: replicating our only positive result
+
+**Why this, ahead of everything else.** S13-DW (derain sampling weight 2.0, a recipe change
+with no architecture change) is the single surviving positive training result in the
+project: **+0.429 dB derain at 2.2 SD** against a two-seed control. It has **one seed**.
+
+Hours earlier, B0V3-DFMG's **+0.4196 dB** dehaze effect -- comparable magnitude, paired at
+the same seed, t = 11.1, 12 of 13 evaluations agreeing in sign -- **reversed to -0.4198 dB
+on reseed**. S13-DW's headline number is of the same size, from the same protocol, on the
+same architecture, and rests on the same single-seed evidence. It is therefore under exactly
+the same suspicion, and it is the number the paper's constructive half leans on.
+
+If it does not replicate, Section 6's "one positive training result" has to go. Better to
+find that out now than after submission (CVPR 2027, ~13 Nov 2026).
+
+**Setup.** `S13-DW --seed 1 --out-root runs/s13_dw_s1` on qbits (RTX 4080 SUPER), env `fyp`.
+Pairs against the existing `S11-W24-KD` seed 1 at 90k on clean roots -- a paired comparison
+at a second seed, which is precisely what the DFMG failure showed is required.
+
+**Comparability verified before launch, not assumed.** `configs/train/s13_dw.yaml` is
+byte-identical across both machines (md5 `4ee37e0fd0b01fdf4b9f5dc44bc0eb79`) and the ARMS
+entry text matches devon's. Reported params 16,632,387 -- identical to S11-W24-KD,
+confirming the arm is recipe-only.
+
+**Known risk, accepted deliberately.** qbits is documented as unreliable for unattended
+runs: a collaborator's vLLM server takes ~14.9 GB there and OOM-killed two of our arms on
+2026-09-03. The machine has just rebooted and that server has not yet returned; we are using
+6.7 GB of 16.4 GB, so its return would very likely kill this run. Checkpointing every 3k
+iterations bounds the loss to ~20 minutes of compute. The alternative -- waiting for devon,
+which is busy with S17 until roughly 90k -- costs more than the risk.
+
+**What it decides.**
+- Replicates (derain +0.3 dB or better at seed 1): the result stands on two seeds and the
+  paper keeps its one constructive training claim.
+- Reverses or vanishes: S13-DW joins DFMG, and the honest position becomes that *no*
+  architecture or recipe change in this project survived reseeding -- which is itself a
+  finding, and squarely the paper's measurement-discipline argument.
