@@ -34,6 +34,14 @@
   "BioIR": {
     "aihub": {
       "compile": "jpr0kdkkp",
+      "compute_units": {
+        "NPU": 4949
+      },
+      "latency_ms": 3701.034,
+      "layers": 4949,
+      "npu_pct": 100.0,
+      "peak_memory_mb": 102.24609375,
+      "profile": "jp41q2xlp",
       "quantize": "jgnn2q2jg",
       "quantize_rejected": [
         "j5qy81nog external-data",
@@ -124,8 +132,11 @@
   },
   "DFPIR": {
     "aihub": {
-      "compile": "j574znzn5",
-      "quantize": "jpr0kdr7p"
+      "compile": "jgk4zkwnp",
+      "int8_note": "FP32 ONNX compiles on QNN and TFLite, but the INT8 quantize->compile->profile path fails. DFPIR: context-binary exit code 15, reproduced on two independent submissions. HOGformer: compile time limit exceeded at optimization level 3. Retrying at optimization level 1, which the error message itself names.",
+      "message": "Conversion to context binary failed with exit code 15",
+      "quantize": "jpr0kdr7p",
+      "status": "FAILED"
     },
     "attempts": {
       "opset17_torchscript": "SUCCESS"
@@ -245,8 +256,11 @@
   },
   "HOGformer": {
     "aihub": {
-      "compile": "jp41q4q2p",
-      "quantize": "jgk4z01np"
+      "compile": "j5qy8dxog",
+      "int8_note": "FP32 ONNX compiles on QNN and TFLite, but the INT8 quantize->compile->profile path fails. DFPIR: context-binary exit code 15, reproduced on two independent submissions. HOGformer: compile time limit exceeded at optimization level 3. Retrying at optimization level 1, which the error message itself names.",
+      "message": "Time limit exceeded in compilation step. The optimization level is 3 (highest is 3). Lowering it with --qnn_context_binary_optimization_level 1 can significantly reduce compile time at the cost of les",
+      "quantize": "jgk4z01np",
+      "status": "FAILED"
     },
     "attempts": {
       "opset17_torchscript": "SUCCESS"
@@ -767,7 +781,7 @@
         "compile": "j574znzn5",
         "quantize": "jpr0kdr7p"
       },
-      "aihub_note": null,
+      "aihub_note": "compile failed: https://workbench.aihub.qualcomm.com/jobs/j574znzn5/",
       "blocker_class": null,
       "blocking_op": null,
       "compute_units": null,
@@ -789,7 +803,7 @@
         "compile": "jp41q4q2p",
         "quantize": "jgk4z01np"
       },
-      "aihub_note": null,
+      "aihub_note": "compile failed: https://workbench.aihub.qualcomm.com/jobs/jp41q4q2p/",
       "blocker_class": null,
       "blocking_op": null,
       "compute_units": null,
@@ -828,6 +842,7 @@
     {
       "aihub_jobs": {
         "compile": "jpr0kdkkp",
+        "profile": "jp41q2xlp",
         "quantize": "jgnn2q2jg"
       },
       "aihub_note": [
@@ -837,18 +852,20 @@
       ],
       "blocker_class": "TOOLING",
       "blocking_op": "F.adaptive_avg_pool2d on a chunk() output (TorchScript only)",
-      "compute_units": null,
+      "compute_units": {
+        "NPU": 4949
+      },
       "evidence": "TorchScript opset 17 and 20 fail with 'ONNX export of operator adaptive_avg_pool2d, input size not accessible' -- the tracer loses the static size through the Slice that chunk() becomes, at net/model.py:116 (L2H.forward, r=16). The DYNAMO exporter at opset 18 succeeds, so the blocker is the tracer, not the network. Getting the resulting graph through the INT8 toolchain then took three standard, semantics-preserving ONNX transforms (see onnx_postprocess): self-contained re-save, function inlining, and onnxscript.optimizer, the last of which also folded 112 SplitToSequence / 224 SequenceAt away and cut the graph 14,828 -> 4,999 nodes. Friction, not a wall.",
       "exported_via": "opset18_dynamo",
-      "latency_ms": null,
-      "layers": null,
+      "latency_ms": 3701.034,
+      "layers": 4949,
       "method": "BioIR",
-      "npu_pct": null,
+      "npu_pct": 100.0,
       "onnx_export": "SUCCESS",
       "onnx_nodes": 4999,
       "op_coverage_verdict": "6 op types outside the curated QNN table (Erf, Gather, MatMul, ReduceSum, Resize, Unsqueeze); 3 INT8-caution (Div, ReduceMean, Sqrt). The table lists this project's own conv-only op set, so UNKNOWN means 'not in our list', not 'proven unsupported' -- the AI Hub job is the ground truth.",
       "params": 15847328,
-      "peak_memory_mb": null,
+      "peak_memory_mb": 102.24609375,
       "venue": "NeurIPS 2025"
     },
     {

@@ -462,3 +462,55 @@ confusion becomes.
 single-seed paired test of the same block at width 24. Given a measured seed-to-seed swing
 of +/-0.42 dB on dehaze, a single seed cannot answer whether the block helps. Flagged for a
 decision rather than stopped, per the standing rule against killing training processes.
+
+---
+
+## 2026-09-07 — CORRECTION: DFPIR and HOGformer export and compile in FP32, but FAIL the INT8 path
+
+**What I said earlier today, and it was wrong.** After the first context-binary failures I
+resubmitted both models and reported: *"Both compiled cleanly on an identical resubmit — so
+those were toolchain flakes, and the stronger claim ('only two of ten actually reach the
+NPU') is dead. The audit's 4-export count stands unchanged."*
+
+The successful resubmits were of the **raw FP32 ONNX**. The audit's actual protocol is INT8
+quantise -> compile -> profile, which is what every other exporter in the table completed.
+Redone on that path, from each model's own already-successful quantise job, **both fail:**
+
+| method | quantise | FP32 compile | INT8 compile | attempts |
+|---|---|---|---|---|
+| DFPIR | SUCCESS `jpr0kdr7p` | OK on QNN and TFLite | **FAILED** — context binary, exit code 15 | 2 independent submissions, same error |
+| HOGformer | SUCCESS `jgk4z01np` | OK on QNN | **FAILED** — internal compiler error, then compile time limit exceeded at optimisation level 3 | 2 submissions, 2 different errors |
+
+**A third attempt was made and could not be submitted.** HOGformer's own error names the
+remedy — *"Lowering it with `--qnn_context_binary_optimization_level 1` can significantly
+reduce compile time"* — but AI Hub rejects that exact string: `unrecognized arguments`. It
+does not appear anywhere in the installed SDK (qai_hub 0.53.0). **The compiler recommends a
+flag its own job API will not accept.**
+
+### The corrected count
+
+| | count | methods |
+|---|---:|---|
+| export to ONNX | 4 of 10 | PromptIR, DFPIR, HOGformer, BioIR |
+| **complete INT8 quantise -> compile -> profile and yield a device latency** | **2 of 10** | PromptIR 471.018 ms, BioIR 3701.034 ms |
+| export and compile FP32, but fail INT8 compilation | 2 | DFPIR, HOGformer |
+| cannot be exported at all | 6 | AdaIR, MoCE-IR, MoCE-IR-S, StarIR (frequency-domain attention), AirNet, DSwinIR (learned-offset sampling) |
+
+**Classification matters here and must not be blurred.** These two are NOT architectural
+failures: no operator is named, and they compile fine in FP32. They belong in the audit's
+existing `TOOLING` class. But they are also not flakes — DFPIR's exit code 15 reproduced
+across two independent submissions, and INT8 is the only path that matters for NPU
+deployment. The honest statement is that of ten published all-in-one methods, **two have a
+demonstrated INT8 on-device latency**, and the two that fail do so in the quantised compile
+rather than in the network.
+
+**Also corrected in `reports/export_audit_ten.json`:** a `recompile_note` reading *"an
+identical resubmit succeeded, so that failure was toolchain, not architecture"* had been
+written onto both entries. My earlier script wrote it unconditionally rather than only on
+success, so it asserted the opposite of what happened. Removed and replaced with the
+measured record above.
+
+**Figure 2 impact:** it currently draws DFPIR and HOGformer as hollow "exported, awaiting
+profile" markers. That was right when their compiles were pending; it is now wrong. They
+should be redrawn as a distinct third state — exports and compiles FP32, no INT8 binary —
+so the figure does not imply a measurement is still coming.
