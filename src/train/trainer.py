@@ -333,6 +333,13 @@ class Trainer:
         # objective sees the band the gap is actually in. Training-only: the blur is a
         # fixed buffer and never enters the exported graph.
         self.lf_weight = float(cfg.get("loss", {}).get("lf_weight", 0.0))
+        # Deep supervision for the progressive cascade: stage t is supervised against
+        # the target LOW-PASSED at cutoff t, so early stages are asked only for the
+        # coarse image and later stages for progressively finer detail. Coarse-to-fine
+        # is the order both our error spectrum (75% of the derain gap in the two lowest
+        # bands) and the wavelet literature support. Training-only.
+        self.prog_weight = float(cfg.get("loss", {}).get("prog_weight", 0.0))
+        self._prog_last = 0.0
         self._lf_last = 0.0
         self._lf_blur = None
         self._dfc_last = 0.0
@@ -746,6 +753,34 @@ class Trainer:
                             task_ids)
                         loss = loss + self.aux_weight * aux
                         self._aux_last = float(aux)
+                    if self.prog_weight > 0 and hasattr(self.model, "pop_stages"):
+                        st = self.model.pop_stages()
+                        if st and len(st) > 1:
+                            if self._lf_blur is None:
+                                _k, _s = 9, 3.0
+                                _r = torch.arange(_k, device=self.device).float() - _k // 2
+                                _g = torch.exp(-(_r ** 2) / (2 * _s ** 2))
+                                self._lf_blur = (_g / _g.sum()).view(1, 1, 1, _k)
+                            _w = self._lf_blur
+                            _c = clean.shape[1]
+                            def _blur(t, reps, _w=_w, _c=_c):
+                                for _ in range(reps):
+                                    t = F.conv2d(t, _w.expand(_c, 1, 1, _w.shape[-1]),
+                                                 padding=(0, _w.shape[-1] // 2), groups=_c)
+                                    t = F.conv2d(t, _w.transpose(2, 3).expand(
+                                        _c, 1, _w.shape[-1], 1),
+                                        padding=(_w.shape[-1] // 2, 0), groups=_c)
+                                return t
+                            pg = 0.0
+                            # stage 0 gets the most blur, the last stage none: repeated
+                            # application of the same kernel widens the low-pass, so the
+                            # supervised band grows monotonically stage by stage.
+                            for _i, _s_out in enumerate(st[:-1]):
+                                reps = len(st) - 1 - _i
+                                pg = pg + self.criterion(_blur(_s_out.float(), reps),
+                                                         _blur(clean.float(), reps))
+                            loss = loss + self.prog_weight * pg
+                            self._prog_last = float(pg)
                     if self.lf_weight > 0:
                         if self._lf_blur is None:
                             import math as _m
@@ -1001,6 +1036,7 @@ class Trainer:
                         **({"aux_last": self._aux_last} if self.aux_weight > 0 else {}),
                         **({"dfc_last": self._dfc_last} if self.dfc_weight > 0 else {}),
                         **({"lf_last": self._lf_last} if self.lf_weight > 0 else {}),
+                        **({"prog_last": self._prog_last} if self.prog_weight > 0 else {}),
                     }
                     self.state.history.append(row)
                     self.tracker.log_metrics(row, step=it)

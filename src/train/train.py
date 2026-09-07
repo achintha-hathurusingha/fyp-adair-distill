@@ -478,6 +478,26 @@ ARMS: dict[str, dict] = {
                  "deep_clamp_bound": 32.0},
               "config": "configs/train/s18b_gctx.yaml",
               "desc": "pyramid global context REPLACING strip pooling; control S11-W24-KD"},
+    # S20: the student applied THREE times, each pass refining the last, with stage t
+    # supervised against the target low-passed at cutoff t -- coarse first, fine last.
+    # This is the sequential band-removal idea. It differs from every earlier frequency
+    # block in that the band assignment is imposed by stage ORDER rather than learned, which
+    # removes the permutation symmetry that made DFMG a per-seed coin flip. Weights are
+    # SHARED across stages, so parameters are identical to the control and the paired
+    # comparison isolates the staging alone. The teacher forward runs once regardless of
+    # stage count and is 60% of a step, so this costs ~1.5x the control, not 3x.
+    "S20-FCASCADE": {"norm": {"arch": "student_v3", "width": 24,
+                 "enc_blk_nums": [2, 2, 4, 8], "middle_blk_num": 12,
+                 "dec_blk_nums": [2, 2, 2, 2],
+                 "use_dcp_prior": True, "use_strip_pool": True,
+                 "use_oriented_streak": True,
+                 "prog_stages": 3,
+                 "norm_type": "layernorm2d", "full_res_norm_type": "affine_clamp",
+                 "clamp_bound": 8.0, "enc_clamp_stages": [3],
+                 "deep_clamp_bound": 32.0},
+              "config": "configs/train/s20_fcascade.yaml",
+              "desc": "3-stage progressive student, coarse-to-fine band supervision; "
+                      "control S11-W24-KD"},
     "S19-LFW": {"norm": {"arch": "student_v3", "width": 24,
                  "enc_blk_nums": [2, 2, 4, 8], "middle_blk_num": 12,
                  "dec_blk_nums": [2, 2, 2, 2],

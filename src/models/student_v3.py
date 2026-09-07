@@ -179,6 +179,8 @@ class StudentV3(nn.Module):
         use_decoder_freq_mining: bool = False,
         # --- global context at the bottleneck (targets the low-frequency gap) ---
         use_global_context: bool = False,
+        # --- progressive multi-stage unroll (S20). 1 = the single-stage control ---
+        prog_stages: int = 1,
         gctx_scales: tuple = (1, 2, 4),
         dfmg_bands: int = 4,
         dfmg_kernel: int = 7,
@@ -490,7 +492,17 @@ def build_student_v3(cfg: dict, **overrides) -> StudentV3:
         dfmg_basis_bank=cfg.get("dfmg_basis_bank", False),
         mid_strip_every=cfg.get("mid_strip_every"),
         use_global_context=cfg.get("use_global_context", False),
+
         gctx_scales=tuple(cfg.get("gctx_scales", (1, 2, 4))),
     )
     kwargs.update(overrides)
-    return StudentV3(**kwargs)
+    m = StudentV3(**kwargs)
+    # Progressive unroll: shared weights, so the parameter count is identical
+    # to the single-stage control and a paired comparison isolates the staging.
+    n = int(cfg.get("prog_stages", 1))
+    if n > 1:
+        from src.models.progressive_student import ProgressiveStudent
+        m = ProgressiveStudent(m, n,
+                               state_ch=int(cfg.get("prog_state_ch", 16)),
+                               recurrent=bool(cfg.get("prog_recurrent", True)))
+    return m
