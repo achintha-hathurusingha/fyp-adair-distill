@@ -1509,3 +1509,49 @@ hiding a real +0.42 dB dehaze effect from the frequency block.
 16/16 late checkpoints holds for this arm on denoise and dehaze, but seed 1's derain
 (36.0589) is the lowest of the three while its denoise is mid-pack -- so the bias is
 per-task, not a global "bad seed".
+
+---
+
+### 2026-09-07 — B0V3-DFMG seed 2 complete (90,000): the +0.42 dB dehaze effect DID NOT REPLICATE
+
+**Arm:** B0V3-DFMG (StudentV3 + Decoder Frequency-Mining Gate), seed 2, 90,000 iterations.
+Checkpoint `runs/b0v3_dfmg_s2/B0V3-DFMG/B0V3-DFMG_seed2_20260907_003041/last.pth`.
+Paired against `runs/b0v3_s2` (B0V3 seed 2), clean roots both sides, 13 matched evaluations
+over 54k-90k.
+
+| task | seed 0 paired delta | seed 2 paired delta | mean of the two |
+|---|---:|---:|---:|
+| **dehaze** | **+0.4196** (t=11.1, 12/13) | **-0.4198** (t=-23.3, 13/13) | **-0.0001** |
+| derain | -0.1046 (t=-10.6, 13/13) | +0.3001 (t=+13.9, 13/13) | +0.0978 |
+| denoise | -0.0004 (13/13 n/a) | -0.0060 (t=-3.4, 12/13) | -0.0032 |
+
+**Verdict: the frequency block has no reproducible effect.** Both seeds produce a large,
+highly significant, internally consistent result -- in opposite directions, of nearly
+identical magnitude. Averaged over the two seeds the dehaze effect is -0.0001 dB.
+
+**What this corrects.** On 2026-09-07 (earlier entry in `cvpr2027/DECISIONS.md`) the seed-0
+result was reported as evidence that "the frequency block was never null" and that applying
+the cross-seed band to a paired design had discarded a real effect. The paired arithmetic
+was right and the significance was real. The *inference* was wrong: a paired comparison at
+one seed measures that seed's response, and here the seed's response is the whole effect.
+
+**What survives from that entry, and what does not.**
+- SURVIVES: same-seed training is bitwise reproducible (independently re-confirmed; the two
+  seed-0 B0V3 runs still agree to 0.000000 dB). A paired same-seed comparison genuinely has
+  zero run-to-run noise.
+- SURVIVES: the published floors are cross-seed quantities and describe cross-seed spread.
+- DOES NOT SURVIVE: the suggestion that the cross-seed band was therefore the wrong yardstick
+  for judging whether a block *works*. It is the right yardstick for exactly this question.
+  The paired design answers "did this seed respond?"; generalisation needs seeds, and the
+  +/-1.301 dB dehaze band was correctly warning that a +0.42 dB reading was not trustworthy.
+
+**The sharper lesson.** Zero run-to-run noise makes a paired t-statistic arbitrarily large
+without making the effect real. t = 11.1 on seed 0 and t = -23.3 on seed 2 are both correct
+and both meaningless as evidence about the block. **Significance within a seed is not
+evidence across seeds**, and the more reproducible the training, the more dangerous that
+confusion becomes.
+
+**Consequence for S17-W24-DFMG**, launched automatically behind this arm: it is a
+single-seed paired test of the same block at width 24. Given a measured seed-to-seed swing
+of +/-0.42 dB on dehaze, a single seed cannot answer whether the block helps. Flagged for a
+decision rather than stopped, per the standing rule against killing training processes.
