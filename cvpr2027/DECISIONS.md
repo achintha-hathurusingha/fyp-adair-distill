@@ -430,7 +430,7 @@ over 54k-90k.
 |---|---:|---:|---:|
 | **dehaze** | **+0.4196** (t=11.1, 12/13) | **-0.4198** (t=-23.3, 13/13) | **-0.0001** |
 | derain | -0.1046 (t=-10.6, 13/13) | +0.3001 (t=+13.9, 13/13) | +0.0978 |
-| denoise | -0.0004 (13/13 n/a) | -0.0060 (t=-3.4, 12/13) | -0.0032 |
+| denoise | -0.0004 (t=-0.2, sign 6/13 -- at chance, as a zero effect should be) | -0.0060 (t=-3.4, 12/13) | -0.0032 |
 
 **Verdict: the frequency block has no reproducible effect.** Both seeds produce a large,
 highly significant, internally consistent result -- in opposite directions, of nearly
