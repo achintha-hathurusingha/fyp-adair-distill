@@ -177,6 +177,9 @@ class StudentV3(nn.Module):
         sbg_tau: float = 0.15,
         sbg_spatial_high: bool = True,
         use_decoder_freq_mining: bool = False,
+        # --- global context at the bottleneck (targets the low-frequency gap) ---
+        use_global_context: bool = False,
+        gctx_scales: tuple = (1, 2, 4),
         dfmg_bands: int = 4,
         dfmg_kernel: int = 7,
         dfmg_basis_bank: bool = False,
@@ -263,6 +266,14 @@ class StudentV3(nn.Module):
         else:
             self.middle_blks = nn.Sequential(*[blk(chan, norm_type) for _ in range(middle_blk_num)])
             self.mid_strip = StripPoolingGate(chan) if use_strip_pool else None
+        # Pyramid global context, after the bottleneck blocks and any strip gate.
+        # Zero-initialised fuse, so an arm without it is byte-identical and an arm
+        # with it starts as an exact no-op.
+        if use_global_context:
+            from src.models.global_context import GlobalContextGate
+            self.mid_gctx = GlobalContextGate(chan, tuple(gctx_scales))
+        else:
+            self.mid_gctx = None
 
         # -- decoder. Channel widths mirror the encoder in reverse.
         decoder_channels = []
@@ -410,6 +421,8 @@ class StudentV3(nn.Module):
         x = self.middle_blks(x)
         if self.mid_strip is not None:
             x = self.mid_strip(x)
+        if self.mid_gctx is not None:
+            x = self.mid_gctx(x)
         if self.mid_reparam is not None:
             x = self.mid_reparam(x)
 
@@ -476,6 +489,8 @@ def build_student_v3(cfg: dict, **overrides) -> StudentV3:
         dfmg_kernel=cfg.get("dfmg_kernel", 7),
         dfmg_basis_bank=cfg.get("dfmg_basis_bank", False),
         mid_strip_every=cfg.get("mid_strip_every"),
+        use_global_context=cfg.get("use_global_context", False),
+        gctx_scales=tuple(cfg.get("gctx_scales", (1, 2, 4))),
     )
     kwargs.update(overrides)
     return StudentV3(**kwargs)

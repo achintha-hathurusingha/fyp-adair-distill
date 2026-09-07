@@ -327,6 +327,14 @@ class Trainer:
         # unknown ones (measured: a top-level dfmg: block never reached the
         # trainer, so the DFC term was inert for the whole B0V3-DFMG-V2 run).
         self.dfc_weight = float(cfg.get("loss", {}).get("dfc_weight", 0.0))
+        # Low-frequency reconstruction term. 75% of the measured derain gap to the
+        # teacher lives in the two lowest radial bands, but a pixel loss weights every
+        # frequency equally. This adds the same criterion on a low-passed pair, so the
+        # objective sees the band the gap is actually in. Training-only: the blur is a
+        # fixed buffer and never enters the exported graph.
+        self.lf_weight = float(cfg.get("loss", {}).get("lf_weight", 0.0))
+        self._lf_last = 0.0
+        self._lf_blur = None
         self._dfc_last = 0.0
         if (self.aux_weight > 0
                 and getattr(self.model, "degradation_head", None) is None
@@ -738,6 +746,23 @@ class Trainer:
                             task_ids)
                         loss = loss + self.aux_weight * aux
                         self._aux_last = float(aux)
+                    if self.lf_weight > 0:
+                        if self._lf_blur is None:
+                            import math as _m
+                            _k, _s = 9, 3.0
+                            _r = torch.arange(_k, device=self.device).float() - _k // 2
+                            _g = torch.exp(-(_r ** 2) / (2 * _s ** 2))
+                            self._lf_blur = (_g / _g.sum()).view(1, 1, 1, _k)
+                        _w = self._lf_blur
+                        _c = pred.shape[1]
+                        def _lp(t, _w=_w, _c=_c):
+                            t = F.conv2d(t, _w.expand(_c, 1, 1, _w.shape[-1]),
+                                         padding=(0, _w.shape[-1] // 2), groups=_c)
+                            return F.conv2d(t, _w.transpose(2, 3).expand(_c, 1, _w.shape[-1], 1),
+                                            padding=(_w.shape[-1] // 2, 0), groups=_c)
+                        lf = self.criterion(_lp(pred.float()), _lp(clean.float()))
+                        loss = loss + self.lf_weight * lf
+                        self._lf_last = float(lf)
                     if self.dfc_weight > 0:
                         # Supervise each DFMG gate's predicted band curve against
                         # the measured Degradation Frequency Curve of THIS batch.
@@ -975,6 +1000,7 @@ class Trainer:
                         # flow in isolation).
                         **({"aux_last": self._aux_last} if self.aux_weight > 0 else {}),
                         **({"dfc_last": self._dfc_last} if self.dfc_weight > 0 else {}),
+                        **({"lf_last": self._lf_last} if self.lf_weight > 0 else {}),
                     }
                     self.state.history.append(row)
                     self.tracker.log_metrics(row, step=it)

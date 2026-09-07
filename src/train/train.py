@@ -441,6 +441,34 @@ ARMS: dict[str, dict] = {
     # S1.4: RECIPE ONLY -- derain sampling weight 2.0 on the best architecture. No
     # architectural change. Control is S11-W24-KD (two seeds). This is the recipe-only
     # control the reproducibility literature requires before any architectural claim.
+    # S18: pyramid global context at the bottleneck. 75% of the measured derain gap to
+    # the teacher lies in the two LOWEST radial bands, which is the signature of too little
+    # effective receptive field -- the teacher has full-image attention, we have local convs.
+    # Not a band gate: that family has no DC response and its oracle is +0.87 dB derain.
+    "S18-GCTX": {"norm": {"arch": "student_v3", "width": 24,
+                 "enc_blk_nums": [2, 2, 4, 8], "middle_blk_num": 12,
+                 "dec_blk_nums": [2, 2, 2, 2],
+                 "use_dcp_prior": True, "use_strip_pool": True,
+                 "use_oriented_streak": True,
+                 "use_global_context": True, "gctx_scales": [1, 2, 4],
+                 "norm_type": "layernorm2d", "full_res_norm_type": "affine_clamp",
+                 "clamp_bound": 8.0, "enc_clamp_stages": [3],
+                 "deep_clamp_bound": 32.0},
+              "config": "configs/train/s18_gctx.yaml",
+              "desc": "S11-W24-KD + pyramid global context; paired control S11-W24-KD"},
+    # S19: loss-only. A pixel loss weights every frequency equally; this adds the same
+    # criterion on a low-passed pair so the objective sees the band the gap is in.
+    # Identical architecture to S11-W24-KD, so zero inference cost and zero export risk.
+    "S19-LFW": {"norm": {"arch": "student_v3", "width": 24,
+                 "enc_blk_nums": [2, 2, 4, 8], "middle_blk_num": 12,
+                 "dec_blk_nums": [2, 2, 2, 2],
+                 "use_dcp_prior": True, "use_strip_pool": True,
+                 "use_oriented_streak": True,
+                 "norm_type": "layernorm2d", "full_res_norm_type": "affine_clamp",
+                 "clamp_bound": 8.0, "enc_clamp_stages": [3],
+                 "deep_clamp_bound": 32.0},
+              "config": "configs/train/s19_lfw.yaml",
+              "desc": "S11-W24-KD + low-frequency reconstruction loss; control S11-W24-KD"},
     "S13-DW": {"norm": {"arch": "student_v3", "width": 24,
                  "enc_blk_nums": [2, 2, 4, 8], "middle_blk_num": 12,
                  "dec_blk_nums": [2, 2, 2, 2],
