@@ -8,6 +8,8 @@ import glob
 import json
 import os
 
+import yaml
+
 os.chdir("/home/minura/fyp-adair-distill")
 
 # what each arm was for. Kept here rather than parsed, because "the idea" is not in the config.
@@ -79,6 +81,38 @@ def match(arm, seed, seeds_present):
     return None
 
 
+def eval_roots(cfg):
+    """Every root this run actually validated on, read from its own saved config.
+
+    Two config schemas exist in runs/: the current `eval.val_tasks: {task: root}`
+    mapping, and an older single-task `eval.val_root: <root>`. An earlier version of
+    this scanned the 300 characters after the literal string "val_tasks", which for
+    old-schema configs (no such string) degenerated into matching the word "demo"
+    anywhere in the first 300 characters of the file. That marked six M-DEHAZE* arms
+    `clean` when they had in fact validated on test/dehaze/demo, and marked
+    M-DEHAZE / M-DERAIN `LEAKED` only because "(gap demo)" appears in their
+    free-text description. Parse the config instead of pattern-matching near it.
+    """
+    out = []
+
+    def rec(o):
+        if isinstance(o, dict):
+            vt = o.get("val_tasks")
+            if isinstance(vt, dict):
+                out.extend(str(v) for v in vt.values())
+            vr = o.get("val_root")
+            if isinstance(vr, str):
+                out.append(vr)
+            for v in o.values():
+                rec(v)
+        elif isinstance(o, list):
+            for v in o:
+                rec(v)
+
+    rec(cfg)
+    return out
+
+
 rows = []
 for h in glob.glob("runs/*/*/*/history.json"):
     d = os.path.dirname(h)
@@ -96,8 +130,8 @@ for h in glob.glob("runs/*/*/*/history.json"):
     if not os.path.exists(ck):
         continue
     try:
-        cfg = open(os.path.join(d, "config.yaml")).read()
-        leaked = "demo" in cfg.split("val_tasks")[-1][:300]
+        ev = eval_roots(yaml.safe_load(open(os.path.join(d, "config.yaml"))))
+        leaked = any("demo" in r for r in ev) if ev else None
     except Exception:
         leaked = None
     rows.append(dict(arm=arm, seed=seed, iters=it, ckpt=ck, leaked=leaked,
@@ -106,8 +140,6 @@ for h in glob.glob("runs/*/*/*/history.json"):
 # Arms with no hand-written idea get one DERIVED from their own saved config: the keys
 # that differ from their family baseline. That is what the arm actually tested, and unlike
 # a guess from the name it is checkable.
-import yaml
-
 BASE = {"B0V3": "B0V3", "S1": "B0V3", "S3": "B0V3", "B0V2": "B0V2", "B0": "B0V3",
         "M-": "M-DEHAZE", "DERAIN": "DERAIN-ONLY-W16"}
 SKIP = {"seed", "out_root", "run_name", "exp_name", "tag", "notes", "output_dir",

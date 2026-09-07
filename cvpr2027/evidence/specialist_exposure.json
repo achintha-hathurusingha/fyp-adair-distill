@@ -1,0 +1,388 @@
+{
+  "generated_by": "scripts/specialist_exposure_audit.py",
+  "adair_source_commit": "ccb8b98",
+  "checkpoint_metadata": {
+    "all_in_one_3d": {
+      "file": "adair3d.ckpt",
+      "sha256": "f3822d9c2eaf4a812f4122c5ec0082bc8eaf2bee9cb2b3a961d4984ed05937fb",
+      "size_bytes": 345795801,
+      "pl_version": "2.0.1",
+      "epoch_index": 149,
+      "epochs_completed": 148,
+      "epochs_started": 150,
+      "global_step": 650700,
+      "batches_that_stepped": 650700,
+      "optimizer_steps": 650700,
+      "adam_state_step": 650700.0,
+      "steps_in_final_epoch": 4338,
+      "n_state_tensors": 587,
+      "n_optimised_params": 587,
+      "optimizer": "AdamW",
+      "lr_at_save": 1.6919210329194557e-05,
+      "initial_lr": 0.0002,
+      "betas": [
+        0.9,
+        0.999
+      ],
+      "weight_decay": 0.01,
+      "scheduler": "LinearWarmupCosineAnnealingLR",
+      "warmup_epochs": 15,
+      "scheduler_max_epochs": 180,
+      "scheduler_last_epoch": 149,
+      "scheduler_step_count": 151,
+      "lr_frac_of_base": 0.08459605164597278,
+      "cosine_progress": 0.8121212121212121,
+      "origin_dirpath": "/mnt/sdb/yn/pir/aio150new",
+      "origin_best_model_path": "/mnt/sdb/yn/pir/aio150new/epoch=149-step=650700.ckpt",
+      "optimizer_moments_present": [
+        "exp_avg",
+        "exp_avg_sq",
+        "step"
+      ]
+    },
+    "specialist_denoise": {
+      "file": "adair-single-denoise.ckpt",
+      "sha256": "17acf9d598a18b5b86e26718377827a98fd09d075c6547b76c188ce9e3bd3f77",
+      "size_bytes": 345789529,
+      "pl_version": "2.0.1",
+      "epoch_index": 149,
+      "epochs_completed": 149,
+      "epochs_started": 150,
+      "global_step": 800550,
+      "batches_that_stepped": 800550,
+      "optimizer_steps": 800550,
+      "adam_state_step": 800550.0,
+      "steps_in_final_epoch": 5337,
+      "n_state_tensors": 587,
+      "n_optimised_params": 587,
+      "optimizer": "AdamW",
+      "lr_at_save": 1.6919210329194557e-05,
+      "initial_lr": 0.0002,
+      "betas": [
+        0.9,
+        0.999
+      ],
+      "weight_decay": 0.01,
+      "scheduler": "LinearWarmupCosineAnnealingLR",
+      "warmup_epochs": 15,
+      "scheduler_max_epochs": 180,
+      "scheduler_last_epoch": 149,
+      "scheduler_step_count": 151,
+      "lr_frac_of_base": 0.08459605164597278,
+      "cosine_progress": 0.8121212121212121,
+      "origin_dirpath": "/mnt/nvme0n1/cyn/5D/noise-150",
+      "origin_best_model_path": "/mnt/nvme0n1/cyn/5D/noise-150/epoch=149-step=800550.ckpt",
+      "optimizer_moments_present": [
+        "exp_avg",
+        "exp_avg_sq",
+        "step"
+      ]
+    },
+    "specialist_derain": {
+      "file": "adair-single-derain.ckpt",
+      "sha256": "7a9558ae5a1e096da0d9633f5d38c34270f8aa9f99f680ef1d4a991f0f312a81",
+      "size_bytes": 345789529,
+      "pl_version": "2.0.1",
+      "epoch_index": 49,
+      "epochs_completed": 49,
+      "epochs_started": 50,
+      "global_step": 150000,
+      "batches_that_stepped": 150000,
+      "optimizer_steps": 150000,
+      "adam_state_step": 150000.0,
+      "steps_in_final_epoch": 3000,
+      "n_state_tensors": 587,
+      "n_optimised_params": 587,
+      "optimizer": "AdamW",
+      "lr_at_save": 0.00017976796275621555,
+      "initial_lr": 0.0002,
+      "betas": [
+        0.9,
+        0.999
+      ],
+      "weight_decay": 0.01,
+      "scheduler": "LinearWarmupCosineAnnealingLR",
+      "warmup_epochs": 15,
+      "scheduler_max_epochs": 180,
+      "scheduler_last_epoch": 49,
+      "scheduler_step_count": 51,
+      "lr_frac_of_base": 0.8988398137810777,
+      "cosine_progress": 0.20606060606060606,
+      "origin_dirpath": "/home/salman.khan/yuning/5D/rain150",
+      "origin_best_model_path": "/home/salman.khan/yuning/5D/rain150/epoch=49-step=150000.ckpt",
+      "optimizer_moments_present": [
+        "exp_avg",
+        "exp_avg_sq",
+        "step"
+      ]
+    },
+    "specialist_dehaze": {
+      "file": "adair-single-dehaze.ckpt",
+      "sha256": "33195f1362c71ad31f27765b29e510aae7be046ef72aeeee109bccee5ad00881",
+      "size_bytes": 345789529,
+      "pl_version": "2.0.1",
+      "epoch_index": 49,
+      "epochs_completed": 49,
+      "epochs_started": 50,
+      "global_step": 450850,
+      "batches_that_stepped": 450850,
+      "optimizer_steps": 450850,
+      "adam_state_step": 450850.0,
+      "steps_in_final_epoch": 9017,
+      "n_state_tensors": 587,
+      "n_optimised_params": 587,
+      "optimizer": "AdamW",
+      "lr_at_save": 0.00017976796275621555,
+      "initial_lr": 0.0002,
+      "betas": [
+        0.9,
+        0.999
+      ],
+      "weight_decay": 0.01,
+      "scheduler": "LinearWarmupCosineAnnealingLR",
+      "warmup_epochs": 15,
+      "scheduler_max_epochs": 180,
+      "scheduler_last_epoch": 49,
+      "scheduler_step_count": 51,
+      "lr_frac_of_base": 0.8988398137810777,
+      "cosine_progress": 0.20606060606060606,
+      "origin_dirpath": "/home/salman.khan/yuning/5D/haze150-final",
+      "origin_best_model_path": "/home/salman.khan/yuning/5D/haze150-final/epoch=49-step=450850.ckpt",
+      "optimizer_moments_present": [
+        "exp_avg",
+        "exp_avg_sq",
+        "step"
+      ]
+    },
+    "all_in_one_5d": {
+      "file": "adair5d.ckpt",
+      "sha256": "e5b8ea892b68057f7d20265ac92585286362b0512c755fddd46681364d17dcf9",
+      "size_bytes": 345795801,
+      "pl_version": "2.0.1",
+      "epoch_index": 149,
+      "epochs_completed": 148,
+      "epochs_started": 150,
+      "global_step": 745500,
+      "batches_that_stepped": 745500,
+      "optimizer_steps": 745500,
+      "adam_state_step": 745500.0,
+      "steps_in_final_epoch": 4970,
+      "n_state_tensors": 587,
+      "n_optimised_params": 587,
+      "optimizer": "AdamW",
+      "lr_at_save": 1.6919210329194557e-05,
+      "initial_lr": 0.0002,
+      "betas": [
+        0.9,
+        0.999
+      ],
+      "weight_decay": 0.01,
+      "scheduler": "LinearWarmupCosineAnnealingLR",
+      "warmup_epochs": 15,
+      "scheduler_max_epochs": 180,
+      "scheduler_last_epoch": 149,
+      "scheduler_step_count": 151,
+      "lr_frac_of_base": 0.08459605164597278,
+      "cosine_progress": 0.8121212121212121,
+      "origin_dirpath": "/mnt/nvme0n1/cyn/5D/5D-150-xu",
+      "origin_best_model_path": "/mnt/nvme0n1/cyn/5D/5D-150-xu/epoch=149-step=745500.ckpt",
+      "optimizer_moments_present": [
+        "exp_avg",
+        "exp_avg_sq",
+        "step"
+      ]
+    }
+  },
+  "batch_solution": {
+    "specialist_denoise": {
+      "task": "denoise",
+      "effective_batch": 8,
+      "num_gpus": 1,
+      "batch_per_gpu": 8,
+      "stream_size_range": [
+        42696,
+        42703
+      ],
+      "stream_images_used_per_epoch": 42696,
+      "expected_stream": 42696,
+      "exact_fit": true
+    },
+    "specialist_derain": {
+      "task": "derain",
+      "effective_batch": 8,
+      "num_gpus": 1,
+      "batch_per_gpu": 8,
+      "stream_size_range": [
+        24000,
+        24007
+      ],
+      "stream_images_used_per_epoch": 24000,
+      "expected_stream": 24000,
+      "exact_fit": true
+    },
+    "specialist_dehaze": {
+      "task": "dehaze",
+      "effective_batch": 8,
+      "num_gpus": 1,
+      "batch_per_gpu": 8,
+      "stream_size_range": [
+        72136,
+        72143
+      ],
+      "stream_images_used_per_epoch": 72136,
+      "expected_stream": null,
+      "exact_fit": false
+    },
+    "all_in_one_3d": {
+      "task": "denoise+derain+dehaze",
+      "effective_batch": 32,
+      "num_gpus": 4,
+      "batch_per_gpu": 8,
+      "total_size_range": [
+        138813,
+        138844
+      ],
+      "hazy_stream_range_after_intersect": [
+        72136,
+        72143
+      ],
+      "published_ots_count": 72135,
+      "consistent": true
+    },
+    "all_in_one_5d": {
+      "task": "5-degradation",
+      "effective_batch": 32,
+      "num_gpus": 4,
+      "batch_per_gpu": 8,
+      "total_size_range": [
+        159037,
+        159068
+      ],
+      "implied_extra_stream_range": [
+        20193,
+        20255
+      ],
+      "expected_extra_gopro_x5_plus_lol_x20": 20215,
+      "cross_check_passes": true
+    }
+  },
+  "stream_composition": {
+    "repeat_factors": {
+      "denoise": 9,
+      "derain": 120,
+      "dehaze": 1,
+      "deblur": 5,
+      "enhance": 20
+    },
+    "unique_images": {
+      "denoise": 4744,
+      "derain": 200,
+      "dehaze": 72136,
+      "deblur": 2103,
+      "enhance": 485
+    },
+    "stream_images_per_epoch": {
+      "denoise": 42696,
+      "derain": 24000,
+      "dehaze": 72136,
+      "deblur": 10515,
+      "enhance": 9700
+    },
+    "aio_3d_total_per_epoch": 138832
+  },
+  "per_task_exposure": {
+    "denoise": {
+      "unique_source_images": 4744,
+      "repeat_factor": 9,
+      "stream_images_per_epoch": 42696,
+      "aio_stream_share": 0.30753716722369484,
+      "aio_epochs": 150,
+      "specialist_epochs": 150,
+      "aio_task_presentations": 6404400,
+      "specialist_task_presentations": 6404400,
+      "presentation_ratio_specialist_over_aio": 1.0,
+      "aio_effective_batch": 32,
+      "specialist_effective_batch": 8,
+      "aio_task_gradient_steps": 200137.5,
+      "specialist_task_gradient_steps": 800550.0,
+      "gradient_step_ratio_specialist_over_aio": 4.0,
+      "specialist_lr_frac_of_base_at_save": 0.08459605164597278,
+      "aio_lr_frac_of_base_at_save": 0.08459605164597278,
+      "same_source_images_as_aio": true,
+      "measured_gap": {
+        "eval_root": "/home/minura/fyp-adair-distill/data/test/denoise/bsd68",
+        "n_images": 204,
+        "psnr_aio": 31.253423304835344,
+        "psnr_specialist": 31.52389016797901,
+        "mean_delta": 0.2704668631436671,
+        "median_delta": 0.24124098451278186,
+        "std_delta": 0.12671107234828966,
+        "frac_images_specialist_better": 1.0,
+        "frac_images_specialist_worse_by_0_5db": 0.0,
+        "source": "reports/teacher_disagreement.json"
+      }
+    },
+    "derain": {
+      "unique_source_images": 200,
+      "repeat_factor": 120,
+      "stream_images_per_epoch": 24000,
+      "aio_stream_share": 0.17287080788290884,
+      "aio_epochs": 150,
+      "specialist_epochs": 50,
+      "aio_task_presentations": 3600000,
+      "specialist_task_presentations": 1200000,
+      "presentation_ratio_specialist_over_aio": 0.3333333333333333,
+      "aio_effective_batch": 32,
+      "specialist_effective_batch": 8,
+      "aio_task_gradient_steps": 112500.0,
+      "specialist_task_gradient_steps": 150000.0,
+      "gradient_step_ratio_specialist_over_aio": 1.3333333333333333,
+      "specialist_lr_frac_of_base_at_save": 0.8988398137810777,
+      "aio_lr_frac_of_base_at_save": 0.08459605164597278,
+      "same_source_images_as_aio": true,
+      "measured_gap": {
+        "eval_root": "/home/minura/fyp-adair-distill/data/test/derain/rain100L",
+        "n_images": 100,
+        "psnr_aio": 38.64124390276167,
+        "psnr_specialist": 38.89479965224573,
+        "mean_delta": 0.2535557494840504,
+        "median_delta": -0.023142008298911776,
+        "std_delta": 1.548059865015769,
+        "frac_images_specialist_better": 0.49,
+        "frac_images_specialist_worse_by_0_5db": 0.1,
+        "source": "reports/teacher_disagreement.json"
+      }
+    },
+    "dehaze": {
+      "unique_source_images": 72136,
+      "repeat_factor": 1,
+      "stream_images_per_epoch": 72136,
+      "aio_stream_share": 0.5195920248933963,
+      "aio_epochs": 150,
+      "specialist_epochs": 50,
+      "aio_task_presentations": 10820400,
+      "specialist_task_presentations": 3606800,
+      "presentation_ratio_specialist_over_aio": 0.3333333333333333,
+      "aio_effective_batch": 32,
+      "specialist_effective_batch": 8,
+      "aio_task_gradient_steps": 338137.5,
+      "specialist_task_gradient_steps": 450850.0,
+      "gradient_step_ratio_specialist_over_aio": 1.3333333333333333,
+      "specialist_lr_frac_of_base_at_save": 0.8988398137810777,
+      "aio_lr_frac_of_base_at_save": 0.08459605164597278,
+      "same_source_images_as_aio": true,
+      "measured_gap": {
+        "eval_root": "/home/minura/fyp-adair-distill/data/test/dehaze/sots_clean",
+        "n_images": 424,
+        "psnr_aio": 30.071874920515704,
+        "psnr_specialist": 31.330396342595673,
+        "mean_delta": 1.2585214220799694,
+        "median_delta": 1.3423954091327417,
+        "std_delta": 3.5759089582922376,
+        "frac_images_specialist_better": 0.6391509433962265,
+        "frac_images_specialist_worse_by_0_5db": 0.3089622641509434,
+        "source": "reports/teacher_disagreement.json"
+      }
+    }
+  }
+}
