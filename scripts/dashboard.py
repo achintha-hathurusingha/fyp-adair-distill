@@ -1,121 +1,82 @@
-"""FYP dashboard. Light theme, and every running arm plotted against its control.
+"""FYP live dashboard v2 -- the gap to the teacher, tracked on a fixed 0-90k axis.
 
-The organising principle: a training curve on its own says almost nothing here. What
-matters is the DIFFERENCE between an arm and the control it was designed to be compared
-against, read against how much two runs of that control disagree with each other.
+WHAT CHANGED FROM v1 AND WHY
+  * The x domain is PINNED to 0..90,000 on every chart. v1 plotted only the shared
+    checkpoints, so an arm 3k into a 90k run filled the panel and looked finished. Progress
+    now reads in context.
+  * Only the live experiment is shown. The retired arms (S13-DW, S15-NOSTRIP, S16-NODCP)
+    were still occupying the page.
+  * Charts are hand-built inline SVG rather than matplotlib, which is what makes fixed
+    domains, gradient fills and hover tooltips possible at all.
+  * The TEACHER line is drawn on every absolute panel. Closing that gap is the objective,
+    so it belongs on screen rather than in a caption.
 
-We have two seeds of S11-W24-KD, so the noise band on every delta plot is that control's
-OWN seed-to-seed disagreement at the same iteration -- not a floor borrowed from a
-different training window. That is the bar an effect has to clear, and it is the bar that
-forced the retraction of this project's headline result.
+COLOUR is the validated categorical palette, checked with the dataviz validator on the
+all-pairs list in light mode: lightness band PASS, chroma floor PASS, CVD separation PASS
+(worst dE 9.2 deutan), normal-vision floor PASS (worst dE 24.0). The control is deliberately
+NOT given a categorical hue -- it is the baseline, drawn recessive in slate so the two
+treatments own the two identities.
 
-Regenerates reports/dashboard/index.html; self-contained (matplotlib -> inline SVG).
+READING THE DELTA PANELS. The shaded band is the control's OWN seed-to-seed disagreement at
+the same iteration, measured from two seeds of S11-W24-KD. A delta inside that band is not
+an effect. This project has already had one headline result reverse sign on reseed; the band
+is what would have caught it.
 """
 import base64
 import datetime
 import glob
-import io
+import html
 import json
 import os
 import subprocess
-
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 
 os.chdir("/home/minura/fyp-adair-distill")
 OUT_DIR = "reports/dashboard"
 os.makedirs(OUT_DIR, exist_ok=True)
 
-TEACHER = dict(denoise=31.2534, derain=38.6412, dehaze=30.0719, mean=33.3222)
 QBITS = "192.248.10.67"
 TARGET = 90000
+TEACHER = dict(denoise=31.2534, derain=38.6412, dehaze=30.0719)
+TEACHER["mean"] = sum(TEACHER.values()) / 3.0
 
-#: arm -> (control run-dir glob, what the difference isolates)
 CONTROL = "runs/s11_w24_kd/*/*/history.json"
 CONTROL_SEED1 = "runs/s11_w24_kd_s1/*/*/history.json"
-ISOLATES = {
-    "S13-DW":      "derain sampling weight 2.0 (25/50/25 instead of 33/33/33)",
-    "S15-NOSTRIP": "strip-pooling gate REMOVED (-161,280 params)",
-    "S16-NODCP":   "dark-channel prior REMOVED (-216 params)",
-    "S14-DWF":     "per-task decoder FiLM (stopped early)",
-}
 
-# ---- light palette -------------------------------------------------------------------
-INK, MUTED, LINE = "#1a1d24", "#6b7280", "#e4e7ec"
-GOOD, BAD, WARN = "#067647", "#b42318", "#b54708"
-TREAT, CTRL, BAND = "#2563eb", "#98a2b3", "#fdb022"
+#: the live experiment only. Retired arms are deliberately absent.
+ARMS = [
+    ("S18-GCTX", "#2a78d6",
+     "pyramid global context at the bottleneck",
+     "+258,576 params (+1.555%), +0.56% MACs. Targets the LOW-frequency 75% of the "
+     "derain gap. Not a band gate -- oriented band-pass atoms are zero-mean and have "
+     "no DC response."),
+    ("S19-LFW", "#eb6834",
+     "low-frequency reconstruction loss",
+     "+0 params, +0 MACs -- architecture byte-identical to the control. Adds the same "
+     "criterion on a low-passed pair, so the objective weights the band the gap is in."),
+]
 
-CSS = """
-*{box-sizing:border-box}
-body{margin:0;padding:28px 34px;background:#f7f8fa;color:#1a1d24;
- font:14px/1.6 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
-h1{font-size:24px;margin:0 0 4px;font-weight:650;letter-spacing:-.2px}
-h2{font-size:15px;margin:36px 0 6px;color:#344054;font-weight:650;
- text-transform:uppercase;letter-spacing:.7px}
-h3{font-size:16px;margin:26px 0 2px;font-weight:650}
-.sub{color:#6b7280;font-size:12.5px;margin-bottom:10px}
-.card{background:#fff;border:1px solid #e4e7ec;border-radius:10px;padding:16px 18px;
- margin:12px 0;box-shadow:0 1px 2px rgba(16,24,40,.04)}
-table{border-collapse:collapse;width:100%;margin:8px 0;font-size:13px;background:#fff}
-th{text-align:left;color:#6b7280;font-weight:600;padding:7px 10px;
- border-bottom:1px solid #e4e7ec;font-size:11px;text-transform:uppercase;letter-spacing:.6px}
-td{padding:7px 10px;border-bottom:1px solid #f2f4f7}
-tr:last-child td{border-bottom:none}
-tr:hover td{background:#fafbfc}
-.num{text-align:right;font-variant-numeric:tabular-nums}
-.good{color:#067647;font-weight:650}.bad{color:#b42318;font-weight:650}
-.warn{color:#b54708;font-weight:650}.dim{color:#98a2b3}
-.pill{display:inline-block;padding:2px 9px;border-radius:11px;font-size:11px;font-weight:650}
-.run{background:#ecfdf3;color:#067647}.stop{background:#f2f4f7;color:#667085}
-.bar{height:6px;background:#eef0f3;border-radius:3px;overflow:hidden;min-width:130px}
-.bar>i{display:block;height:100%;background:#2563eb;border-radius:3px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
-.k{color:#6b7280;font-size:11px;text-transform:uppercase;letter-spacing:.6px}
-.big{font-size:25px;font-weight:680;font-variant-numeric:tabular-nums}
-svg{max-width:100%;height:auto}
-code{background:#f2f4f7;padding:1px 5px;border-radius:3px;font-size:12px}
-"""
+INK, SUB, MUT = "#101828", "#475467", "#98a2b3"
+LINE, SURF = "#e4e7ec", "#ffffff"
+CTRL_C, BAND_C = "#94a3b8", "#f59e0b"
+GOOD, BAD = "#067647", "#b42318"
+TASKS = [("denoise", 0), ("derain", 1), ("dehaze", 2), ("mean", None)]
 
 
-def svg(fig):
-    b = io.StringIO()
-    fig.savefig(b, format="svg", bbox_inches="tight", facecolor="white")
-    plt.close(fig)
-    s = b.getvalue()
-    return s[s.index("<svg"):]
-
-
-def style(ax):
-    ax.set_facecolor("white")
-    for k, s in ax.spines.items():
-        s.set_color(LINE if k in ("bottom", "left") else "none")
-    ax.tick_params(colors=MUTED, labelsize=8.5)
-    ax.grid(alpha=.55, color=LINE, lw=.8)
-    ax.set_axisbelow(True)
-
-
-def load(p):
-    try:
-        return json.load(open(p))
-    except Exception:
-        return {}
-
-
-def hist(pat):
-    """iteration -> (denoise, derain, dehaze) from the newest matching run dir."""
-    fs = glob.glob(pat)
+# ----------------------------------------------------------------- data
+def load_hist(pat):
+    fs = sorted(glob.glob(pat), key=os.path.getmtime)
     if not fs:
         return {}
-    h = json.load(open(sorted(fs, key=os.path.getmtime)[-1]))
-    return {r["iteration"]: (r.get("psnr_denoise"), r.get("psnr_derain"), r.get("psnr_dehaze"))
-            for r in h if r.get("iteration") and r.get("psnr_derain")}
+    h = json.load(open(fs[-1]))
+    return {r["iteration"]: (r.get("psnr_denoise"), r.get("psnr_derain"),
+                             r.get("psnr_dehaze"))
+            for r in h if r.get("iteration") and r.get("psnr_dehaze") is not None}
 
 
 def remote_hists():
-    """Every arm on qbits: name -> {it, mtime, series}. Payload is base64'd so no
-    shell quoting is involved -- an earlier version passed it through repr() and the
-    literal escapes reached python as text, silently hiding every qbits arm."""
+    """Arms living on qbits. base64'd so no shell quoting is involved -- an earlier
+    version passed the payload through repr() and the escapes reached python as text,
+    silently hiding every qbits arm."""
     payload = """
 import json,glob,os
 out={}
@@ -124,12 +85,12 @@ for f in glob.glob('runs/*/*/*/history.json'):
         h=json.load(open(f))
         if not h: continue
         it=h[-1].get('iteration') or 0
-        if it<1000: continue
         nm=os.path.basename(os.path.dirname(f)).split('_seed')[0]
         mt=os.path.getmtime(f)
         if nm in out and mt<=out[nm]['mtime']: continue
         out[nm]={'it':it,'mtime':mt,'series':[[r.get('iteration'),r.get('psnr_denoise'),
-                 r.get('psnr_derain'),r.get('psnr_dehaze')] for r in h if r.get('iteration')]}
+                 r.get('psnr_derain'),r.get('psnr_dehaze')] for r in h
+                 if r.get('iteration') and r.get('psnr_dehaze') is not None]}
     except Exception: pass
 print(json.dumps(out))
 """
@@ -147,7 +108,6 @@ print(json.dumps(out))
 
 
 def gather():
-    """All arms with a history, local and remote, newest run dir per arm name."""
     now = datetime.datetime.now().timestamp()
     arms = {}
     for f in glob.glob("runs/*/*/*/history.json"):
@@ -155,245 +115,324 @@ def gather():
             h = json.load(open(f))
             if not h:
                 continue
-            it = h[-1].get("iteration") or 0
-            if it < 1000:
-                continue
             nm = os.path.basename(os.path.dirname(f)).split("_seed")[0]
             mt = os.path.getmtime(f)
             if nm in arms and mt <= arms[nm]["mtime"]:
                 continue
-            arms[nm] = dict(name=nm, host="devon", it=it, mtime=mt,
-                            series=[[r.get("iteration"), r.get("psnr_denoise"),
-                                     r.get("psnr_derain"), r.get("psnr_dehaze")]
-                                    for r in h if r.get("iteration")])
+            s = {r["iteration"]: (r.get("psnr_denoise"), r.get("psnr_derain"),
+                                  r.get("psnr_dehaze"))
+                 for r in h if r.get("iteration") and r.get("psnr_dehaze") is not None}
+            if s:
+                arms[nm] = dict(host="devon", mtime=mt, series=s, it=max(s))
         except Exception:
             continue
     for nm, e in remote_hists().items():
-        if nm not in arms or e["mtime"] > arms[nm]["mtime"]:
-            arms[nm] = dict(name=nm, host="qbits", it=e["it"], mtime=e["mtime"],
-                            series=e["series"])
+        s = {q[0]: (q[1], q[2], q[3]) for q in e["series"]}
+        if s and (nm not in arms or e["mtime"] > arms[nm]["mtime"]):
+            arms[nm] = dict(host="qbits", mtime=e["mtime"], series=s, it=max(s))
     for a in arms.values():
         a["age"] = (now - a["mtime"]) / 60.0
         a["live"] = a["age"] < 70
     return arms
 
 
-# ------------------------------------------------------------------ control noise band
-def control_noise():
-    """|seed0 - seed1| of the control at each shared iteration, per task.
+def val(triple, idx):
+    return sum(triple) / 3.0 if idx is None else triple[idx]
 
-    This is the honest bar: how much two runs of the SAME configuration disagree at this
-    point in training. Anything smaller than it is not an effect.
-    """
-    a, b = hist(CONTROL), hist(CONTROL_SEED1)
-    common = sorted(set(a) & set(b))
-    return {it: tuple(abs(a[it][i] - b[it][i]) for i in range(3)) for it in common}
+
+# ----------------------------------------------------------------- svg helpers
+W, H = 340, 150
+PAD_L, PAD_R, PAD_T, PAD_B = 46, 12, 14, 26
+
+
+def sx(it):
+    return PAD_L + (W - PAD_L - PAD_R) * min(max(it, 0), TARGET) / float(TARGET)
+
+
+def sy(v, lo, hi):
+    if hi <= lo:
+        hi = lo + 1e-6
+    return PAD_T + (H - PAD_T - PAD_B) * (1.0 - (v - lo) / (hi - lo))
+
+
+def path(pts):
+    return " ".join(("M" if i == 0 else "L") + "%.1f %.1f" % p for i, p in enumerate(pts))
+
+
+def esc(s):
+    return html.escape(str(s))
+
+
+def axis(lo, hi, unit=""):
+    """X ticks every 15k across the FULL 0-90k domain, plus 3 y ticks."""
+    o = []
+    for t in range(0, TARGET + 1, 15000):
+        x = sx(t)
+        o.append("<line x1='%.1f' y1='%d' x2='%.1f' y2='%d' stroke='%s' stroke-width='1'/>"
+                 % (x, PAD_T, x, H - PAD_B, LINE))
+        o.append("<text x='%.1f' y='%d' class='tk' text-anchor='middle'>%s</text>"
+                 % (x, H - PAD_B + 13, "0" if t == 0 else "%dk" % (t // 1000)))
+    for i in range(3):
+        v = lo + (hi - lo) * i / 2.0
+        y = sy(v, lo, hi)
+        o.append("<line x1='%d' y1='%.1f' x2='%d' y2='%.1f' stroke='%s' stroke-width='1'/>"
+                 % (PAD_L, y, W - PAD_R, y, LINE))
+        o.append("<text x='%d' y='%.1f' class='tk' text-anchor='end'>%.2f%s</text>"
+                 % (PAD_L - 6, y + 3, v, unit))
+    return "".join(o)
+
+
+def chart_abs(name, colour, arm, ctl, idx, task, gid):
+    """Absolute PSNR: arm, control, and the teacher target on a fixed 0-90k axis."""
+    its = sorted(arm)
+    cits = sorted(ctl)
+    if not its:
+        return ""
+    tv = TEACHER[task]
+    vals = [val(arm[i], idx) for i in its] + [val(ctl[i], idx) for i in cits] + [tv]
+    lo, hi = min(vals), max(vals)
+    pad = (hi - lo) * 0.14 + 0.05
+    lo, hi = lo - pad, hi + pad
+    o = ["<defs><linearGradient id='g%s' x1='0' y1='0' x2='0' y2='1'>" % gid,
+         "<stop offset='0%%' stop-color='%s' stop-opacity='.26'/>" % colour,
+         "<stop offset='100%%' stop-color='%s' stop-opacity='0'/>" % colour,
+         "</linearGradient></defs>", axis(lo, hi)]
+    # teacher target
+    ty = sy(tv, lo, hi)
+    o.append("<line x1='%d' y1='%.1f' x2='%d' y2='%.1f' stroke='%s' stroke-width='1.5' "
+             "stroke-dasharray='5 4' opacity='.85'/>" % (PAD_L, ty, W - PAD_R, ty, GOOD))
+    o.append("<text x='%d' y='%.1f' class='tl' fill='%s' text-anchor='end'>teacher</text>"
+             % (W - PAD_R, ty - 4, GOOD))
+    # control
+    if cits:
+        cp = [(sx(i), sy(val(ctl[i], idx), lo, hi)) for i in cits]
+        o.append("<path d='%s' fill='none' stroke='%s' stroke-width='2' opacity='.85'/>"
+                 % (path(cp), CTRL_C))
+    # arm, with gradient area
+    ap = [(sx(i), sy(val(arm[i], idx), lo, hi)) for i in its]
+    o.append("<path d='%s L%.1f %d L%.1f %d Z' fill='url(#g%s)'/>"
+             % (path(ap), ap[-1][0], H - PAD_B, ap[0][0], H - PAD_B, gid))
+    o.append("<path d='%s' fill='none' stroke='%s' stroke-width='2.2' "
+             "stroke-linejoin='round' stroke-linecap='round'/>" % (path(ap), colour))
+    for (x, y), i in zip(ap, its):
+        o.append("<circle cx='%.1f' cy='%.1f' r='3.4' fill='%s' stroke='%s' "
+                 "stroke-width='2'><title>%s @ %s iters\n%s %.4f dB\nteacher %.4f "
+                 "(gap %+.3f)</title></circle>"
+                 % (x, y, colour, SURF, esc(name), "{:,}".format(i), task,
+                    val(arm[i], idx), tv, val(arm[i], idx) - tv))
+    last = val(arm[its[-1]], idx)
+    o.append("<text x='%.1f' y='%.1f' class='tl' fill='%s'>%.3f</text>"
+             % (min(ap[-1][0] + 6, W - PAD_R - 26), ap[-1][1] - 6, colour, last))
+    return "<svg viewBox='0 0 %d %d' role='img'>%s</svg>" % (W, H, "".join(o))
+
+
+def chart_delta(name, colour, arm, ctl, noise, idx, task):
+    """arm minus control, against the control's own seed-to-seed band."""
+    common = sorted(set(arm) & set(ctl))
+    if not common:
+        return "", None, None
+    d = [val(arm[i], idx) - val(ctl[i], idx) for i in common]
+    bnd = [band_at(noise, i, idx) for i in common]
+    bb = [b for b in bnd if b is not None] or [0.0]
+    m = max(max(abs(x) for x in d), max(bb)) * 1.35 + 1e-3
+    lo, hi = -m, m
+    o = [axis(lo, hi)]
+    if any(b is not None for b in bnd):
+        up = [(sx(i), sy(b or 0, lo, hi)) for i, b in zip(common, bnd)]
+        dn = [(sx(i), sy(-(b or 0), lo, hi)) for i, b in zip(common, bnd)][::-1]
+        o.append("<path d='%s L%s Z' fill='%s' opacity='.16'/>"
+                 % (path(up), path(dn)[1:], BAND_C))
+    zy = sy(0, lo, hi)
+    o.append("<line x1='%d' y1='%.1f' x2='%d' y2='%.1f' stroke='%s' stroke-width='1.4'/>"
+             % (PAD_L, zy, W - PAD_R, zy, SUB))
+    dp = [(sx(i), sy(v, lo, hi)) for i, v in zip(common, d)]
+    col = GOOD if d[-1] > 0 else BAD
+    o.append("<path d='%s' fill='none' stroke='%s' stroke-width='2.4' "
+             "stroke-linejoin='round' stroke-linecap='round'/>" % (path(dp), col))
+    for (x, y), i, v, b in zip(dp, common, d, bnd):
+        verdict = "no band yet" if b is None else \
+            ("OUTSIDE the noise band" if abs(v) > b else "inside the noise band")
+        o.append("<circle cx='%.1f' cy='%.1f' r='3.4' fill='%s' stroke='%s' "
+                 "stroke-width='2'><title>%s @ %s\n%s delta %+.4f dB\n%s</title></circle>"
+                 % (x, y, col, SURF, esc(name), "{:,}".format(i), task, v, verdict))
+    return ("<svg viewBox='0 0 %d %d' role='img'>%s</svg>" % (W, H, "".join(o)),
+            d[-1], bnd[-1])
 
 
 def band_at(noise, it, idx):
-    """Noise band for task idx at iteration it -- nearest available control pair."""
     if not noise:
         return None
     k = min(noise, key=lambda x: abs(x - it))
-    return noise[k][idx] if idx is not None else sum(noise[k]) / 3.0
+    t = noise[k]
+    return sum(t) / 3.0 if idx is None else t[idx]
 
 
-# ------------------------------------------------------------------ sections
-def section_running(arms):
-    rows = sorted([a for a in arms.values() if a["live"]], key=lambda r: -r["it"])
-    if not rows:
-        return "<p class='dim'>Nothing is training.</p>"
-    h = ("<table><tr><th>arm</th><th>host</th><th>progress</th><th class='num'>iter</th>"
-         "<th class='num'>denoise</th><th class='num'>derain</th><th class='num'>dehaze</th>"
-         "<th>isolates</th></tr>")
-    for r in rows:
-        s = [q for q in r["series"] if q[1]][-1] if r["series"] else [0, 0, 0, 0]
-        h += ("<tr><td><span class='pill run'>running</span> <b>%s</b></td>"
-              "<td class='dim'>%s</td>"
-              "<td><div class='bar'><i style='width:%.1f%%'></i></div></td>"
-              "<td class='num'>%s</td><td class='num'>%.3f</td><td class='num'>%.3f</td>"
-              "<td class='num'>%.3f</td><td class='dim' style='font-size:12px'>%s</td></tr>"
-              % (r["name"], r["host"], 100.0 * r["it"] / TARGET, "{:,}".format(r["it"]),
-                 s[1] or 0, s[2] or 0, s[3] or 0,
-                 ISOLATES.get(r["name"], "&mdash;")))
-    return h + "</table>"
+def control_noise():
+    a, b = load_hist(CONTROL), load_hist(CONTROL_SEED1)
+    return {i: tuple(abs(a[i][k] - b[i][k]) for k in range(3))
+            for i in sorted(set(a) & set(b))}
 
 
-def section_vs_control(arms, noise):
-    """THE section: every arm against its control, absolute and delta."""
-    ctl = hist(CONTROL)
-    if not ctl:
-        return "<p class='dim'>Control history unavailable.</p>"
-    out = ""
-    for name in ("S13-DW", "S15-NOSTRIP", "S16-NODCP"):
-        a = arms.get(name)
-        if not a or not a["series"]:
-            continue
-        da = {q[0]: q[1:] for q in a["series"] if all(v is not None for v in q[1:])}
-        common = sorted(set(da) & set(ctl))
-        if len(common) < 2:
-            out += ("<h3>%s <span class='dim'>vs S11-W24-KD</span></h3>"
-                    "<div class='sub'>isolates: <b>%s</b> &mdash; only %d shared checkpoint(s) "
-                    "so far; nothing to read yet.</div>"
-                    % (name, ISOLATES.get(name, ""), len(common)))
-            continue
-
-        tasks = (("denoise", 0), ("derain", 1), ("dehaze", 2), ("mean", None))
-        fig, axes = plt.subplots(2, 4, figsize=(15.6, 6.2))
-        summary = []
-        for col, (task, idx) in enumerate(tasks):
-            f = (lambda v: sum(v) / 3.0) if idx is None else (lambda v, i=idx: v[i])
-            ax = axes[0][col]
-            ax.plot(common, [f(da[i]) for i in common], lw=2.0, color=TREAT, label=name)
-            ax.plot(common, [f(ctl[i]) for i in common], lw=2.0, color=CTRL,
-                    label="S11-W24-KD")
-            ax.set_title(task, fontsize=11, weight="bold", color=INK)
-            style(ax)
-            if col == 0:
-                ax.set_ylabel("PSNR (dB)", fontsize=9, color=MUTED)
-            ax.legend(fontsize=7.5, loc="lower right", framealpha=.95, edgecolor=LINE)
-
-            ax2 = axes[1][col]
-            d = [f(da[i]) - f(ctl[i]) for i in common]
-            bnd = [band_at(noise, i, idx) for i in common]
-            if all(b is not None for b in bnd):
-                ax2.fill_between(common, [-b for b in bnd], bnd, color=BAND, alpha=.22,
-                                 label="control seed disagreement")
-            ax2.axhline(0, color=MUTED, lw=1)
-            ax2.plot(common, d, lw=2.1, color=GOOD if d[-1] > 0 else BAD)
-            last_b = bnd[-1] if bnd and bnd[-1] is not None else None
-            verdict = ("&mdash;" if last_b is None else
-                       ("outside" if abs(d[-1]) > last_b else "inside"))
-            ax2.set_title("%s  %+.3f" % (task, d[-1]), fontsize=10.5, weight="bold",
-                          color=(GOOD if d[-1] > 0 else BAD))
-            ax2.set_xlabel("iteration", fontsize=8.5, color=MUTED)
-            style(ax2)
-            if col == 0:
-                ax2.set_ylabel("delta vs control (dB)", fontsize=9, color=MUTED)
-                ax2.legend(fontsize=7, loc="lower left", framealpha=.95, edgecolor=LINE)
-            summary.append((task, d[-1], last_b, verdict))
-
-        fig.tight_layout(h_pad=2.0)
-        cells = "".join(
-            "<td class='num %s'>%+.3f</td>"
-            % (("good" if v > 0 else "bad") if (b is not None and abs(v) > b) else "dim", v)
-            for _t, v, b, _vd in summary)
-        bands = "".join("<td class='num dim'>%s</td>"
-                        % ("&plusmn;%.3f" % b if b is not None else "&mdash;")
-                        for _t, _v, b, _vd in summary)
-        out += ("<h3>%s <span class='dim'>vs S11-W24-KD</span></h3>"
-                "<div class='sub'>isolates: <b>%s</b>. Top row is absolute PSNR, bottom row "
-                "is the difference &mdash; the difference is the experiment. Shaded band is "
-                "how much the control's own two seeds disagree at the same iteration; inside "
-                "it means no effect.</div>"
-                "<table><tr><th>@%s iters</th><th class='num'>denoise</th>"
-                "<th class='num'>derain</th><th class='num'>dehaze</th>"
-                "<th class='num'>mean</th></tr>"
-                "<tr><td>delta</td>%s</tr><tr><td class='dim'>seed noise</td>%s</tr></table>%s"
-                % (name, ISOLATES.get(name, ""), "{:,}".format(common[-1]),
-                   cells, bands, svg(fig)))
-    return out
-
-
-def section_finished(arms):
-    a = {}
-    a.update(load("reports/clean_eval_rescore.json"))
-    a.update(load("reports/arm_rescores.json"))
-    rows = []
-    for k, v in a.items():
-        c = v.get("clean", v)
-        p = {t: c.get("psnr_" + t) for t in ("denoise", "derain", "dehaze")}
-        if all(p.values()):
-            rows.append((k, p, sum(p.values()) / 3.0 - TEACHER["mean"]))
-    if not rows:
-        return ""
-    rows.sort(key=lambda r: -r[2])
-    h = ("<table><tr><th>completed arm (clean re-score)</th><th class='num'>denoise</th>"
-         "<th class='num'>derain</th><th class='num'>dehaze</th>"
-         "<th class='num'>mean gap</th></tr>")
-    for k, p, g in rows:
-        h += ("<tr><td>%s</td><td class='num'>%.3f</td><td class='num'>%.3f</td>"
-              "<td class='num %s'>%.3f</td><td class='num %s'>%+.3f</td></tr>"
-              % (k, p["denoise"], p["derain"],
-                 "good" if p["dehaze"] > TEACHER["dehaze"] else "", p["dehaze"],
-                 "good" if g > -0.9 else "", g))
-    return h + "</table>"
-
-
-def section_device():
-    b = load("reports/npu_bench_s11.json")
-    lat = load("reports/npu_compare_latency.json")
-    if not b:
-        return ""
-    h = "<div class='grid'>"
-    h += ("<div class='card'><div class='k'>on-device latency</div><div class='big good'>"
-          "%.3f ms</div><div class='dim'>%.0f FPS, 256&times;256 INT8</div></div>"
-          % (b["latency_ms"], 1000.0 / b["latency_ms"]))
-    h += ("<div class='card'><div class='k'>NPU residency</div><div class='big good'>100%</div>"
-          "<div class='dim'>1347 / 1347 layers, no fallback</div></div>")
-    worst = min(b["int8"][t] - b["fp32"][t] for t in b["int8"])
-    h += ("<div class='card'><div class='k'>INT8 cost (worst task)</div>"
-          "<div class='big warn'>%.3f dB</div><div class='dim'>vs FP32, identical crops</div>"
-          "</div></div>" % worst)
-    h += ("<table><tr><th>model</th><th class='num'>latency</th><th class='num'>NPU layers</th>"
-          "<th class='num'>vs ours</th></tr>"
-          "<tr><td><b>S11-W24-KD (ours)</b></td><td class='num good'>%.3f ms</td>"
-          "<td class='num'>1347/1347</td><td class='dim num'>&mdash;</td></tr>" % b["latency_ms"])
-    for k, label in (("nafnet", "NAFNet"), ("promptir", "PromptIR"), ("restormer", "Restormer")):
-        e = lat.get(k, {})
-        if e.get("latency_ms"):
-            cls = "bad" if e["latency_ms"] > 50 else ""
-            h += ("<tr><td>%s</td><td class='num %s'>%.3f ms</td><td class='num'>%d/%d</td>"
-                  "<td class='num %s'>%.0f&times;</td></tr>"
-                  % (label, cls, e["latency_ms"], e.get("layers", 0), e.get("layers", 0),
-                     cls, e["latency_ms"] / b["latency_ms"]))
-    h += ("<tr><td>AdaIR (teacher)</td><td colspan='3' class='bad'>cannot export &mdash; "
-          "value-dependent slice, then aten::fft_fft2</td></tr>"
-          "<tr><td>AirNet</td><td colspan='3' class='bad'>cannot export &mdash; "
-          "mmcv modulated_deform_conv2d (CUDA-only)</td></tr></table>")
-    return h
+# ----------------------------------------------------------------- page
+CSS = """
+*{box-sizing:border-box}
+body{margin:0;padding:0;background:#f6f8fb;color:#101828;
+ font:14px/1.6 ui-sans-serif,-apple-system,'Segoe UI',Roboto,sans-serif}
+.wrap{max-width:1500px;margin:0 auto;padding:0 26px 56px}
+.hero{background:linear-gradient(135deg,#0b1728 0%,#16304d 45%,#1b4a6b 100%);
+ color:#fff;padding:30px 26px 26px;margin-bottom:22px;
+ border-bottom:1px solid rgba(255,255,255,.08)}
+.hero .in{max-width:1500px;margin:0 auto}
+.hero h1{margin:0 0 6px;font-size:25px;font-weight:660;letter-spacing:-.4px}
+.hero p{margin:0;color:#a9c4dc;font-size:13px}
+.hero .tg{display:inline-block;margin-top:12px;padding:5px 13px;border-radius:999px;
+ background:rgba(255,255,255,.11);font-size:12px;color:#d6e6f5;
+ border:1px solid rgba(255,255,255,.14)}
+h2{font-size:12px;margin:30px 0 10px;color:#475467;font-weight:680;
+ text-transform:uppercase;letter-spacing:.9px}
+.card{background:#fff;border:1px solid #e4e7ec;border-radius:14px;padding:18px 20px;
+ margin:12px 0;box-shadow:0 1px 3px rgba(16,24,40,.05)}
+.armhd{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:2px}
+.armhd h3{margin:0;font-size:18px;font-weight:680;letter-spacing:-.2px}
+.chip{padding:3px 10px;border-radius:999px;font-size:11px;font-weight:650}
+.run{background:linear-gradient(135deg,#d1fae5,#a7f3d0);color:#065f46}
+.idle{background:#f2f4f7;color:#667085}
+.note{color:#475467;font-size:12.5px;margin:4px 0 0;max-width:96ch}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));
+ gap:10px;margin:14px 0 6px}
+.tile{border:1px solid #e4e7ec;border-radius:11px;padding:11px 13px;
+ background:linear-gradient(180deg,#fff,#fbfcfe)}
+.tile .k{font-size:10.5px;color:#667085;text-transform:uppercase;letter-spacing:.7px}
+.tile .v{font-size:21px;font-weight:690;font-variant-numeric:tabular-nums;margin-top:3px}
+.tile .s{font-size:11px;color:#98a2b3;font-variant-numeric:tabular-nums}
+.good{color:#067647}.bad{color:#b42318}.dim{color:#98a2b3}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:8px}
+.pan{border:1px solid #eef1f5;border-radius:11px;padding:8px 6px 4px;background:#fff}
+.pan .t{font-size:11.5px;font-weight:660;color:#344054;text-align:center;margin-bottom:2px}
+svg{width:100%;height:auto;display:block}
+.tk{font-size:8.5px;fill:#98a2b3;font-family:ui-monospace,monospace}
+.tl{font-size:10px;font-weight:660;font-family:ui-monospace,monospace}
+.lg{display:flex;gap:16px;flex-wrap:wrap;font-size:11.5px;color:#475467;margin-top:10px}
+.lg i{display:inline-block;width:15px;height:3px;border-radius:2px;vertical-align:middle;
+ margin-right:5px}
+.bar{height:7px;background:#eef1f5;border-radius:4px;overflow:hidden;margin-top:7px}
+.bar>i{display:block;height:100%;border-radius:4px;
+ background:linear-gradient(90deg,#2a78d6,#38bdf8)}
+table{border-collapse:collapse;width:100%;font-size:12.5px;margin-top:6px}
+th{text-align:left;color:#667085;font-weight:640;padding:7px 10px;font-size:10.5px;
+ text-transform:uppercase;letter-spacing:.6px;border-bottom:1px solid #e4e7ec}
+td{padding:6px 10px;border-bottom:1px solid #f2f4f7;font-variant-numeric:tabular-nums}
+tr:last-child td{border-bottom:none}
+code{background:#f2f4f7;padding:1px 6px;border-radius:4px;font-size:11.5px}
+"""
 
 
 def main():
     arms = gather()
+    ctl = load_hist(CONTROL)
     noise = control_noise()
     now = datetime.datetime.now()
+
+    live = [(n, c, s, d) for n, c, s, d in ARMS if n in arms]
+    body = ""
+
+    # ---- status tiles
+    body += "<h2>Live</h2><div class='tiles'>"
+    for name, colour, short, _d in ARMS:
+        a = arms.get(name)
+        it = a["it"] if a else 0
+        st = ("<span class='chip run'>training</span>" if a and a["live"]
+              else "<span class='chip idle'>waiting for first checkpoint</span>")
+        body += ("<div class='tile'><div class='k'>%s &middot; %s</div>"
+                 "<div class='v' style='color:%s'>%s</div>"
+                 "<div class='s'>of 90,000 &middot; %s</div>"
+                 "<div class='bar'><i style='width:%.1f%%'></i></div>"
+                 "<div class='s' style='margin-top:7px'>%s</div></div>"
+                 % (esc(name), esc(a["host"]) if a else "queued", colour,
+                    "{:,}".format(it), esc(short), 100.0 * it / TARGET, st))
+    body += "</div>"
+
+    # ---- per-arm charts
+    for name, colour, short, desc in ARMS:
+        a = arms.get(name)
+        body += ("<div class='card'><div class='armhd'><h3>%s</h3>"
+                 "<span class='chip' style='background:%s22;color:%s'>vs S11-W24-KD</span>"
+                 "</div><p class='note'>%s</p>" % (esc(name), colour, colour, esc(desc)))
+        if not a:
+            body += ("<p class='note dim' style='margin-top:12px'>No checkpoint yet &mdash; "
+                     "the first one lands at iteration 3,000.</p></div>")
+            continue
+        rows = []
+        body += "<h2 style='margin-top:16px'>PSNR against the teacher target</h2><div class='grid4'>"
+        for gi, (task, idx) in enumerate(TASKS):
+            body += ("<div class='pan'><div class='t'>%s</div>%s</div>"
+                     % (task, chart_abs(name, colour, a["series"], ctl, idx, task,
+                                        "%s%d" % (name.replace("-", ""), gi))))
+        body += "</div>"
+        body += ("<div class='lg'><span><i style='background:%s'></i>%s</span>"
+                 "<span><i style='background:%s'></i>S11-W24-KD (control)</span>"
+                 "<span><i style='background:%s'></i>teacher target</span></div>"
+                 % (colour, esc(name), CTRL_C, GOOD))
+
+        body += ("<h2 style='margin-top:22px'>Difference from the control</h2>"
+                 "<div class='grid4'>")
+        for task, idx in TASKS:
+            svg, last, bnd = chart_delta(name, colour, a["series"], ctl, noise, idx, task)
+            body += ("<div class='pan'><div class='t'>%s%s</div>%s</div>"
+                     % (task,
+                        "" if last is None else
+                        " <span class='%s'>%+.3f</span>"
+                        % (("good" if last > 0 else "bad")
+                           if (bnd is not None and abs(last) > bnd) else "dim", last),
+                        svg or "<p class='note dim'>no shared checkpoint yet</p>"))
+            rows.append((task, last, bnd))
+        body += "</div>"
+        body += ("<div class='lg'><span><i style='background:%s'></i>delta</span>"
+                 "<span><i style='background:%s;opacity:.35'></i>control's own seed-to-seed "
+                 "disagreement &mdash; inside it means no effect</span></div>" % (GOOD, BAND_C))
+
+        # table view (satisfies the contrast-relief rule and gives copyable numbers)
+        last_it = max(a["series"])
+        body += ("<table><tr><th>@ %s iters</th><th>PSNR</th><th>vs control</th>"
+                 "<th>noise band</th><th>verdict</th><th>gap to teacher</th></tr>"
+                 % "{:,}".format(last_it))
+        for (task, idx), (_t, dv, bd) in zip(TASKS, rows):
+            v = val(a["series"][last_it], idx)
+            vd = ("&mdash;" if dv is None or bd is None else
+                  ("<b class='%s'>outside</b>" % ("good" if dv > 0 else "bad")
+                   if abs(dv) > bd else "<span class='dim'>inside</span>"))
+            body += ("<tr><td>%s</td><td>%.4f</td><td class='%s'>%s</td><td class='dim'>%s"
+                     "</td><td>%s</td><td class='%s'>%+.4f</td></tr>"
+                     % (task, v,
+                        "dim" if dv is None or bd is None or abs(dv) <= bd
+                        else ("good" if dv > 0 else "bad"),
+                        "&mdash;" if dv is None else "%+.4f" % dv,
+                        "&mdash;" if bd is None else "&plusmn;%.4f" % bd, vd,
+                        "good" if v - TEACHER[task] >= 0 else "bad", v - TEACHER[task]))
+        body += "</table></div>"
+
     nb = ""
     if noise:
         k = max(noise)
-        nb = ("Control seed disagreement at %s iters: denoise %.3f, derain %.3f, "
-              "dehaze %.3f dB." % ("{:,}".format(k), *noise[k]))
+        nb = ("control seed-to-seed disagreement @ %s: %.3f / %.3f / %.3f dB"
+              % ("{:,}".format(k), *noise[k]))
 
-    html = """<!doctype html><html><head><meta charset="utf-8">
-<meta http-equiv="refresh" content="120"><title>FYP dashboard</title>
-<style>%s</style></head><body>
-<h1>Degradation-Adaptive Mobile Image Restoration</h1>
-<div class="sub">generated %s &middot; auto-refresh 2 min &middot;
-teacher AdaIR <code>adair3d</code> = 31.253 / 38.641 / 30.072 &middot; %s</div>
+    page = ("<!doctype html><html lang='en'><head><meta charset='utf-8'>"
+            "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+            "<meta http-equiv='refresh' content='90'>"
+            "<title>FYP live &middot; closing the teacher gap</title>"
+            "<style>%s</style></head><body>"
+            "<div class='hero'><div class='in'><h1>Closing the gap to AdaIR</h1>"
+            "<p>Live training &middot; generated %s &middot; auto-refresh 90s</p>"
+            "<div class='tg'>teacher <code style='background:rgba(255,255,255,.12);"
+            "color:#eaf3fb'>adair3d</code> &nbsp;31.253 / 38.641 / 30.072 dB"
+            "&nbsp; &middot; &nbsp;%s</div></div></div>"
+            "<div class='wrap'>%s</div></body></html>"
+            % (CSS, now.strftime("%Y-%m-%d %H:%M:%S"), esc(nb), body))
 
-<h2>Running now</h2>
-%s
-
-<h2>Every arm against its control</h2>
-<div class="sub">All three live arms share one control, <b>S11-W24-KD</b>, which is the only
-arm here with two seeds. The shaded band on each difference plot is that control's own
-seed-to-seed disagreement &mdash; the honest bar, not a floor borrowed from another
-training window.</div>
-%s
-
-<h2>Completed arms, clean re-score</h2>
-%s
-
-<h2>On device</h2>
-%s
-</body></html>""" % (CSS, now.strftime("%Y-%m-%d %H:%M:%S"), nb,
-                     section_running(arms), section_vs_control(arms, noise),
-                     section_finished(arms), section_device())
-
-    open(os.path.join(OUT_DIR, "index.html"), "w", encoding="utf8").write(html)
-    live = sum(1 for a in arms.values() if a["live"])
-    print("wrote %s/index.html  (%d live, %d arms, %d control seed-pairs)"
-          % (OUT_DIR, live, len(arms), len(noise)))
+    open(os.path.join(OUT_DIR, "index.html"), "w", encoding="utf8").write(page)
+    print("wrote %s/index.html  (%d/%d arms have data, %d control seed-pairs)"
+          % (OUT_DIR, len(live), len(ARMS), len(noise)))
 
 
 if __name__ == "__main__":
