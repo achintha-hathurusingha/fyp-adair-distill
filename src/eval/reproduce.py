@@ -5,8 +5,12 @@ PSNR per task. On failure, ``--grid`` sweeps the metric conventions and reports
 which combination reproduces — the setting that reproduces published numbers is
 the correct setting, by definition.
 
-    python -m src.eval.reproduce --checkpoint data/ckpt/inference/adair3d.pth
-    python -m src.eval.reproduce --checkpoint ... --grid --task denoise_s15
+    python -m src.eval.reproduce
+    python -m src.eval.reproduce --grid --task denoise_bsd68_s15
+
+With no ``--checkpoint``, the all-in-one teacher resolves through
+``src.utils.config.teacher_checkpoint`` -- the one canonical resolver -- so
+no checkpoint path or file extension is hardcoded here.
 """
 from __future__ import annotations
 
@@ -21,7 +25,7 @@ from src.data.datasets import build_dataset
 from src.eval.evaluate import evaluate, format_table
 from src.eval.metrics import ADAIR_DEFAULT, MetricConfig
 from src.models.teacher_wrapper import load_teacher
-from src.utils.config import REPO_ROOT, load_paths
+from src.utils.config import REPO_ROOT, load_paths, teacher_checkpoint
 from src.utils.seeding import seed_everything
 
 #: Published AdaIR 3-degradation results (paper Table, figs/adair3d.PNG).
@@ -44,9 +48,9 @@ def build_tasks(data_root: Path, seed_mode: str) -> dict[str, object]:
             "denoise", data_root / "test" / "denoise" / "bsd68",
             sigma=sigma, seed_mode=seed_mode)
     tasks["derain_rain100l"] = build_dataset(
-        "derain", data_root / "test" / "derain" / "Rain100L")
+        "derain", data_root / "test" / "derain" / "rain100L")
     tasks["dehaze_sots"] = build_dataset(
-        "dehaze", data_root / "test" / "dehaze")
+        "dehaze", data_root / "test" / "dehaze" / "sots_clean")
     return tasks
 
 
@@ -109,7 +113,9 @@ def sweep_conventions(checkpoint: Path, data_root: Path, *, device: str,
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="Gate G3 reproduction.")
-    ap.add_argument("--checkpoint", default="data/ckpt/inference/adair3d.pth")
+    ap.add_argument("--checkpoint", default=None,
+                    help="checkpoint to evaluate; defaults to the all-in-one "
+                         "teacher resolved via teacher_checkpoint('all_in_one')")
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     ap.add_argument("--seed-mode", default="filename", choices=["filename", "global"])
     ap.add_argument("--task", default=None, help="evaluate only this task")
@@ -123,9 +129,12 @@ def main() -> None:
     data_root = Path(load_paths()["data_root"])
     if not data_root.is_absolute():
         data_root = REPO_ROOT / data_root
-    checkpoint = Path(args.checkpoint)
-    if not checkpoint.is_absolute():
-        checkpoint = REPO_ROOT / checkpoint
+    if args.checkpoint:
+        checkpoint = Path(args.checkpoint)
+        if not checkpoint.is_absolute():
+            checkpoint = REPO_ROOT / checkpoint
+    else:
+        checkpoint = teacher_checkpoint("all_in_one")
 
     if args.grid:
         if not args.task:

@@ -28,15 +28,15 @@ from src.eval.evaluate import evaluate
 from src.eval.metrics import ADAIR_DEFAULT
 from src.eval.reproduce import build_tasks
 from src.models.teacher_wrapper import load_teacher
-from src.utils.config import REPO_ROOT, load_paths
+from src.utils.config import REPO_ROOT, load_paths, teacher_checkpoint
 from src.utils.seeding import seed_everything
 
-#: Which specialist checkpoint serves which task.
-SPECIALISTS = {
-    "denoise": "adair-single-denoise.pth",
-    "derain": "adair-single-derain.pth",
-    "dehaze": "adair-single-dehaze.pth",
-}
+#: Task families with a released single-task specialist. The checkpoint
+#: filename for each resolves through ``teacher_checkpoint`` (the `teachers`
+#: block of configs/paths.yaml), so no filename or extension is hardcoded
+#: here -- the previous hardcoded ``adair-single-*.pth`` names never matched
+#: the released ``.ckpt`` files on disk, so this script had never run.
+SPECIALIST_FAMILIES = ("denoise", "derain", "dehaze")
 #: Decision thresholds on the mean PSNR advantage, in dB.
 THRESHOLD_STRONG = 0.5
 THRESHOLD_MARGINAL = 0.2
@@ -47,10 +47,31 @@ def task_family(name: str) -> str:
     return name.split("_", 1)[0]
 
 
+def resolve_checkpoint(task: str, ckpt_dir: Path | None,
+                       name: str | None) -> Path:
+    """Locate the checkpoint for ``task``, preferring explicit overrides.
+
+    With neither override given, defers to ``teacher_checkpoint`` rather
+    than assuming a directory or a file extension.
+    """
+    if name:
+        path = Path(name)
+        if not path.is_absolute():
+            path = (ckpt_dir or REPO_ROOT) / path
+        return path
+    if ckpt_dir:
+        return ckpt_dir / teacher_checkpoint(task).name
+    return teacher_checkpoint(task)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="Specialist vs all-in-one gap.")
-    ap.add_argument("--ckpt-dir", default="data/ckpt/inference")
-    ap.add_argument("--all-in-one", default="adair3d.pth")
+    ap.add_argument("--ckpt-dir", default=None,
+                    help="directory holding the checkpoints; defaults to the "
+                         "adair_weights_root from configs/paths.yaml")
+    ap.add_argument("--all-in-one", default=None,
+                    help="all-in-one checkpoint filename; defaults to the "
+                         "teachers.all_in_one entry in configs/paths.yaml")
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--seed", type=int, default=0)
@@ -60,19 +81,30 @@ def main() -> None:
     data_root = Path(load_paths()["data_root"])
     if not data_root.is_absolute():
         data_root = REPO_ROOT / data_root
-    ckpt_dir = Path(args.ckpt_dir)
-    if not ckpt_dir.is_absolute():
-        ckpt_dir = REPO_ROOT / ckpt_dir
+    ckpt_dir = None
+    if args.ckpt_dir:
+        ckpt_dir = Path(args.ckpt_dir)
+        if not ckpt_dir.is_absolute():
+            ckpt_dir = REPO_ROOT / ckpt_dir
 
     tasks = build_tasks(data_root, seed_mode="filename")
-    all_in_one = load_teacher(ckpt_dir / args.all_in_one, device=args.device)
+    all_in_one = load_teacher(
+        resolve_checkpoint("all_in_one", ckpt_dir, args.all_in_one),
+        device=args.device)
 
     rows = []
     for name, dataset in tasks.items():
         family = task_family(name)
-        spec_file = ckpt_dir / SPECIALISTS[family]
+        if family not in SPECIALIST_FAMILIES:
+            print(f"[gap] SKIP {name}: no specialist for family {family!r}")
+            continue
+        try:
+            spec_file = resolve_checkpoint(family, ckpt_dir, None)
+        except (FileNotFoundError, ValueError) as exc:
+            print(f"[gap] SKIP {name}: {exc}")
+            continue
         if not spec_file.exists():
-            print(f"[gap] SKIP {name}: {spec_file.name} not found")
+            print(f"[gap] SKIP {name}: {spec_file} not found")
             continue
         specialist = load_teacher(spec_file, device=args.device)
 
