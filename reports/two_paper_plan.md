@@ -1679,3 +1679,50 @@ should not be re-litigated:
   branches and the sum**, because that is what keeps the multi-branch bank exactly mergeable
   into one Conv at export. Our arms run **k = 7**, the weakest of the three. Any cross-band
   nonlinearity must sit outside the merge path or the deployability argument breaks.
+
+---
+
+### 2026-09-07 — S17-W24-DFMG seed 0 complete (90,000): the block HURTS at width 24, on all three tasks
+
+**Arm:** S17-W24-DFMG (S11-W24-KD + the decoder frequency-mining gate, +41,912 params,
++0.252%, +5.87% MACs). Final iteration 90,000. Checkpoint
+`runs/s17_w24_dfmg/S17-W24-DFMG/S17-W24-DFMG_seed0_20260907_071901/last.pth`.
+Paired against `S11-W24-KD` seed 0 -- same seed, clean roots both sides, 13 matched
+evaluations over 54k-90k.
+
+| task | paired delta | per-eval SD | t (block-of-4) | sign |
+|---|---:|---:|---:|---:|
+| denoise | **-0.0146** | 0.0017 | -22.6 | 13/13 |
+| derain | **-0.1990** | 0.0162 | -25.3 | 13/13 |
+| **dehaze** | **-0.7520** | 0.2146 | **-30.3** | 13/13 |
+
+Final-weight clean re-score: **30.943 / 36.030 / 29.568** against the control's
+30.9588 / 36.2222 / 30.3717 -- deltas -0.016 / -0.192 / -0.804, agreeing with the paired
+history by a second route.
+
+**Verdict, in two parts, and the distinction matters.**
+
+1. **As a test of the DFMG DESIGN this is uninterpretable**, and was labelled so before the
+   run finished. S17 trained with the band/channel layout bug: `bank = Conv2d(C, B*C, k,
+   groups=C)` is channel-major while `_oriented_bandpass_init` wrote band-major, so every
+   channel held **1 distinct filter of 4**. The oriented band-pass prior the block is built
+   around was never installed. Fixed after this run started; the fix is not in this arm.
+2. **As a test of the block WE ACTUALLY SHIPPED it is decisive and negative.** At width 24,
+   where distillation has already closed dehaze to -0.065 dB of the teacher, the block costs
+   **-0.752 dB on dehaze** at 13/13 sign consistency. On the 7.45M model the same block was
+   a seed-dependent coin flip (+0.42 / -0.42); on the stronger student it is consistently
+   harmful. That is a coherent picture: a degenerate, rank-1-per-channel bank injects
+   modulation the network must work around, and the more competent the host model, the more
+   it costs.
+
+**Consequence.** Do not ship the block, and do not read this as evidence about oriented band
+decomposition. The design has still never been tested. The next DFMG arm must carry the
+layout fix, and per the derivation in `cvpr2027/theory/band_decomposition.md` also needs
+orders-1+2 steerable atoms -- because even the repaired init leaves bands 1-3 linearly
+dependent (three oriented atoms at 0/60/120 span a 2-D space; Gram lambda_min = 7.77e-16,
+against 0.324 for the steerable set).
+
+**Cost note for whatever replaces it:** the gate measured this block at +5.87% MACs, inside
+the +8.00% budget, but a dense k=11 bank would be +13.15% and CONDITIONAL. A rank-2
+separable k=11 bank is +5.36% -- cheaper than the dense k=7 this arm ran, and exact at every
+orientation, since oriented atoms are exactly rank 2 (residual 1.14e-16).
