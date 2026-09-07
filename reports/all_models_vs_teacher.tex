@@ -138,6 +138,11 @@ Denoise & $-0.0004$ ~($t=-0.2$, n.s.)   & $-0.0060$ ~($t=-3.4$, 12/13)  & $-0.00
 Dehaze  & $+0.404$ & \gp{$-0.301$} & $+0.052$\\
 Derain  & $-0.060$ & $+0.270$ & $+0.105$\\
 Denoise & $+0.004$ & $-0.007$ & $-0.002$\\
+\midrule
+\multicolumn{4}{@{}l@{}}{\footnotesize\itshape The same block at width 24 (S17), paired vs S11-W24-KD seed 0 --- negative on all three:}\\
+Dehaze  & \gp{$-0.7520$} ~($t=-30.3$, 13/13) & \multicolumn{2}{l}{\footnotesize single seed; layout bug present} \\
+Derain  & \gp{$-0.1990$} ~($t=-25.3$, 13/13) & \multicolumn{2}{l}{} \\
+Denoise & \gp{$-0.0146$} ~($t=-22.6$, 13/13) & \multicolumn{2}{l}{} \\
 \bottomrule
 \end{tabular}
 \captionof{table}{\texttt{B0V3-DFMG} minus its \texttt{B0V3} control at the \emph{same seed},
@@ -220,12 +225,21 @@ arithmetically correct and both meaningless as evidence about the block. \textbf
 \emph{within} a seed is not evidence \emph{across} seeds}, and the more reproducible the
 training, the more dangerous that confusion becomes.
 
-\textcolor{run}{\textbf{In flight.}} \texttt{S17-W24-DFMG} --- the same frequency block at
-width 24 --- is training on devon at \textbf{seed 0}, currently iteration $30{,}000$ of
-$90{,}000$. It is a \emph{single-seed} paired test of a block whose measured seed-to-seed
-swing on dehaze is $\pm0.42$\,dB, so \textbf{one seed cannot settle whether it helps}, however
-large its paired $t$ comes out. It will not be reported as a positive or a negative result
-without a second seed.
+\textbf{S17-W24-DFMG finished} at $90{,}000$ on 2026-09-07. Paired against
+\texttt{S11-W24-KD} seed 0 over 13 matched evaluations it is negative on \emph{every} task
+at 13/13 sign consistency: denoise $-0.0146$, derain $-0.1990$, dehaze $\mathbf{-0.7520}$\,dB
+($t=-30.3$). A final-weight clean re-score agrees by a second route.
+
+\textcolor{run}{\textbf{But it does not test the design.}} After it started, the block was
+found to carry a band/channel \emph{layout} bug: \texttt{bank = Conv2d(C, B*C, k, groups=C)}
+is channel-major while the oriented initialiser wrote band-major, so \textbf{every channel
+held one distinct filter out of four}. The bank was rank-1 per channel and the
+separable-oriented prior the block is built around was never installed --- in this arm or in
+any earlier DFMG arm. What S17 measures is the block \emph{we shipped}, and there the verdict
+is decisive: on the 7.45M model it was a seed coin flip ($\pm0.42$\,dB), and on the stronger
+student, where distillation has already closed dehaze to $-0.065$\,dB of the teacher, it
+costs $-0.752$\,dB. The more competent the host model, the more the degenerate block costs.
+The design itself remains untested.
 
 Protocols differ by row and are recorded in the source table
 (\texttt{reports/all\_models\_vs\_teacher.txt}): \emph{clean re-score} (final weights,
