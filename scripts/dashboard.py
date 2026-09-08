@@ -74,6 +74,24 @@ ARMS = [
      "accelerator. This is a FRESH cosine to 180k, not a resume -- so its reading at 90k "
      "is NOT comparable to the control at 90k (it sits at a higher LR there). Compare "
      "FINAL vs FINAL. PRE-REGISTERED BAR: > 0.402 dB of mean gap.", 180000),
+    ("S21-DLW", "#7a5af8",
+     "derain gets a real vote in the encoder",
+     "QUEUED behind S11-W32-KD on devon. Per-task GT loss weight, derain 4.0 -- and note "
+     "this is NOT the sampler weight S13-DW used: batch composition stays byte-identical "
+     "to the control at 5.33 slots per task, only the reduction changes. The reason is a "
+     "measurement on our own checkpoint, not an argument: per-task gradients are "
+     "near-ORTHOGONAL (all 24 pairwise cosines across 8 module groups within ~2 SE of "
+     "zero, derain|dehaze if anything POSITIVE at +0.045), so gradient surgery has nothing "
+     "to repair -- but derain writes just 3.5% of the shared encoder against dehaze's "
+     "89.5%, and 1.8% of the stem against 94.9%. Derain is not losing a tug-of-war; it has "
+     "almost no vote. Weight 4.0 takes its share of the reduction from 31.2% to 64.5% "
+     "while the loss SCALE moves by 0.1%, so the effective LR is unchanged and the arm is "
+     "not confounded with a step-size change. Zero deployment cost: no params, no MACs, no "
+     "new ONNX ops. BAR: derain >= 36.44 dB (+0.30 over the 3-seed control mean 36.1428, "
+     "3.2 SE); GUARD mean3 must not fall more than 0.20 dB. WATCH THE FAILURE MODE: derain "
+     "has only 200 unique training images and the single-task arm already overfits by "
+     "iteration 27,000, so a louder gradient on a memorised set may buy training loss and "
+     "no test PSNR.", 90000),
 ]
 
 INK, SUB, MUT = "#101828", "#475467", "#98a2b3"
