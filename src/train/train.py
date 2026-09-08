@@ -619,6 +619,22 @@ ARMS: dict[str, dict] = {
                  "deep_clamp_bound": 32.0},
               "config": "configs/train/s21_dlw.yaml",
               "desc": "S2.1: per-task GT loss weight, derain 4.0; control S11-W24-KD"},
+    # Global-mean loss term. Dehaze error is dominated by a smooth veil: one
+    # global scalar per image is worth +2.290 dB on dehaze against +0.052 on
+    # derain, and 78.3% of the dehaze residual's energy is in 64px block means.
+    # Charbonnier targets the median and ignores the global mean; PSNR punishes
+    # it. Bar: dehaze > +1.00 dB (0.30 dB would need 30 seeds to resolve).
+    "S26-GML": {"norm": {"arch": "student_v3", "width": 24,
+                 "enc_blk_nums": [2, 2, 4, 8], "middle_blk_num": 12,
+                 "dec_blk_nums": [2, 2, 2, 2],
+                 "use_dcp_prior": True, "use_strip_pool": True,
+                 "use_oriented_streak": True,
+                 "norm_type": "layernorm2d",
+                 "full_res_norm_type": "affine_clamp",
+                 "clamp_bound": 8.0, "enc_clamp_stages": [3],
+                 "deep_clamp_bound": 32.0},
+              "config": "configs/train/s26_gml.yaml",
+              "desc": "S2.6: global-mean loss term; control S11-W24-KD"},
     "B0V3M": {"norm": {"arch": "student_v3",
                        "use_dcp_prior": True,
                        "use_strip_pool": True,

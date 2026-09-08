@@ -92,6 +92,23 @@ ARMS = [
      "has only 200 unique training images and the single-task arm already overfits by "
      "iteration 27,000, so a louder gradient on a memorised set may buy training loss and "
      "no test PSNR.", 90000),
+    ("S26-GML", "#0d9488",
+     "a global-mean loss term",
+     "QUEUED third on devon. Adds |mean(pred) - mean(clean)| per sample. It exists because "
+     "dehaze PSNR turns out to be ~78% a smooth low-frequency veil: one global scalar per "
+     "image is worth +2.290 dB on dehaze against +0.052 on derain and +0.002 on denoise, "
+     "and the MEDIAN dehaze image gains 1.50 dB from that one constant. Across six "
+     "checkpoints a run's dehaze PSNR is predicted by its mean global brightness error at "
+     "r = -0.9905, and de-veiling removes 82% of the cross-seed dehaze variance and 0% of "
+     "derain's. The term is missing because we train Charbonnier (~L1), which targets the "
+     "conditional MEDIAN and ignores the global mean, and report PSNR (~L2), which punishes "
+     "it -- and KD makes it worse, since the teacher's own dehaze output carries a "
+     "+6.46/255 offset at weight 1.0. BAR: dehaze > +1.00 dB, set high deliberately -- at a "
+     "pooled cross-seed dehaze SD of 0.4163, resolving 0.30 dB would need THIRTY seeds. "
+     "READ SSIM ALONGSIDE: a dehaze gain in PSNR but not in SSIM is a brightness-calibration "
+     "gain, not a dehazing gain. By that test our current student does NOT beat the teacher "
+     "on dehaze (30.372 vs 30.072 PSNR, but 0.9749 vs 0.9785 SSIM). Zero deployment cost.",
+     90000),
 ]
 
 INK, SUB, MUT = "#101828", "#475467", "#98a2b3"

@@ -334,6 +334,14 @@ class Trainer:
         # fixed buffer and never enters the exported graph.
         self.lf_weight = float(cfg.get("loss", {}).get("lf_weight", 0.0))
 
+        # Per-sample global-mean penalty. Charbonnier targets the conditional
+        # median and is indifferent to the global mean; PSNR punishes it. On
+        # dehaze that gap is worth 2.29 dB and carries ~80% of our cross-seed
+        # variance (reports/dehaze_instability.md). Weight 0 leaves the loss
+        # byte-identical.
+        self.mean_weight = float(cfg.get("loss", {}).get("mean_weight", 0.0))
+        self._mean_last = 0.0
+
         # Per-task weight on the GT reconstruction term. Distinct from
         # data.task_weights, which is a SAMPLER weight -- this one leaves batch
         # composition byte-identical and changes only the reduction. Absent or
@@ -781,6 +789,16 @@ class Trainer:
                 with torch.autocast("cuda", dtype=torch.bfloat16, enabled=self.amp):
                     pred = self.model(degraded)
                     loss = self._gt_loss(pred.float(), clean, _provenance)
+                    if self.mean_weight > 0:
+                        # |mean(pred) - mean(clean)| per sample, averaged over
+                        # the batch. Per-pixel this gradient is tiny but it is
+                        # perfectly correlated across every pixel, so it acts
+                        # only on the DC component -- the one term Charbonnier
+                        # does not constrain.
+                        _dm = (pred.float().mean(dim=(1, 2, 3))
+                               - clean.float().mean(dim=(1, 2, 3))).abs().mean()
+                        loss = loss + self.mean_weight * _dm
+                        self._mean_last = float(_dm)
                     if self.aux_weight > 0:
                         # Purely a function of the STUDENT's own forward pass
                         # (`last_degradation_logits`, set as a side effect of

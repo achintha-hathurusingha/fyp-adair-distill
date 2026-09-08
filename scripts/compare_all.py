@@ -160,3 +160,60 @@ print(f"{'model':<{W}}{'denoise':>9}{'derain':>9}{'dehaze':>9}{'mean':>9}")
 print("-" * 118)
 for name, par, proto, status, dn, dr, dh, m in rows:
     print(f"{name:<{W}}{g(dn,T['dn']):>9}{g(dr,T['dr']):>9}{g(dh,T['dh']):>9}{g(m,T['mean']):>9}")
+
+
+# ---------------------------------------------------------------------------
+# Dehaze under SSIM as well as PSNR.
+#
+# reports/dehaze_instability.md establishes that dehaze PSNR mostly measures a
+# global brightness constant: one scalar per image is worth +2.290 dB on dehaze
+# against +0.052 on derain and +0.002 on denoise, and 78.3% of the dehaze
+# residual's energy is in 64px block means. Cross-seed, that veil carries 82%
+# of the dehaze variance and 0% of derain's. SSIM is blind to it and is 1.3x
+# more discriminative (effect/SD 4.41 vs 3.36).
+#
+# READ THE TWO TOGETHER: a dehaze gain that shows in PSNR but NOT in SSIM is a
+# brightness-calibration gain, not a dehazing gain.
+# ---------------------------------------------------------------------------
+_ssim = {}
+for _f in ("reports/arm_rescores.json", "reports/clean_eval_rescore.json"):
+    try:
+        for _k, _v in json.load(open(_f)).items():
+            if not isinstance(_v, dict):
+                continue
+            _c = _v.get("clean", _v)
+            if not isinstance(_c, dict):
+                continue
+            _sd, _sr = _c.get("ssim_dehaze"), _c.get("ssim_derain")
+            _pd = _c.get("psnr_dehaze")
+            if _sd is not None and _k not in _ssim:
+                _ssim[_k] = (_pd, _sd, _c.get("psnr_derain"), _sr)
+    except Exception:
+        pass
+
+if _ssim:
+    print("\n" + "=" * 118)
+    print("DEHAZE READ TWO WAYS  --  PSNR is ~78% a smooth veil; SSIM is blind to it")
+    print("=" * 118)
+    print(f"{'model':<{W}}{'dehaze PSNR':>13}{'dehaze SSIM':>13}"
+          f"{'derain PSNR':>13}{'derain SSIM':>13}")
+    print("-" * 118)
+    print(f"{'>> AdaIR TEACHER (adair3d)':<{W}}{T['dh']:>13.3f}"
+          f"{'0.9785':>13}{T['dr']:>13.3f}{'--':>13}")
+    print("-" * 118)
+    for _k in sorted(_ssim, key=lambda k: -(_ssim[k][1] or 0)):
+        _pd, _sd, _pr, _sr = _ssim[_k]
+        print(f"{_k:<{W}}"
+              f"{('  --  ' if _pd is None else '%13.3f' % _pd):>13}"
+              f"{('  --  ' if _sd is None else '%13.4f' % _sd):>13}"
+              f"{('  --  ' if _pr is None else '%13.3f' % _pr):>13}"
+              f"{('  --  ' if _sr is None else '%13.4f' % _sr):>13}")
+    print("-" * 118)
+    print("Seeds needed to resolve an effect at 80% power, a=0.05 two-sided,")
+    print("from the pooled cross-seed SDs of our only two 3-seed arms")
+    print("(dehaze 0.4163, derain 0.1896, denoise 0.0263 dB):")
+    print("      effect     dehaze   derain   denoise")
+    print("      0.30 dB        30        7         1")
+    print("      0.50 dB        11        3         1")
+    print("      1.00 dB         3        1         1")
+    print("A single-seed dehaze delta below ~1 dB is NOT a result. Say so.")
