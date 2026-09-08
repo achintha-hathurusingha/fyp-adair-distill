@@ -43,8 +43,17 @@ QUIET_S = 900          # history.json untouched this long => the run is done
 
 # arm -> (run glob, host, total_iters, control mean gap, bar text, bar test)
 ARMS = {
+    "S27-TGR": dict(
+        glob="runs/s27_tgr/*/*", host="devon", total=90000,
+        bar=("derain >= 36.44 dB on clean rain100L (+0.30 over the 3-seed control "
+             "mean of 36.1428, = 3.2 SE); GUARD mean3 must not fall more than "
+             "0.20 dB below 32.5176"),
+        test=lambda g: g["dr"] >= 36.44 and g["mean3"] >= 32.3176),
+    # STOPPED by instruction at 78,000 of 90,000. total lowered so the watcher
+    # recognises it as finished and writes its completion note rather than
+    # waiting forever for an iteration that will never arrive.
     "S11-W32-KD": dict(
-        glob="runs/s11_w32_kd/*/*", host="devon", total=90000,
+        glob="runs/s11_w32_kd/*/*", host="devon", total=78000,
         bar=("mean gap must beat S11-W24-KD's -0.8046 by > 0.402 dB "
              "(2 x SE of a single-draw difference at the pooled cross-seed SD "
              "of 0.2009), i.e. mean gap > -0.4026"),

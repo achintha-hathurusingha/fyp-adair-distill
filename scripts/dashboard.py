@@ -51,64 +51,60 @@ CONTROL_SEED1 = "runs/s11_w24_kd_s1/*/*/history.json"
 
 #: the live experiment only. Retired arms are deliberately absent.
 ARMS = [
-    ("S11-W32-KD", "#2a78d6",
-     "capacity x KD -- the empty cell",
-     "The one cell of the capacity x distillation grid that was never run: width 24 -> 32, "
-     "29,458,371 params, everything else byte-identical to the control. Corrected and "
-     "seed-matched, capacity is worth +0.4985 dB per 2.2x at GT-only and +0.6187 dB with "
-     "KD -- additive, with a +0.1202 dB interaction that is inside the 0.2009 dB pooled "
-     "cross-seed SD. What is unknown is whether capacity keeps paying above 16.63M. "
-     "PRE-REGISTERED BAR: > 0.402 dB of mean gap. Predicted +0.14 dB at the published "
-     "all-in-one scaling rate, +0.36 dB at our own -- the lower estimate is BELOW the bar, "
-     "so a null is the expected outcome and means ship w24. Deployment is measured, not "
-     "assumed: +1.7% device latency for +76% MACs, zero new ONNX op types, +11 min of "
-     "training. WATCH 21k-30k: the GT-only w32 run destabilised there at this exact LR "
-     "(max_grad_norm 208.96, pre-clamp 3279 against w24's worst of 7.81 / 403).", 90000),
+    ("S27-TGR", "#7a5af8",
+     "the missing action: a C x C mix, not a C-vector scale",
+     "LIVE on devon. Task-gated static channel routing at the full-res encoder and the "
+     "half- and full-res decoders. It exists because of a causal ablation of the teacher: "
+     "replacing MDTA's attention with the BEST POSSIBLE diagonal gate -- identity routing "
+     "handed the true per-channel magnitudes for free, i.e. strictly more capable than "
+     "NAFNet's SCA -- costs 15.153 dB on derain, 30x the pre-registered bar. The diagonal "
+     "direction has median cosine 0.065 with what MDTA actually emits. And the useful "
+     "routing is STATIC and TASK-SELECTED: a per-task fixed matrix recovers 71.6% of that, "
+     "while the WRONG task's matrix lands 1.49 dB BELOW no routing at all. Placement comes "
+     "from a double dissociation -- derain routing lives at the half-res decoder (-13.493 "
+     "derain vs -0.323 denoise), denoise at the full-res encoder, and the bottleneck is "
+     "FREE (-0.166). This is CondConv (NeurIPS 2019) restructured to blend OUTPUTS rather "
+     "than KERNELS, because NPUs require static quantisation and dynamically-weighted "
+     "convolutions are not statically quantisable -- we pay 3x on the mixing convs to be "
+     "deployable. FIRST BLOCK IN THIS PROJECT TO PASS THE EXPORT GATE: zero new ONNX op "
+     "types, +0.069% params, +3.64% MACs. BAR: derain >= 36.44 dB. TEMPER IT: MoCE-IR, the "
+     "closest published analogue, beats AdaIR by only +0.07 dB; the 71.6% assumed ORACLE "
+     "task labels while real routers go distributed; and our student is 2.4 dB off derain, "
+     "not 15, so a diagonal-gate net evidently compensates elsewhere.", 90000),
     ("S11-W24-KD-LONG", "#eb6834",
      "same arm, twice the schedule",
-     "total_iters 90k -> 180k, nothing else changed. Every capacity and KD conclusion we "
-     "have is measured at 90k, which is under half the field standard (Restormer 300k, "
-     "NAFNet 200k, AdaIR 150 epochs cosine to 180). Undertraining independently produces "
-     "BOTH symptoms we have been reading as capacity effects: a flat GT-only width curve, "
-     "and an inflated KD benefit at larger widths, since KD is a documented convergence "
-     "accelerator. This is a FRESH cosine to 180k, not a resume -- so its reading at 90k "
-     "is NOT comparable to the control at 90k (it sits at a higher LR there). Compare "
-     "FINAL vs FINAL. PRE-REGISTERED BAR: > 0.402 dB of mean gap.", 180000),
-    ("S21-DLW", "#7a5af8",
-     "derain gets a real vote in the encoder",
-     "QUEUED behind S11-W32-KD on devon. Per-task GT loss weight, derain 4.0 -- and note "
-     "this is NOT the sampler weight S13-DW used: batch composition stays byte-identical "
-     "to the control at 5.33 slots per task, only the reduction changes. The reason is a "
-     "measurement on our own checkpoint, not an argument: per-task gradients are "
-     "near-ORTHOGONAL (all 24 pairwise cosines across 8 module groups within ~2 SE of "
-     "zero, derain|dehaze if anything POSITIVE at +0.045), so gradient surgery has nothing "
-     "to repair -- but derain writes just 3.5% of the shared encoder against dehaze's "
-     "89.5%, and 1.8% of the stem against 94.9%. Derain is not losing a tug-of-war; it has "
-     "almost no vote. Weight 4.0 takes its share of the reduction from 31.2% to 64.5% "
-     "while the loss SCALE moves by 0.1%, so the effective LR is unchanged and the arm is "
-     "not confounded with a step-size change. Zero deployment cost: no params, no MACs, no "
-     "new ONNX ops. BAR: derain >= 36.44 dB (+0.30 over the 3-seed control mean 36.1428, "
-     "3.2 SE); GUARD mean3 must not fall more than 0.20 dB. WATCH THE FAILURE MODE: derain "
-     "has only 200 unique training images and the single-task arm already overfits by "
-     "iteration 27,000, so a louder gradient on a memorised set may buy training loss and "
-     "no test PSNR.", 90000),
+     "LIVE on qbits. total_iters 90k -> 180k, nothing else changed. Every capacity and KD "
+     "conclusion we have is measured at 90k, under half the field standard (Restormer 300k, "
+     "NAFNet 200k). Undertraining independently produces BOTH symptoms we have been reading "
+     "as capacity effects: a flat GT-only width curve, and an inflated KD benefit at larger "
+     "widths, since KD is a documented convergence accelerator. A fresh 180k cosine, not a "
+     "resume -- so its reading at 90k is NOT comparable to the control at 90k. Compare "
+     "FINAL vs FINAL. BAR: mean gap > 0.402 dB.", 180000),
+    ("S11-W32-KD", "#2a78d6",
+     "capacity x KD -- STOPPED at 78k of 90k",
+     "STOPPED BY INSTRUCTION at 78,000 of 90,000 to free devon for S27-TGR. Its 26 "
+     "checkpoints are still the only capacity-with-distillation data that exists, and they "
+     "say something clear: derain positive on EVERY checkpoint, flat at about +0.27 (3.3x "
+     "the measured derain cross-seed SD of 0.0819), denoise converged to +0.02, and dehaze "
+     "pure noise -- swinging within its own single-draw floor of 0.622 dB. The mean gap "
+     "reads negative only because that dehaze column drags it, and we now know dehaze PSNR "
+     "is ~78% a smooth brightness veil. So the arm fails its pre-registered MEAN bar while "
+     "carrying a real derain effect: the bar was set on the mean before we knew what the "
+     "dehaze column measures. Note also its LR was never retuned for width 32 -- the config "
+     "diff against w24 is one line -- and it destabilised at 15k (maxgn 162.6 against the "
+     "w24 control's worst-ever 7.81) before recovering by 21k.", 90000),
     ("S26-GML", "#0d9488",
      "a global-mean loss term",
-     "QUEUED third on devon. Adds |mean(pred) - mean(clean)| per sample. It exists because "
-     "dehaze PSNR turns out to be ~78% a smooth low-frequency veil: one global scalar per "
-     "image is worth +2.290 dB on dehaze against +0.052 on derain and +0.002 on denoise, "
-     "and the MEDIAN dehaze image gains 1.50 dB from that one constant. Across six "
-     "checkpoints a run's dehaze PSNR is predicted by its mean global brightness error at "
-     "r = -0.9905, and de-veiling removes 82% of the cross-seed dehaze variance and 0% of "
-     "derain's. The term is missing because we train Charbonnier (~L1), which targets the "
-     "conditional MEDIAN and ignores the global mean, and report PSNR (~L2), which punishes "
-     "it -- and KD makes it worse, since the teacher's own dehaze output carries a "
-     "+6.46/255 offset at weight 1.0. BAR: dehaze > +1.00 dB, set high deliberately -- at a "
-     "pooled cross-seed dehaze SD of 0.4163, resolving 0.30 dB would need THIRTY seeds. "
-     "READ SSIM ALONGSIDE: a dehaze gain in PSNR but not in SSIM is a brightness-calibration "
-     "gain, not a dehazing gain. By that test our current student does NOT beat the teacher "
-     "on dehaze (30.372 vs 30.072 PSNR, but 0.9749 vs 0.9785 SSIM). Zero deployment cost.",
-     90000),
+     "QUEUED. Adds |mean(pred) - mean(clean)| per sample. Dehaze PSNR is ~78% a smooth "
+     "low-frequency veil: one global scalar per image is worth +2.290 dB on dehaze against "
+     "+0.052 on derain and +0.002 on denoise, and the MEDIAN dehaze image gains 1.50 dB "
+     "from that one constant. Across six checkpoints a run's dehaze PSNR is predicted by "
+     "its mean global brightness error at r = -0.9905. The term is missing because we train "
+     "Charbonnier (~L1), which targets the conditional MEDIAN and ignores the global mean, "
+     "and report PSNR (~L2), which punishes it. BAR: dehaze > +1.00 dB -- set high because "
+     "at a pooled cross-seed dehaze SD of 0.4163, resolving 0.30 dB would need THIRTY "
+     "seeds. READ SSIM ALONGSIDE: a dehaze gain in PSNR but not SSIM is brightness "
+     "calibration, not dehazing.", 90000),
 ]
 
 INK, SUB, MUT = "#101828", "#475467", "#98a2b3"
