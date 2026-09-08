@@ -567,6 +567,33 @@ ARMS: dict[str, dict] = {
                  "enc_clamp_stages": [3], "deep_clamp_bound": 32.0},
               "config": "configs/train/s11_w32.yaml",
               "desc": "S1.1 scaling: w32, GT-only"},
+    # S1.2 at w32: the capacity x KD cell that has never been run. Single
+    # variable against S11-W24-KD (width 24 -> 32). 29,458,371 params.
+    # Pre-registered bar: > 0.402 dB of mean gap vs S11-W24-KD's -0.8046.
+    "S11-W32-KD": {"norm": {"arch": "student_v3", "width": 32,
+                 "enc_blk_nums": [2, 2, 4, 8], "middle_blk_num": 12,
+                 "dec_blk_nums": [2, 2, 2, 2],
+                 "use_dcp_prior": True, "use_strip_pool": True,
+                 "use_oriented_streak": True,
+                 "norm_type": "layernorm2d",
+                 "full_res_norm_type": "affine_clamp",
+                 "clamp_bound": 8.0, "enc_clamp_stages": [3],
+                 "deep_clamp_bound": 32.0},
+              "config": "configs/train/s11_w32_kd.yaml",
+              "desc": "S1.2 at w32: capacity x KD, the empty cell; control S11-W24-KD"},
+    # Same arm, 180k instead of 90k. Tests whether our capacity and KD results
+    # are a training-budget artifact -- 90k is under half the field standard.
+    "S11-W24-KD-LONG": {"norm": {"arch": "student_v3", "width": 24,
+                 "enc_blk_nums": [2, 2, 4, 8], "middle_blk_num": 12,
+                 "dec_blk_nums": [2, 2, 2, 2],
+                 "use_dcp_prior": True, "use_strip_pool": True,
+                 "use_oriented_streak": True,
+                 "norm_type": "layernorm2d",
+                 "full_res_norm_type": "affine_clamp",
+                 "clamp_bound": 8.0, "enc_clamp_stages": [3],
+                 "deep_clamp_bound": 32.0},
+              "config": "configs/train/s11_w24_kd_long.yaml",
+              "desc": "S1.2 at 180k: is the 90k budget the confound? control S11-W24-KD"},
     "B0V3M": {"norm": {"arch": "student_v3",
                        "use_dcp_prior": True,
                        "use_strip_pool": True,
