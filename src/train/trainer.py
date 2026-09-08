@@ -333,6 +333,24 @@ class Trainer:
         # objective sees the band the gap is actually in. Training-only: the blur is a
         # fixed buffer and never enters the exported graph.
         self.lf_weight = float(cfg.get("loss", {}).get("lf_weight", 0.0))
+
+        # Per-task weight on the GT reconstruction term. Distinct from
+        # data.task_weights, which is a SAMPLER weight -- this one leaves batch
+        # composition byte-identical and changes only the reduction. Absent or
+        # all-1.0 reproduces the unweighted loss exactly.
+        self.loss_task_weights = None
+        _ltw = (cfg.get("loss", {}) or {}).get("task_weights")
+        if _ltw:
+            from src.data.build import TASK_IDS
+            _unknown = set(_ltw) - set(TASK_IDS)
+            if _unknown:
+                raise ValueError(
+                    f"loss.task_weights names unknown task(s) {sorted(_unknown)}; "
+                    f"expected a subset of {sorted(TASK_IDS)}")
+            self.loss_task_weights = {TASK_IDS[k]: float(v)
+                                      for k, v in _ltw.items()}
+            self.log.info("per-task GT loss weights: %s",
+                     {k: float(v) for k, v in _ltw.items()})
         # Deep supervision for the progressive cascade: stage t is supervised against
         # the target LOW-PASSED at cutoff t, so early stages are asked only for the
         # coarse image and later stages for progressively finer detail. Coarse-to-fine
@@ -433,6 +451,37 @@ class Trainer:
         self.ema = EMA(self.model, tr.get("ema_decay", 0.999))
         self.criterion = build_loss(cfg.get("loss", {"name": "charbonnier"}))
         self.state = TrainState()
+
+    def _gt_loss(self, pred, clean, provenance):
+        """GT reconstruction loss, optionally re-weighted per task.
+
+        Weighted mean over samples: sum_t w_t*n_t*mean_t / sum_t w_t*n_t.
+        Normalising by sum(w*n) and NOT by B keeps the overall loss scale --
+        and so the effective learning rate -- unchanged when a weight is
+        raised, so the arm isolates re-balancing rather than confounding it
+        with a step-size change. With every weight 1.0 this is arithmetically
+        identical to criterion(pred, clean); with no weights configured it IS
+        that call.
+        """
+        if self.loss_task_weights is None:
+            return self.criterion(pred, clean)
+        if not (isinstance(provenance, dict) and "task" in provenance):
+            # Single-task loaders carry a sigma, not a task id. Nothing to
+            # weight; fall through rather than guess.
+            return self.criterion(pred, clean)
+        tids = provenance["task"].to(pred.device, non_blocking=True)
+        num = pred.sum() * 0.0     # keeps dtype/device and the graph alive
+        den = 0.0
+        for _t, _w in self.loss_task_weights.items():
+            m = (tids == _t)
+            n = int(m.sum())
+            if n == 0:
+                continue
+            num = num + _w * n * self.criterion(pred[m], clean[m])
+            den += _w * n
+        if den == 0.0:
+            return self.criterion(pred, clean)
+        return num / den
 
     def _lr_at(self, it: int) -> float:
         """Linear warmup then cosine decay."""
@@ -731,7 +780,7 @@ class Trainer:
 
                 with torch.autocast("cuda", dtype=torch.bfloat16, enabled=self.amp):
                     pred = self.model(degraded)
-                    loss = self.criterion(pred.float(), clean)
+                    loss = self._gt_loss(pred.float(), clean, _provenance)
                     if self.aux_weight > 0:
                         # Purely a function of the STUDENT's own forward pass
                         # (`last_degradation_logits`, set as a side effect of

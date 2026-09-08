@@ -594,6 +594,31 @@ ARMS: dict[str, dict] = {
                  "deep_clamp_bound": 32.0},
               "config": "configs/train/s11_w24_kd_long.yaml",
               "desc": "S1.2 at 180k: is the 90k budget the confound? control S11-W24-KD"},
+    # Per-task GT LOSS weight, derain 4.0 -- a mechanism this repo did not have.
+    # NOT data.task_weights (the SAMPLER weight S13-DW and DERAIN-W50 used):
+    # batch composition stays byte-identical to the control at 5.33 slots per
+    # task. Motivated by a measurement on our own checkpoint rather than an
+    # argument: per-task gradients are near-ORTHOGONAL (all 24 pairwise cosines
+    # across 8 module groups within ~2 SE of zero, derain|dehaze if anything
+    # POSITIVE at +0.045), so there is no destructive interference for gradient
+    # surgery to remove -- but derain writes only 3.5% of the shared encoder
+    # against dehaze's 89.5%, and 1.8% of `intro` against 94.9%. Derain is not
+    # losing a tug-of-war; it has almost no vote. Because the gradients are
+    # orthogonal, up-weighting it ADDS its direction without cancelling others.
+    # Zero deployment cost: no params, no MACs, no ONNX ops.
+    # BAR: derain >= 36.44 dB clean rain100L @90k (+0.30 vs the 3-seed control
+    # mean 36.1428 = 3.2 SE); GUARD mean3 must not fall more than 0.20 dB.
+    "S21-DLW": {"norm": {"arch": "student_v3", "width": 24,
+                 "enc_blk_nums": [2, 2, 4, 8], "middle_blk_num": 12,
+                 "dec_blk_nums": [2, 2, 2, 2],
+                 "use_dcp_prior": True, "use_strip_pool": True,
+                 "use_oriented_streak": True,
+                 "norm_type": "layernorm2d",
+                 "full_res_norm_type": "affine_clamp",
+                 "clamp_bound": 8.0, "enc_clamp_stages": [3],
+                 "deep_clamp_bound": 32.0},
+              "config": "configs/train/s21_dlw.yaml",
+              "desc": "S2.1: per-task GT loss weight, derain 4.0; control S11-W24-KD"},
     "B0V3M": {"norm": {"arch": "student_v3",
                        "use_dcp_prior": True,
                        "use_strip_pool": True,

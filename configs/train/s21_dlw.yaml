@@ -1,0 +1,193 @@
+# ############################################################################
+# S21-DLW -- per-task GT loss weight, derain 4.0. NOT a sampler weight.
+#
+# Built 2026-09-08. configs/train/s11_w24_kd.yaml with ONE block added,
+# loss.task_weights. `data.task_weights` is DELIBERATELY ABSENT: batch
+# composition stays byte-identical to the control at 5.33 samples per task.
+#
+# WHY, and it is a measurement rather than an argument. Per-task gradients on
+# the S11-W24-KD checkpoint are near-ORTHOGONAL -- all 24 pairwise cosines
+# across 8 module groups sit within ~2 SE of zero, and derain|dehaze is if
+# anything POSITIVE (+0.045). So there is no destructive interference for
+# gradient surgery to remove. What is pathological is MAGNITUDE:
+#     module      dehaze/derain norm     derain share of the update
+#     intro              53.9x                   1.8 %
+#     encoders           25.4x                   3.5 %
+#     decoders            3.5x                  20.2 %
+# Derain is not losing a tug-of-war; it has almost no vote in the shared
+# encoder -- the part that must build one representation for three
+# degradations, and the part that sets the low-frequency behaviour where the
+# error-spectrum decomposition puts 75% of the derain gap. Because the
+# gradients are orthogonal, up-weighting derain ADDS its direction without
+# cancelling anyone else's. That is the regime where loss rebalancing works.
+#
+# WHY A LOSS WEIGHT AND NOT THE SAMPLER. Derain has 200 unique training images
+# against denoise's 5,144 and dehaze's 72,135. At equal batch share that is
+# 4,800 passes over the derain set against 13.3 over dehaze. Sampler
+# reweighting (S13-DW, DERAIN-W50) buys derain gradient share only by
+# re-showing those same 200 images AND by cutting dehaze from 13.3 passes to
+# 10.0 -- starving the task with the thinnest unique coverage, which is the
+# likeliest reason S13-DW moved dehaze -0.48. A loss weight buys the same
+# share with data presentation unchanged.
+#
+# THE SAMPLER EVIDENCE IT BUILDS ON. Sampler reweighting is the only
+# intervention in this project with two independent same-seed positives at two
+# widths: DERAIN-W50 +0.4575 derain (w16, GT-only) and S13-DW +0.3436 (w24,
+# +KD). DERAIN-W50's recorded "FAILS both conditions" verdict compared a 60k
+# treatment against B0V3 seed 1 at 90k -- not iteration-matched, and against
+# the checkpoint formally withdrawn as a dehaze outlier on 2026-09-05. That
+# verdict does not survive the correct control.
+#
+# PRE-REGISTERED BAR. Derain >= 36.44 dB on clean rain100L at 90k, i.e.
+# >= +0.30 over the 3-seed control mean of 36.1428. That is 3.2 SE against the
+# single-vs-3-seed-mean SE of 0.0951, and 1.55x the conservative 0.193 derain
+# floor. GUARD: mean3 must not fall more than 0.20 dB (one pooled cross-seed
+# SD). Do NOT read the dehaze move either way -- at n=1 its SE is 0.418 dB, so
+# nothing below ~0.84 dB is adjudicable.
+#
+# DEPLOYMENT COST: ZERO. No parameters, no MACs, no ONNX operators. The
+# exported graph is structurally identical to S11-W24-KD -- 16,632,387 params,
+# 9.3275 G MACs @256^2, 28 op types, 1347/1347 layers on NPU, 4.835 ms. No
+# re-profile is needed and the >=97x latency claim is untouched.
+#
+# STRONGEST REASON IT FAILS. Gradient norm is not influence: AdamW's
+# per-parameter sqrt(v) normalisation partially launders scale, so a 4x weight
+# may move the converged solution far less than 4x. And a louder gradient on a
+# 200-image set that already overfits by iteration 27,000 may buy training loss
+# and no test PSNR. Even at the bar, +0.30 dB closes only 12% of the 2.42 dB
+# derain gap.
+# ############################################################################
+
+# ############################################################################
+# S11-W24-KD -- the w24 student with distillation re-attached. Built 2026-09-01.
+#
+# WHAT THIS IS. configs/train/s11_w24.yaml with ONE block added: the distill
+# block, copied verbatim from b0v3_kd_feat.yaml. Nothing else changes.
+#
+# s11_w24 ALREADY carries every degradation-matched operator the current w16
+# arms have -- use_dcp_prior, use_strip_pool, use_oriented_streak -- plus
+# identical norm_type, full_res_norm_type, clamp_bound, enc_clamp_stages and
+# deep_clamp_bound. The only thing it lacked was KD. So this is the whole of
+# "re-attach the current arms extra parts".
+#
+# WHY IT IS WORTH A CARD. It is S1.2 -- "does KD value change as the student
+# grows?" -- which has never been run. KD currently HURTS derain by 0.388 dB at
+# w16 multi-task and HELPS it by 0.225 dB at w16 single-task. If that reversal
+# is capacity contention, KD should hurt LESS at w24. If it hurts the same, the
+# cause is task interference and capacity is not the lever.
+#
+# ITS CONTROL ALREADY EXISTS. s11_w24 is GT-only, clean-eval, same 90k cosine,
+# same seed, and ran to 24k. So this arm forms a matched KD-vs-GT pair at w24
+# without spending anything on a control -- and a cleaner pair than the w16 one,
+# whose members were both scored on leaked sets and needed re-scoring.
+#
+# Student params 16,632,387 (KD adds none -- the teacher is frozen).
+# ############################################################################
+
+# S1.1 scaling arm, generated by scripts/make_s11_arms.py.
+# S1.1 scaling: w24, GT-only  (16,632,387 params)
+# Identical to b0v3.yaml except width/depth -- GT-only, same data,
+# same 90k cosine schedule, same seed.
+# B0V3 -- Student v3, GT-only. See reports/student_v3/design.md.
+#
+# Degradation-matched operators placed only where the current student
+# MEASURABLY fails its own GT-only baseline (cond_regression.md):
+#   denoise  ties      -> nothing added
+#   derain   -0.76dB   -> OrientedStreakGate at the 2 highest-res decoder stages
+#   dehaze   -0.55dB   -> dark_channel_prior at the stem + StripPoolingGate
+#                          at bottleneck and first decoder stage
+#
+# GT-ONLY ON PURPOSE. Feature-KD was measured NOT to help on this protocol
+# (kd_feature_multitask: ties on denoise, behind on derain/dehaze; and
+# teacher-experiments/test07_b reproduced the KD NO-GO with BOTH the
+# released and the frequency-fixed teacher, -0.79dB and -0.64dB vs the
+# no-KD baseline respectively). Adding KD here would confound an
+# architecture result with a distillation term that has never yet helped.
+# The comparison this arm is built for is B0V3 vs the B0V2 GT-only
+# baseline, single-variable: architecture.
+
+experiment: b0v3
+model: configs/model/nafnet_locked.yaml
+
+arch:
+  arch: student_v3          # routes build_model() to StudentV3
+  width: 24
+  enc_blk_nums: [2, 2, 4, 8]
+  middle_blk_num: 12
+  dec_blk_nums: [2, 2, 2, 2]
+  # Normalisation is IDENTICAL to the locked NAFNet config so it is not a
+  # confound. The remaining deep-stage LayerNorm2d is the largest NPU lever
+  # left (~394 CAUTION ops, findings F1) but changing it is a training-
+  # stability experiment of its own (F6), not part of this one.
+  norm_type: layernorm2d
+  full_res_norm_type: affine_clamp
+  clamp_bound: 8.0
+  enc_clamp_stages: [3]
+  deep_clamp_bound: 32.0
+  # degradation-matched operators (all three ablatable independently)
+  use_dcp_prior: true
+  use_strip_pool: true
+  use_oriented_streak: true
+
+data:
+  patch_size: 128
+  batch_size: 16
+  sigmas: [15, 25, 50]
+  mixed_task: true
+  tasks:
+    denoise: Train/Denoise
+    derain:  Train/Derain
+    dehaze:
+      input:  Train/Dehaze/synthetic
+      target: Train/Dehaze/clear
+  num_workers: 6
+  cache_budget_gb: 0.75
+
+optim:
+  name: adamw
+  lr: 1.0e-3
+  weight_decay: 1.0e-4
+  betas: [0.9, 0.9]
+  grad_clip: 1.0
+
+schedule:
+  name: cosine
+  total_iters: 90000    # matches B0V2-KD-FEAT exactly, for a like-for-like curve
+  warmup_iters: 3000
+  min_lr: 1.0e-6
+
+train:
+  accum_steps: 2
+  ema_decay: 0.999
+  amp: true
+  val_every: 3000
+  ckpt_every: 3000
+  seeds: [0]
+  track_clamp_engagement: true
+
+loss:
+  name: charbonnier
+  eps: 1.0e-3
+  # Reduction weights, NOT sampler weights. data.task_weights is absent by
+  # design so batch composition matches the control exactly.
+  task_weights:
+    denoise: 1.0
+    derain:  4.0
+    dehaze:  1.0
+
+distill:
+  teacher_task: all_in_one
+  weight: 1.0
+  feat_weight: 0.01
+
+eval:
+  harness: src/eval/evaluate.py
+  val_tasks:
+    # Leak-free sets. The former test/{derain,dehaze}/demo sets were carved out
+    # of the TRAINING corpora and multi-task runs never excluded them -- see
+    # scripts/fix_val_tasks.py. Training data is unchanged and still matches the
+    # published protocol (BSD400+WED / Rain100L-200 / OTS-72135).
+    denoise: test/denoise/bsd68      # 68 imgs; verified disjoint from BSD400+WED
+    derain:  test/derain/rain100L    # Rain100L TEST, 100 pairs; 0/200 content overlap
+    dehaze:  test/dehaze/sots_clean  # SOTS-outdoor minus the 75 scenes RESIDE leaks into OTS
+  test_sets: [bsd68, rain100L, sots_clean]
