@@ -20,7 +20,13 @@ try:
         if not isinstance(v, dict) or "clean" not in v:
             continue
         c = v["clean"]
-        add(arm, "7.45M", "clean re-score", "final @%s" % v.get("iteration", "90k"),
+        _nm = arm
+        if arm == "B0V3":
+            # runs/b0v3/.../B0V3_seed1_20260830_180851 -- dehaze 29.167, +0.86 dB
+            # above seeds 0 and 2. Withdrawn as a comparator by commit 91bfe35
+            # (2026-09-05). Kept visible so the row is not silently re-adopted.
+            _nm = arm + "  [seed1 - WITHDRAWN outlier, not a control]"
+        add(_nm, "7.45M", "clean re-score", "final @%s" % v.get("iteration", "90k"),
             c.get("psnr_denoise"), c.get("psnr_derain"), c.get("psnr_dehaze"), c.get("psnr"))
 except Exception as e:
     print("  (clean_eval_rescore unavailable:", e, ")")
@@ -41,6 +47,40 @@ try:
             dn, dr, dh, m)
 except Exception as e:
     print("  (s11_test_eval unavailable:", e, ")")
+
+# --- 2b. clean re-scores from arm_rescores.json ----------------------------
+# This is the file commit 91bfe35 wrote its withdrawal evidence into. Without
+# it the table cannot see the completed 90k S11-W24 GT-only arm or the fresh
+# B0V3 seed0/seed2 re-scores, i.e. exactly the rows that retract the capacity
+# claim the table prints.
+def _params_for(name):
+    n = name.lower()
+    if "w32" in n:
+        return "29.46M"
+    if "w24" in n:
+        return "16.63M"
+    if "w16-deep" in n or "w16_deep" in n:
+        return "14.47M"
+    if "dfmg" in n or "sbg" in n:
+        return "7.47M"
+    return "7.45M"
+
+try:
+    d = json.load(open("reports/arm_rescores.json"))
+    for arm, v in d.items():
+        if not isinstance(v, dict) or "clean" not in v:
+            continue
+        c = v["clean"]
+        dn = c.get("psnr_denoise", c.get("psnr_denoise_s25"))
+        dr = c.get("psnr_derain")
+        dh = c.get("psnr_dehaze")
+        m = None
+        if None not in (dn, dr, dh):
+            m = (dn + dr + dh) / 3.0
+        add(arm, _params_for(arm), "clean re-score",
+            "final @%s" % v.get("iteration", "?"), dn, dr, dh, m)
+except Exception as e:
+    print("  (arm_rescores unavailable:", e, ")")
 
 # --- 3. single-task derain arms (derain only) ------------------------------
 def peak_from_history(pat, key="psnr_derain"):

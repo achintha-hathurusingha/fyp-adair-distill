@@ -656,18 +656,44 @@ suspicions were wrong and one real finding fell out.
 Within noise, marginally faster. The added term is two depthwise separable blurs
 (1x9 then 9x1) on a 128px patch, applied to a prediction/target pair. Negligible.
 
-**qbits is simply 2.11x slower than devon** for identical work: S11-W24-KD ran at 406.0
+> **CORRECTED 2026-09-08 -- both throughput claims below were wrong.** `history.json`'s
+> `elapsed_s` **resets on resume**, and S11-W24-KD resumed once (qbits 0-45k, devon
+> 48k-90k). Its 36,542.3 s covers 42,000 iterations, not 90,000, so `406.0 = 36542.3/90`
+> is **1.92x too fast**; the true devon rate is **780.3 s/1000it** (final monotone
+> segment). The two corrected statements are:
+>
+> **1. qbits is ~1.10x slower than devon, not 2.11x.** The only valid comparison is one
+> arm's own two legs: S11-W24-KD ran **857.7** s/1000it on qbits and **780.3** on devon.
+> The original compared two *different* arms across two hosts, one of them at a broken rate.
+>
+> **2. The "+26% wall-clock" GCTX result does not survive.** It set 512.2 against the
+> broken 406.0. Against the real same-host control (780.3) it would read 34% *faster*,
+> which is equally not credible. Five arms that are **config-identical for cost purposes**
+> (width 24, batch 16, patch 128, accum 2, KD 1.0 / feat 0.01) give these devon rates:
+> S11-W24-KD 780.3 (Sep 4), S13-DW 624.1 (Sep 5), S18-GCTX 512.2 (Sep 7), S18B-GCTX 521.7
+> (Sep 8), S20-FCASCADE 509.8 (Sep 8) -- identical work, same GPU, **1.53x spread, falling
+> monotonically with date**. Step time here is dominated by host contention and the input
+> pipeline (compute-only is ~482 ms of a ~780 ms step), so **s/1000it is not comparable
+> across dates and cannot measure a block's cost.** Only a same-session A/B can.
+>
+> What still stands, on device measurements rather than these: MACs are a poor predictor
+> of NPU latency. The evidence is `reports/student_sweep.md` -- `w16_sidd` has 3.9x fewer
+> MACs than `w32_b28` and is *slower* on device (4.74 vs 4.47 ms) -- and cycle profiling
+> putting LayerNorm2d at ~62% of NPU cycles against ~3% for Conv.
+
+*(original text, superseded:)* **qbits is simply 2.11x slower than devon** for identical work: S11-W24-KD ran at 406.0
 s/1000it on the 4090, S13-DW at 856.3 on the 4080 SUPER. S19 therefore needs ~21.4h for
 90k. Nothing is starving it -- sustained GPU utilisation 88%, dataloader workers at 2.5%
 CPU, load average 1.11 of 32 cores, **0.0% IO wait**. An earlier reading of "30%
 utilisation" was a single momentary sample and was wrong.
 
-**The finding worth keeping: the global-context block costs +26% wall-clock for +0.56%
-MACs.**
+**~~The finding worth keeping: the global-context block costs +26% wall-clock for +0.56%
+MACs.~~ RETRACTED 2026-09-08 -- see the correction above. The control rate was 1.92x too
+fast; the comparison is confounded by a three-day gap in machine load.**
 
 | devon arm | s / 1000 it | vs control |
 |---|---:|---|
-| S11-W24-KD | 406.0 | -- |
+| S11-W24-KD | ~~406.0~~ **780.3** | -- (corrected; resume-truncated elapsed_s) |
 | S18-GCTX | 512.2 | **+26%** |
 
 Pyramid pooling -- `adaptive_avg_pool2d`, `interpolate`, `concat` at the bottleneck -- is
