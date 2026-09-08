@@ -1,0 +1,83 @@
+samples: 119 {'denoise': 39, 'derain': 40, 'dehaze': 40} input-stat dim 9
+INPUT-STATS baseline: {'R': 80.48539076675628, 'R_null_med': 0.7455963522607696, 'R_over_null': 107.94767238695772, 'p_perm': 0.004975124378109453, 'loo_acc': 0.8487394957983193, 'dim_in': 9, 'dim': 9, 'n': 119}
+  T encoder_level1.0.attn      T=0.52 offdM=0.9793(u0.0208) devU=0.261 PR=2.09/48 PRdev=3.82 | R raw 339.51 p=0.005 -> resid 14.83 p=0.005 loo 0.96->0.61 | diag 10.55/0.58 off 14.90/0.61
+  T encoder_level1.1.attn      T=0.53 offdM=0.9790(u0.0208) devU=0.292 PR=2.04/48 PRdev=3.11 | R raw 130.13 p=0.005 -> resid 10.58 p=0.005 loo 0.94->0.62 | diag 8.81/0.64 off 10.63/0.62
+  T encoder_level1.2.attn      T=0.43 offdM=0.9795(u0.0208) devU=0.232 PR=1.86/48 PRdev=3.31 | R raw 85.41 p=0.005 -> resid 6.46 p=0.005 loo 0.97->0.58 | diag 6.49/0.55 off 6.46/0.57
+  T encoder_level1.3.attn      T=0.61 offdM=0.9801(u0.0208) devU=0.260 PR=2.03/48 PRdev=3.84 | R raw 153.11 p=0.005 -> resid 9.98 p=0.005 loo 0.97->0.60 | diag 7.25/0.56 off 10.03/0.60
+  T encoder_level2.0.attn      T=0.39 offdM=0.9794(u0.0208) devU=0.182 PR=1.77/48 PRdev=4.20 | R raw 51.04 p=0.005 -> resid 3.81 p=0.005 loo 0.94->0.50 | diag 4.10/0.51 off 3.80/0.51
+  T encoder_level2.1.attn      T=0.66 offdM=0.9796(u0.0208) devU=0.208 PR=2.23/48 PRdev=7.04 | R raw 60.07 p=0.005 -> resid 4.46 p=0.005 loo 0.94->0.52 | diag 3.93/0.49 off 4.47/0.51
+  T encoder_level2.2.attn      T=0.46 offdM=0.9784(u0.0208) devU=0.235 PR=1.90/48 PRdev=3.63 | R raw 67.78 p=0.005 -> resid 4.48 p=0.005 loo 0.93->0.53 | diag 5.63/0.55 off 4.46/0.53
+  T encoder_level2.3.attn      T=0.55 offdM=0.9795(u0.0208) devU=0.166 PR=1.91/48 PRdev=7.13 | R raw 81.82 p=0.005 -> resid 6.21 p=0.005 loo 0.97->0.58 | diag 5.94/0.55 off 6.21/0.58
+  T encoder_level2.4.attn      T=0.46 offdM=0.9788(u0.0208) devU=0.190 PR=1.85/48 PRdev=4.82 | R raw 48.42 p=0.005 -> resid 4.08 p=0.005 loo 0.94->0.50 | diag 4.28/0.50 off 4.08/0.50
+  T encoder_level2.5.attn      T=0.44 offdM=0.9793(u0.0208) devU=0.165 PR=1.80/48 PRdev=5.39 | R raw 41.49 p=0.005 -> resid 3.77 p=0.005 loo 0.96->0.55 | diag 3.54/0.50 off 3.77/0.55
+  T encoder_level3.0.attn      T=0.54 offdM=0.9790(u0.0208) devU=0.193 PR=1.95/48 PRdev=5.75 | R raw 52.64 p=0.005 -> resid 3.27 p=0.005 loo 0.94->0.50 | diag 3.09/0.48 off 3.27/0.50
+  T encoder_level3.1.attn      T=0.67 offdM=0.9793(u0.0208) devU=0.270 PR=2.24/48 PRdev=5.19 | R raw 60.52 p=0.005 -> resid 3.54 p=0.005 loo 0.93->0.49 | diag 3.63/0.47 off 3.54/0.49
+  T encoder_level3.2.attn      T=0.64 offdM=0.9789(u0.0208) devU=0.265 PR=2.17/48 PRdev=5.03 | R raw 58.40 p=0.005 -> resid 3.49 p=0.005 loo 0.94->0.50 | diag 3.27/0.51 off 3.49/0.50
+  T encoder_level3.3.attn      T=0.70 offdM=0.9793(u0.0208) devU=0.248 PR=2.21/48 PRdev=6.17 | R raw 72.80 p=0.005 -> resid 3.86 p=0.005 loo 0.94->0.49 | diag 4.01/0.50 off 3.86/0.49
+  T encoder_level3.4.attn      T=0.72 offdM=0.9795(u0.0208) devU=0.292 PR=2.41/48 PRdev=5.92 | R raw 53.08 p=0.005 -> resid 3.30 p=0.005 loo 0.95->0.50 | diag 3.25/0.53 off 3.30/0.50
+  T encoder_level3.5.attn      T=0.72 offdM=0.9794(u0.0208) devU=0.298 PR=2.34/48 PRdev=5.51 | R raw 65.60 p=0.005 -> resid 4.00 p=0.005 loo 0.95->0.54 | diag 4.11/0.51 off 3.99/0.54
+  T latent.0.attn              T=0.86 offdM=0.9791(u0.0208) devU=0.395 PR=2.35/48 PRdev=4.39 | R raw 53.29 p=0.005 -> resid 3.77 p=0.005 loo 0.97->0.53 | diag 4.12/0.52 off 3.77/0.53
+  T latent.1.attn              T=0.89 offdM=0.9795(u0.0208) devU=0.364 PR=2.47/48 PRdev=5.13 | R raw 63.64 p=0.005 -> resid 3.95 p=0.005 loo 0.99->0.55 | diag 4.18/0.57 off 3.95/0.55
+  T latent.2.attn              T=0.97 offdM=0.9787(u0.0208) devU=0.362 PR=2.57/48 PRdev=5.72 | R raw 60.20 p=0.005 -> resid 3.86 p=0.005 loo 0.97->0.59 | diag 3.87/0.57 off 3.86/0.59
+  T latent.3.attn              T=0.89 offdM=0.9793(u0.0208) devU=0.327 PR=2.50/48 PRdev=5.82 | R raw 65.07 p=0.005 -> resid 4.56 p=0.005 loo 0.97->0.60 | diag 4.46/0.59 off 4.56/0.60
+  T latent.4.attn              T=0.94 offdM=0.9795(u0.0208) devU=0.342 PR=2.45/48 PRdev=5.21 | R raw 68.69 p=0.005 -> resid 4.60 p=0.005 loo 0.96->0.61 | diag 4.79/0.62 off 4.59/0.61
+  T latent.5.attn              T=0.91 offdM=0.9792(u0.0208) devU=0.359 PR=2.36/48 PRdev=4.45 | R raw 66.48 p=0.005 -> resid 4.64 p=0.005 loo 0.97->0.57 | diag 4.94/0.58 off 4.63/0.58
+  T latent.6.attn              T=0.90 offdM=0.9793(u0.0208) devU=0.367 PR=2.35/48 PRdev=4.56 | R raw 86.12 p=0.005 -> resid 4.89 p=0.005 loo 0.97->0.56 | diag 5.04/0.55 off 4.89/0.57
+  T latent.7.attn              T=0.85 offdM=0.9796(u0.0208) devU=0.365 PR=2.15/48 PRdev=3.84 | R raw 110.16 p=0.005 -> resid 4.56 p=0.005 loo 0.91->0.52 | diag 4.51/0.51 off 4.56/0.52
+  T decoder_level3.0.attn      T=0.70 offdM=0.9798(u0.0208) devU=0.272 PR=2.23/48 PRdev=5.10 | R raw 75.43 p=0.005 -> resid 6.04 p=0.005 loo 0.99->0.61 | diag 7.00/0.63 off 6.02/0.61
+  T decoder_level3.1.attn      T=0.75 offdM=0.9793(u0.0208) devU=0.336 PR=2.45/48 PRdev=4.91 | R raw 79.30 p=0.005 -> resid 6.89 p=0.005 loo 0.99->0.66 | diag 8.06/0.65 off 6.87/0.66
+  T decoder_level3.2.attn      T=0.90 offdM=0.9789(u0.0208) devU=0.343 PR=2.72/48 PRdev=5.64 | R raw 70.21 p=0.005 -> resid 5.96 p=0.005 loo 0.99->0.66 | diag 6.03/0.64 off 5.95/0.66
+  T decoder_level3.3.attn      T=0.90 offdM=0.9792(u0.0208) devU=0.349 PR=2.66/48 PRdev=5.24 | R raw 67.00 p=0.005 -> resid 6.20 p=0.005 loo 0.99->0.66 | diag 6.04/0.66 off 6.20/0.66
+  T decoder_level3.4.attn      T=0.92 offdM=0.9792(u0.0208) devU=0.327 PR=2.42/48 PRdev=5.22 | R raw 71.56 p=0.005 -> resid 6.25 p=0.005 loo 1.00->0.66 | diag 6.10/0.66 off 6.25/0.66
+  T decoder_level3.5.attn      T=1.20 offdM=0.9796(u0.0208) devU=0.381 PR=3.34/48 PRdev=6.68 | R raw 40.60 p=0.005 -> resid 3.57 p=0.005 loo 1.00->0.61 | diag 3.46/0.60 off 3.58/0.61
+  T decoder_level2.0.attn      T=0.64 offdM=0.9793(u0.0208) devU=0.258 PR=2.22/48 PRdev=5.31 | R raw 91.81 p=0.005 -> resid 6.88 p=0.005 loo 1.00->0.66 | diag 6.50/0.63 off 6.89/0.66
+  T decoder_level2.1.attn      T=0.82 offdM=0.9788(u0.0208) devU=0.283 PR=2.56/48 PRdev=6.46 | R raw 67.71 p=0.005 -> resid 6.67 p=0.005 loo 0.99->0.65 | diag 6.45/0.66 off 6.68/0.65
+  T decoder_level2.2.attn      T=0.82 offdM=0.9789(u0.0208) devU=0.298 PR=2.43/48 PRdev=5.20 | R raw 92.99 p=0.005 -> resid 8.74 p=0.005 loo 1.00->0.67 | diag 8.83/0.67 off 8.74/0.67
+  T decoder_level2.3.attn      T=0.96 offdM=0.9796(u0.0208) devU=0.337 PR=2.91/48 PRdev=6.32 | R raw 47.53 p=0.005 -> resid 5.68 p=0.005 loo 1.00->0.61 | diag 5.66/0.61 off 5.69/0.62
+  T decoder_level2.4.attn      T=0.77 offdM=0.9791(u0.0208) devU=0.287 PR=2.26/48 PRdev=4.61 | R raw 98.08 p=0.005 -> resid 10.05 p=0.005 loo 1.00->0.63 | diag 12.01/0.63 off 10.01/0.64
+  T decoder_level2.5.attn      T=1.16 offdM=0.9785(u0.0208) devU=0.483 PR=3.23/48 PRdev=5.05 | R raw 71.76 p=0.005 -> resid 8.59 p=0.005 loo 1.00->0.66 | diag 6.53/0.61 off 8.64/0.66
+  T decoder_level1.0.attn      T=0.39 offdM=0.9897(u0.0104) devU=0.240 PR=1.81/96 PRdev=3.01 | R raw 202.50 p=0.005 -> resid 15.49 p=0.005 loo 1.00->0.68 | diag 15.13/0.68 off 15.49/0.68
+  T decoder_level1.1.attn      T=0.41 offdM=0.9898(u0.0104) devU=0.232 PR=1.84/96 PRdev=3.33 | R raw 227.45 p=0.005 -> resid 17.01 p=0.005 loo 1.00->0.67 | diag 17.91/0.68 off 17.00/0.67
+  T decoder_level1.2.attn      T=0.60 offdM=0.9899(u0.0104) devU=0.287 PR=2.24/96 PRdev=4.20 | R raw 241.08 p=0.005 -> resid 15.75 p=0.005 loo 1.00->0.70 | diag 16.22/0.71 off 15.74/0.70
+  T decoder_level1.3.attn      T=0.52 offdM=0.9894(u0.0104) devU=0.290 PR=2.10/96 PRdev=3.71 | R raw 200.65 p=0.005 -> resid 14.93 p=0.005 loo 1.00->0.71 | diag 13.09/0.70 off 14.95/0.71
+  T refinement.0.attn          T=0.56 offdM=0.9897(u0.0104) devU=0.269 PR=2.19/96 PRdev=4.82 | R raw 135.51 p=0.005 -> resid 11.63 p=0.005 loo 1.00->0.70 | diag 12.47/0.67 off 11.62/0.70
+  T refinement.1.attn          T=0.70 offdM=0.9896(u0.0104) devU=0.331 PR=2.55/96 PRdev=4.96 | R raw 134.21 p=0.005 -> resid 11.62 p=0.005 loo 1.00->0.69 | diag 12.58/0.68 off 11.61/0.69
+  T refinement.2.attn          T=0.87 offdM=0.9896(u0.0104) devU=0.347 PR=2.93/96 PRdev=6.23 | R raw 195.58 p=0.005 -> resid 16.42 p=0.005 loo 1.00->0.67 | diag 17.42/0.69 off 16.41/0.67
+  T refinement.3.attn          T=0.72 offdM=0.9891(u0.0104) devU=0.281 PR=2.70/96 PRdev=6.56 | R raw 152.60 p=0.005 -> resid 11.30 p=0.005 loo 1.00->0.66 | diag 12.59/0.65 off 11.28/0.66
+  S encoders.0.0.sca             C= 24 R=172.80->0.96 loo=0.89/0.43
+  S encoders.0.1.sca             C= 24 R=140.34->0.83 loo=0.87/0.34
+  S encoders.1.0.sca             C= 48 R=121.94->0.36 loo=0.87/0.38
+  S encoders.1.1.sca             C= 48 R=213.77->4.21 loo=0.94/0.47
+  S encoders.2.0.sca             C= 96 R=161.87->3.07 loo=0.96/0.50
+  S encoders.2.1.sca             C= 96 R=143.61->5.16 loo=0.95/0.55
+  S encoders.2.2.sca             C= 96 R=190.96->5.00 loo=0.96/0.56
+  S encoders.2.3.sca             C= 96 R=153.75->6.06 loo=0.98/0.54
+  S encoders.3.0.sca             C=192 R=113.91->4.03 loo=1.00/0.55
+  S encoders.3.1.sca             C=192 R=106.20->7.80 loo=0.97/0.49
+  S encoders.3.2.sca             C=192 R=163.06->8.06 loo=0.99/0.55
+  S encoders.3.3.sca             C=192 R=166.19->8.99 loo=0.98/0.55
+  S encoders.3.4.sca             C=192 R=209.51->11.06 loo=1.00/0.58
+  S encoders.3.5.sca             C=192 R=215.80->10.56 loo=0.98/0.56
+  S encoders.3.6.sca             C=192 R=241.28->10.13 loo=0.98/0.62
+  S encoders.3.7.sca             C=192 R=361.43->16.19 loo=1.00/0.68
+  S middle_blks.0.sca            C=384 R=201.86->13.21 loo=0.99/0.70
+  S middle_blks.1.sca            C=384 R=77.81->6.26 loo=0.96/0.58
+  S middle_blks.2.sca            C=384 R=85.75->1.72 loo=0.92/0.51
+  S middle_blks.3.sca            C=384 R=49.20->3.78 loo=0.97/0.53
+  S middle_blks.4.sca            C=384 R=75.19->7.14 loo=0.99/0.58
+  S middle_blks.5.sca            C=384 R=136.75->8.31 loo=0.98/0.62
+  S middle_blks.6.sca            C=384 R=49.74->5.10 loo=0.98/0.54
+  S middle_blks.7.sca            C=384 R=91.13->5.43 loo=0.97/0.61
+  S middle_blks.8.sca            C=384 R=48.22->3.86 loo=0.98/0.53
+  S middle_blks.9.sca            C=384 R=145.74->8.01 loo=0.98/0.65
+  S middle_blks.10.sca           C=384 R=141.80->8.12 loo=0.99/0.66
+  S middle_blks.11.sca           C=384 R=74.78->4.92 loo=0.99/0.59
+  S decoders.0.0.sca             C=192 R=257.11->15.67 loo=1.00/0.63
+  S decoders.0.1.sca             C=192 R=294.17->19.61 loo=1.00/0.61
+  S decoders.1.0.sca             C= 96 R=321.95->19.26 loo=1.00/0.64
+  S decoders.1.1.sca             C= 96 R=338.53->17.77 loo=1.00/0.66
+  S decoders.2.0.sca             C= 48 R=980.39->24.89 loo=1.00/0.59
+  S decoders.2.1.sca             C= 48 R=1000.26->33.78 loo=1.00/0.70
+  S decoders.3.0.sca             C= 24 R=1321.38->19.82 loo=1.00/0.67
+  S decoders.3.1.sca             C= 24 R=1562.30->14.18 loo=1.00/0.56
+wrote /tmp/routing_struct.json

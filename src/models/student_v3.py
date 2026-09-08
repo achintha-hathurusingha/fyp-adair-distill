@@ -171,6 +171,7 @@ class StudentV3(nn.Module):
         # turns it on and ablates placement one variable at a time.
         use_reparam_oriented: bool = False,
         use_task_film: bool = False,
+        task_routing_sites: list[str] | None = None,
         use_separable_band_gate: bool = False,
         sbg_levels: int = 3,
         sbg_kernel: int = 5,
@@ -201,6 +202,16 @@ class StudentV3(nn.Module):
                              f"got {len(enc_blk_nums)} vs {len(dec_blk_nums)}")
         self.use_dcp_prior = use_dcp_prior
         self.use_strip_pool = use_strip_pool
+        # Task-gated static channel mixing. Sites are named by position:
+        # "enc<i>" after encoder stage i, "dec<i>" after decoder stage i.
+        # Default None = absent, so every existing arm is byte-identical.
+        # Accept a list OR a comma-separated string -- scripts/block_export_gate.py
+        # passes --set values as strings, and a set() over a bare string would
+        # iterate CHARACTERS.
+        if isinstance(task_routing_sites, str):
+            task_routing_sites = [s.strip() for s in task_routing_sites.split(",")
+                                  if s.strip()]
+        self._tr_sites = set(task_routing_sites or [])
         self.use_oriented_streak = use_oriented_streak
         self.use_reparam_oriented = use_reparam_oriented
         self.enc_clamp_stages = tuple(enc_clamp_stages or (3,))
@@ -362,6 +373,25 @@ class StudentV3(nn.Module):
         # Classifies off middle_blks but NEVER writes to it -- writing to that tensor
         # is what made the earlier conditioning attempt regress on every task, because
         # it fought the feature-KD loss over the same representation.
+        # Build the routing gates once the channel bookkeeping is known.
+        self.task_routing = None
+        if self._tr_sites:
+            from src.models.task_routing_gate import TaskRoutingGate
+            enc_ch, c = [], width
+            for _ in enc_blk_nums:
+                enc_ch.append(c)
+                c *= 2
+            gates = {}
+            for s in sorted(self._tr_sites):
+                if s.startswith("enc"):
+                    gates[s] = TaskRoutingGate(enc_ch[int(s[3:])])
+                elif s.startswith("dec"):
+                    gates[s] = TaskRoutingGate(decoder_channels[int(s[3:])])
+                else:
+                    raise ValueError(
+                        "task_routing_sites entries must be enc<i>/dec<i>, got %r" % s)
+            self.task_routing = nn.ModuleDict(gates)
+
         self.use_task_film = use_task_film
         # always present: the trainer reads this attribute whenever
         # distill.aux_weight > 0, and an AttributeError there would be a
@@ -415,8 +445,10 @@ class StudentV3(nn.Module):
             x = self.intro(inp)
 
         skips = []
-        for enc, down in zip(self.encoders, self.downs):
+        for _ei, (enc, down) in enumerate(zip(self.encoders, self.downs)):
             x = enc(x)
+            if self.task_routing is not None and ("enc%d" % _ei) in self.task_routing:
+                x = self.task_routing["enc%d" % _ei](x)
             skips.append(x)
             x = down(x)
 
@@ -449,6 +481,8 @@ class StudentV3(nn.Module):
                 x = self.task_film.modulate(x, film_cond, i)
             if self.reparam_blocks is not None and str(i) in self.reparam_blocks:
                 x = self.reparam_blocks[str(i)](x)
+            if self.task_routing is not None and ("dec%d" % i) in self.task_routing:
+                x = self.task_routing["dec%d" % i](x)
 
         x = self.ending(x)
         x = x + inp
@@ -481,6 +515,7 @@ def build_student_v3(cfg: dict, **overrides) -> StudentV3:
         use_strip_pool=cfg.get("use_strip_pool", True),
         use_oriented_streak=cfg.get("use_oriented_streak", True),
         use_task_film=cfg.get("use_task_film", False),
+        task_routing_sites=cfg.get("task_routing_sites", None),
         use_separable_band_gate=cfg.get("use_separable_band_gate", False),
         sbg_levels=cfg.get("sbg_levels", 3),
         sbg_kernel=cfg.get("sbg_kernel", 5),

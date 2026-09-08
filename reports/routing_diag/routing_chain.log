@@ -1,0 +1,38 @@
+teacher: FrozenTeacher(adair3d.ckpt, params=28,784,824, epoch=149, device=cuda)
+/tmp/routing_ablate2.py:107: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  RA.MEAN_A.update(torch.load(args.meanA))
+loaded mean-A from /tmp/routing_meanA_train.pt
+== static_glob_nm ==
+  static_glob_nm denoise_s15  n=  68 PSNR= 32.7065 SSIM=0.9150 (22s)
+  static_glob_nm denoise_s25  n=  68 PSNR= 25.2381 SSIM=0.6358 (19s)
+  static_glob_nm denoise_s50  n=  68 PSNR= 16.0279 SSIM=0.2515 (19s)
+  static_glob_nm derain       n= 100 PSNR= 26.7395 SSIM=0.8517 (27s)
+  static_glob_nm dehaze       n= 424 PSNR= 22.2019 SSIM=0.8993 (192s)
+== static_task_nm ==
+  static_task_nm denoise_s15  n=  68 PSNR= 33.0136 SSIM=0.9101 (20s)
+  static_task_nm denoise_s25  n=  68 PSNR= 31.2013 SSIM=0.8844 (19s)
+  static_task_nm denoise_s50  n=  68 PSNR= 25.5071 SSIM=0.6526 (19s)
+  static_task_nm derain       n= 100 PSNR= 34.3330 SSIM=0.9459 (28s)
+  static_task_nm dehaze       n= 424 PSNR= 28.1493 SSIM=0.9656 (190s)
+wrote /tmp/routing_nm_train.json
+/tmp/routing_ablate3.py:55: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  RA.MEAN_A.update(torch.load(args.meanA))
+teacher: FrozenTeacher(adair3d.ckpt, params=28,784,824, epoch=149, device=cuda) | wrong-task map: {'denoise': 'derain', 'derain': 'dehaze', 'dehaze': 'denoise'}
+== static_wrong_nm ==
+  static_wrong_nm denoise_s15  n=  68 PSNR= 20.4610 SSIM=0.5464 (22s)
+  static_wrong_nm denoise_s25  n=  68 PSNR= 17.8252 SSIM=0.4007 (19s)
+  static_wrong_nm denoise_s50  n=  68 PSNR= 14.8730 SSIM=0.2261 (19s)
+  static_wrong_nm derain       n= 100 PSNR= 22.0017 SSIM=0.7681 (27s)
+  static_wrong_nm dehaze       n= 424 PSNR= 19.9977 SSIM=0.8703 (191s)
+wrote /tmp/routing_nm_train.json
+modules per stage: {'encoder_level1': 4, 'encoder_level2': 6, 'encoder_level3': 6, 'latent': 8, 'decoder_level3': 6, 'decoder_level2': 6, 'decoder_level1': 4, 'refinement': 4}
+  FULL_baseline    denoise_s25= 31.4568 derain= 38.6412
+  encoder_level1   denoise_s25= 17.8368 derain= 31.9802
+  encoder_level2   denoise_s25= 31.3478 derain= 37.7389
+  encoder_level3   denoise_s25= 31.4021 derain= 38.1985
+  latent           denoise_s25= 31.4553 derain= 38.4749
+  decoder_level3   denoise_s25= 31.3135 derain= 35.6829
+  decoder_level2   denoise_s25= 31.1333 derain= 25.1483
+  decoder_level1   denoise_s25= 24.5236 derain= 30.5564
+  refinement       denoise_s25= 30.8347 derain= 33.7371
+wrote /tmp/routing_stagewise.json

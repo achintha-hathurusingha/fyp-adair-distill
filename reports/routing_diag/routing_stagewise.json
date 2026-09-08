@@ -1,0 +1,51 @@
+{
+ "mode": "identity_nm",
+ "modules_per_stage": {
+  "encoder_level1": 4,
+  "encoder_level2": 6,
+  "encoder_level3": 6,
+  "latent": 8,
+  "decoder_level3": 6,
+  "decoder_level2": 6,
+  "decoder_level1": 4,
+  "refinement": 4
+ },
+ "stages": {
+  "FULL_baseline": {
+   "denoise_s25": 31.456816744351688,
+   "derain": 38.64124390276169
+  },
+  "encoder_level1": {
+   "denoise_s25": 17.836789660120058,
+   "derain": 31.98023792053589
+  },
+  "encoder_level2": {
+   "denoise_s25": 31.34775792988925,
+   "derain": 37.73887639593955
+  },
+  "encoder_level3": {
+   "denoise_s25": 31.40214326032159,
+   "derain": 38.19851118358316
+  },
+  "latent": {
+   "denoise_s25": 31.455277217803996,
+   "derain": 38.474899041965905
+  },
+  "decoder_level3": {
+   "denoise_s25": 31.313480464999174,
+   "derain": 35.68288628970799
+  },
+  "decoder_level2": {
+   "denoise_s25": 31.13334871170585,
+   "derain": 25.148304227856723
+  },
+  "decoder_level1": {
+   "denoise_s25": 24.52364203242438,
+   "derain": 30.556416095550272
+  },
+  "refinement": {
+   "denoise_s25": 30.83468465131873,
+   "derain": 33.73705910257173
+  }
+ }
+}

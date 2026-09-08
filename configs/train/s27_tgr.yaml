@@ -1,0 +1,203 @@
+# ############################################################################
+# S27-TGR -- task-gated static channel routing. The first block in this project
+# to clear scripts/block_export_gate.py with a PASS.
+#
+# Built 2026-09-09. configs/train/s11_w24_kd.yaml with ONE key added,
+# arch.task_routing_sites. Everything else byte-identical to the control.
+#
+# THE MEASUREMENT IT COMES FROM (reports/channel_routing.md -- a CAUSAL
+# ablation of the frozen teacher, full clean sets, no subsampling):
+#
+#   Replacing MDTA's attention with the BEST POSSIBLE diagonal gate -- identity
+#   routing handed the true per-channel output magnitudes for free, i.e.
+#   strictly MORE capable than NAFNet's SCA -- costs the teacher:
+#       derain  38.641 -> 23.489   (-15.153 dB)
+#       denoise 31.253 -> 18.454   (-12.800 dB)
+#       dehaze  30.072 -> 22.899   ( -7.173 dB)
+#   That is 30x the pre-registered 0.5 dB bar, with magnitude held EXACTLY
+#   constant. The diagonal direction has median cosine 0.065 with what MDTA
+#   actually emits: a C-vector gate is ~94% orthogonal to the operation it
+#   would be replacing.
+#
+# WHY A STATIC, TASK-GATED MATRIX AND NOT ATTENTION. The same ablation shows
+# the useful routing is static and task-selected, not content-dependent:
+#       task      full   no-routing   per-task static   recovered
+#       derain   38.641    23.489        34.333          71.6%
+#       denoise  31.253    18.454        29.907          89.5%
+#       dehaze   30.072    22.899        28.149          73.2%
+#   and task identity is doing the work -- the WRONG task's matrix scores
+#   22.002 on derain, 1.49 dB BELOW having no routing at all. Full
+#   content-dependent attention buys a further 4.31 dB on derain but needs a
+#   Softmax and a matmul the export allowlist forbids outright. We take the
+#   allowlist-clean 71.6% and leave the expensive 28.4%.
+#
+# PLACEMENT, from the stage-wise double dissociation (one manipulation applied
+# identically at each stage of the teacher):
+#       decoder half-res   derain -13.493, denoise -0.323   (42x ratio)
+#       encoder full-res   denoise -13.620, derain  -6.661
+#       bottleneck/latent  derain  -0.166, denoise -0.002   <- FREE
+#   Routing is specialised per degradation AND localised per stage. So the
+#   sites are the half-res decoder and the full-res encoder/decoder, by
+#   RESOLUTION (the student has one more level than AdaIR). NOT the
+#   bottleneck, where it would also cost 147,456 values at C=384.
+#
+# EXPORT GATE: PASS. Zero NEW ONNX op types (28 types, baseline 28); count
+# deltas Add+9, Conv+15, GlobalAveragePool+3, Mul+9, Relu+3, Sigmoid+3,
+# Split+3 -- exactly the design and nothing else. +11,449 params (+0.0688%,
+# budget 2.00%), +3.64% MACs (budget 8.00%), no leak, no value-dependent
+# shapes. CAVEAT the gate itself raises: >=90x survives on MACs headroom, but
+# tiers above 90x are NOT safe -- the 97.4x headline needs a re-profile on AI
+# Hub before it can be quoted alongside this block.
+#
+# IDENTITY AT INIT, and safely so. Experts are zero-initialised, so the block
+# is exactly the identity at step 0 (verified: max|routed - control| =
+# 0.000e+00). Unlike the DFMG zero-init trap, gradient still reaches every
+# expert immediately, because dL/dW_k is proportional to g_k * x and not to
+# W_k -- verified, all 9 experts have non-zero gradient after one backward.
+#
+# PRE-REGISTERED BAR: derain >= 36.44 dB on clean rain100L at 90k, i.e.
+# >= +0.30 over the 3-seed control mean of 36.1428 (3.2 SE against the
+# single-vs-3-seed-mean SE of 0.0951). GUARD: mean3 must not fall more than
+# 0.20 dB below 32.5176. Do NOT read the dehaze move at n=1 -- its SE is
+# 0.418 dB and PSNR there is ~78% a brightness veil.
+#
+# WHAT THIS ARM DOES **NOT** INHERIT. Every number above is an inference-time
+# ablation of a teacher that was TRAINED WITH routing. It establishes that the
+# mechanism exists, is task-specific and is architecturally placeable. It does
+# NOT predict how much a student gains by adding it -- our pure-SCA student
+# already reaches 36.224 on derain, 2.4 dB off the teacher, not 15 dB off, so
+# a diagonal-gate network clearly compensates elsewhere. Treat the 15.153 dB
+# as motivation, never as a forecast.
+# ############################################################################
+
+# ############################################################################
+# S11-W24-KD -- the w24 student with distillation re-attached. Built 2026-09-01.
+#
+# WHAT THIS IS. configs/train/s11_w24.yaml with ONE block added: the distill
+# block, copied verbatim from b0v3_kd_feat.yaml. Nothing else changes.
+#
+# s11_w24 ALREADY carries every degradation-matched operator the current w16
+# arms have -- use_dcp_prior, use_strip_pool, use_oriented_streak -- plus
+# identical norm_type, full_res_norm_type, clamp_bound, enc_clamp_stages and
+# deep_clamp_bound. The only thing it lacked was KD. So this is the whole of
+# "re-attach the current arms extra parts".
+#
+# WHY IT IS WORTH A CARD. It is S1.2 -- "does KD value change as the student
+# grows?" -- which has never been run. KD currently HURTS derain by 0.388 dB at
+# w16 multi-task and HELPS it by 0.225 dB at w16 single-task. If that reversal
+# is capacity contention, KD should hurt LESS at w24. If it hurts the same, the
+# cause is task interference and capacity is not the lever.
+#
+# ITS CONTROL ALREADY EXISTS. s11_w24 is GT-only, clean-eval, same 90k cosine,
+# same seed, and ran to 24k. So this arm forms a matched KD-vs-GT pair at w24
+# without spending anything on a control -- and a cleaner pair than the w16 one,
+# whose members were both scored on leaked sets and needed re-scoring.
+#
+# Student params 16,632,387 (KD adds none -- the teacher is frozen).
+# ############################################################################
+
+# S1.1 scaling arm, generated by scripts/make_s11_arms.py.
+# S1.1 scaling: w24, GT-only  (16,632,387 params)
+# Identical to b0v3.yaml except width/depth -- GT-only, same data,
+# same 90k cosine schedule, same seed.
+# B0V3 -- Student v3, GT-only. See reports/student_v3/design.md.
+#
+# Degradation-matched operators placed only where the current student
+# MEASURABLY fails its own GT-only baseline (cond_regression.md):
+#   denoise  ties      -> nothing added
+#   derain   -0.76dB   -> OrientedStreakGate at the 2 highest-res decoder stages
+#   dehaze   -0.55dB   -> dark_channel_prior at the stem + StripPoolingGate
+#                          at bottleneck and first decoder stage
+#
+# GT-ONLY ON PURPOSE. Feature-KD was measured NOT to help on this protocol
+# (kd_feature_multitask: ties on denoise, behind on derain/dehaze; and
+# teacher-experiments/test07_b reproduced the KD NO-GO with BOTH the
+# released and the frequency-fixed teacher, -0.79dB and -0.64dB vs the
+# no-KD baseline respectively). Adding KD here would confound an
+# architecture result with a distillation term that has never yet helped.
+# The comparison this arm is built for is B0V3 vs the B0V2 GT-only
+# baseline, single-variable: architecture.
+
+experiment: b0v3
+model: configs/model/nafnet_locked.yaml
+
+arch:
+  arch: student_v3          # routes build_model() to StudentV3
+  width: 24
+  enc_blk_nums: [2, 2, 4, 8]
+  middle_blk_num: 12
+  dec_blk_nums: [2, 2, 2, 2]
+  # Normalisation is IDENTICAL to the locked NAFNet config so it is not a
+  # confound. The remaining deep-stage LayerNorm2d is the largest NPU lever
+  # left (~394 CAUTION ops, findings F1) but changing it is a training-
+  # stability experiment of its own (F6), not part of this one.
+  norm_type: layernorm2d
+  full_res_norm_type: affine_clamp
+  clamp_bound: 8.0
+  enc_clamp_stages: [3]
+  deep_clamp_bound: 32.0
+  # degradation-matched operators (all three ablatable independently)
+  use_dcp_prior: true
+  use_strip_pool: true
+  use_oriented_streak: true
+  # Task-gated static channel mixing. enc0 = full-res encoder (denoise-critical
+  # in the teacher), dec2 = half-res decoder (derain-critical, 42x ratio),
+  # dec3 = full-res decoder. Deliberately NOT the bottleneck.
+  task_routing_sites: [enc0, dec2, dec3]
+
+data:
+  patch_size: 128
+  batch_size: 16
+  sigmas: [15, 25, 50]
+  mixed_task: true
+  tasks:
+    denoise: Train/Denoise
+    derain:  Train/Derain
+    dehaze:
+      input:  Train/Dehaze/synthetic
+      target: Train/Dehaze/clear
+  num_workers: 6
+  cache_budget_gb: 0.75
+
+optim:
+  name: adamw
+  lr: 1.0e-3
+  weight_decay: 1.0e-4
+  betas: [0.9, 0.9]
+  grad_clip: 1.0
+
+schedule:
+  name: cosine
+  total_iters: 90000    # matches B0V2-KD-FEAT exactly, for a like-for-like curve
+  warmup_iters: 3000
+  min_lr: 1.0e-6
+
+train:
+  accum_steps: 2
+  ema_decay: 0.999
+  amp: true
+  val_every: 3000
+  ckpt_every: 3000
+  seeds: [0]
+  track_clamp_engagement: true
+
+loss:
+  name: charbonnier
+  eps: 1.0e-3
+
+distill:
+  teacher_task: all_in_one
+  weight: 1.0
+  feat_weight: 0.01
+
+eval:
+  harness: src/eval/evaluate.py
+  val_tasks:
+    # Leak-free sets. The former test/{derain,dehaze}/demo sets were carved out
+    # of the TRAINING corpora and multi-task runs never excluded them -- see
+    # scripts/fix_val_tasks.py. Training data is unchanged and still matches the
+    # published protocol (BSD400+WED / Rain100L-200 / OTS-72135).
+    denoise: test/denoise/bsd68      # 68 imgs; verified disjoint from BSD400+WED
+    derain:  test/derain/rain100L    # Rain100L TEST, 100 pairs; 0/200 content overlap
+    dehaze:  test/dehaze/sots_clean  # SOTS-outdoor minus the 75 scenes RESIDE leaks into OTS
+  test_sets: [bsd68, rain100L, sots_clean]

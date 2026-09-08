@@ -635,6 +635,25 @@ ARMS: dict[str, dict] = {
                  "deep_clamp_bound": 32.0},
               "config": "configs/train/s26_gml.yaml",
               "desc": "S2.6: global-mean loss term; control S11-W24-KD"},
+    # Task-gated static channel routing -- the first block to PASS the export
+    # gate (zero new ONNX op types, +0.069% params, +3.64% MACs). Motivated by
+    # a causal ablation of the teacher: the best possible DIAGONAL gate costs
+    # MDTA 15.153 dB on derain, and the useful routing is static and
+    # task-selected (a per-task fixed matrix recovers 71.6% of that), living at
+    # the half-res decoder and full-res encoder, not the bottleneck.
+    # Bar: derain >= 36.44 dB (+0.30 vs the 3-seed control mean 36.1428).
+    "S27-TGR": {"norm": {"arch": "student_v3", "width": 24,
+                 "enc_blk_nums": [2, 2, 4, 8], "middle_blk_num": 12,
+                 "dec_blk_nums": [2, 2, 2, 2],
+                 "use_dcp_prior": True, "use_strip_pool": True,
+                 "use_oriented_streak": True,
+                 "task_routing_sites": ["enc0", "dec2", "dec3"],
+                 "norm_type": "layernorm2d",
+                 "full_res_norm_type": "affine_clamp",
+                 "clamp_bound": 8.0, "enc_clamp_stages": [3],
+                 "deep_clamp_bound": 32.0},
+              "config": "configs/train/s27_tgr.yaml",
+              "desc": "S2.7: task-gated static channel routing; control S11-W24-KD"},
     "B0V3M": {"norm": {"arch": "student_v3",
                        "use_dcp_prior": True,
                        "use_strip_pool": True,

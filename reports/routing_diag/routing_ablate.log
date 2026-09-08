@@ -1,0 +1,60 @@
+teacher: FrozenTeacher(adair3d.ckpt, params=28,784,824, epoch=149, device=cuda)
+  mean-A collected task=denoise images=24 modules=44
+  mean-A collected task=derain images=24 modules=44
+  mean-A collected task=dehaze images=24 modules=44
+saved mean-A to /tmp/routing_meanA.pt
+== full ==
+  full         denoise_s15  n=  68 PSNR= 34.1166 SSIM=0.9352 (19s)
+  full         denoise_s25  n=  68 PSNR= 31.4568 SSIM=0.8919 (18s)
+  full         denoise_s50  n=  68 PSNR= 28.1869 SSIM=0.8020 (18s)
+  full         derain       n= 100 PSNR= 38.6412 SSIM=0.9830 (27s)
+  full         dehaze       n= 424 PSNR= 30.0719 SSIM=0.9785 (155s)
+== identity ==
+  identity     denoise_s15  n=  68 PSNR=  5.8509 SSIM=0.3511 (18s)
+  identity     denoise_s25  n=  68 PSNR=  5.9469 SSIM=0.3167 (21s)
+  identity     denoise_s50  n=  68 PSNR=  6.1158 SSIM=0.2517 (21s)
+  identity     derain       n= 100 PSNR=  5.8309 SSIM=0.3980 (27s)
+  identity     dehaze       n= 424 PSNR=  4.5983 SSIM=0.3957 (180s)
+== diag_scaled ==
+  diag_scaled  denoise_s15  n=  68 PSNR= 12.2659 SSIM=0.5121 (19s)
+  diag_scaled  denoise_s25  n=  68 PSNR= 11.7073 SSIM=0.3899 (18s)
+  diag_scaled  denoise_s50  n=  68 PSNR= 10.3828 SSIM=0.2296 (18s)
+  diag_scaled  derain       n= 100 PSNR= 10.5192 SSIM=0.6208 (27s)
+  diag_scaled  dehaze       n= 424 PSNR=  6.8083 SSIM=0.5536 (181s)
+== row_mean ==
+  row_mean     denoise_s15  n=  68 PSNR= 21.7608 SSIM=0.5607 (18s)
+  row_mean     denoise_s25  n=  68 PSNR= 19.0658 SSIM=0.4020 (18s)
+  row_mean     denoise_s50  n=  68 PSNR= 14.8475 SSIM=0.2212 (18s)
+  row_mean     derain       n= 100 PSNR= 23.7184 SSIM=0.7876 (27s)
+  row_mean     dehaze       n= 424 PSNR= 23.9291 SSIM=0.9332 (180s)
+== shuffle ==
+  shuffle      denoise_s15  n=  68 PSNR= 21.7163 SSIM=0.5637 (19s)
+  shuffle      denoise_s25  n=  68 PSNR= 19.0528 SSIM=0.4012 (18s)
+  shuffle      denoise_s50  n=  68 PSNR= 14.8607 SSIM=0.2217 (18s)
+  shuffle      derain       n= 100 PSNR= 23.6603 SSIM=0.7884 (27s)
+  shuffle      dehaze       n= 424 PSNR= 23.0936 SSIM=0.9202 (182s)
+== static_glob ==
+  static_glob  denoise_s15  n=  68 PSNR= 21.1413 SSIM=0.5861 (20s)
+  static_glob  denoise_s25  n=  68 PSNR= 18.4236 SSIM=0.4054 (18s)
+  static_glob  denoise_s50  n=  68 PSNR= 14.7758 SSIM=0.2233 (18s)
+  static_glob  derain       n= 100 PSNR= 25.8279 SSIM=0.8094 (27s)
+  static_glob  dehaze       n= 424 PSNR= 16.6737 SSIM=0.8137 (186s)
+== static_task ==
+  static_task  denoise_s15  n=  68 PSNR= 31.1014 SSIM=0.8523 (20s)
+  static_task  denoise_s25  n=  68 PSNR= 31.0540 SSIM=0.8731 (18s)
+  static_task  denoise_s50  n=  68 PSNR= 21.6090 SSIM=0.4562 (18s)
+  static_task  derain       n= 100 PSNR= 31.8303 SSIM=0.9221 (27s)
+  static_task  dehaze       n= 424 PSNR= 27.6547 SSIM=0.9716 (186s)
+== cca_identity ==
+  cca_identity denoise_s15  n=  68 PSNR= 34.0672 SSIM=0.9342 (18s)
+  cca_identity denoise_s25  n=  68 PSNR= 31.3904 SSIM=0.8898 (18s)
+  cca_identity denoise_s50  n=  68 PSNR= 28.1051 SSIM=0.7982 (18s)
+  cca_identity derain       n= 100 PSNR= 38.2226 SSIM=0.9818 (27s)
+  cca_identity dehaze       n= 424 PSNR= 29.9081 SSIM=0.9770 (181s)
+== diag_renorm ==
+  diag_renorm  denoise_s15  n=  68 PSNR=  5.8509 SSIM=0.3511 (19s)
+  diag_renorm  denoise_s25  n=  68 PSNR=  5.9469 SSIM=0.3167 (18s)
+  diag_renorm  denoise_s50  n=  68 PSNR=  6.1158 SSIM=0.2517 (18s)
+  diag_renorm  derain       n= 100 PSNR=  5.8309 SSIM=0.3980 (27s)
+  diag_renorm  dehaze       n= 424 PSNR=  4.5983 SSIM=0.3957 (181s)
+wrote /tmp/routing_ablate_results.json
