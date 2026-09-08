@@ -44,15 +44,19 @@ CONTROL_SEED1 = "runs/s11_w24_kd_s1/*/*/history.json"
 
 #: the live experiment only. Retired arms are deliberately absent.
 ARMS = [
-    ("S18B-GCTX", "#2a78d6",
-     "pyramid global context REPLACING strip pooling",
-     "+97,296 params (+0.585%), +0.14% MACs. Replaces strip pooling rather than "
-     "stacking on it: S18-GCTX stacked two global-context paths and lost 0.613 dB of "
-     "dehaze by 15k with nothing on derain."),
+    ("S20-FCASCADE", "#2a78d6",
+     "3-stage recurrent progressive student",
+     "The student applied 3 times, each pass refining the last, with a gated recurrent "
+     "state carried across stages. Weights are SHARED, so params are identical to the "
+     "control (16,632,387) and this comparison isolates the staging alone. Band "
+     "supervision is OFF: both theory and measurement say the correct band order is "
+     "task-dependent, and low-to-high is measurably worst for denoise."),
     ("S19-LFW", "#eb6834",
      "low-frequency reconstruction loss",
      "+0 params, +0 MACs -- architecture byte-identical to the control. Adds the same "
-     "criterion on a low-passed pair, so the objective weights the band the gap is in."),
+     "criterion on a low-passed pair, so the objective weights the band holding 75% of "
+     "the measured derain gap. Loss-only, so no deployment risk and not bounded by the "
+     "linear-filter oracle that capped every band gate."),
 ]
 
 INK, SUB, MUT = "#101828", "#475467", "#98a2b3"
