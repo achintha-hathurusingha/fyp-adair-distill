@@ -35,7 +35,14 @@ OUT_DIR = "reports/dashboard"
 os.makedirs(OUT_DIR, exist_ok=True)
 
 QBITS = "192.248.10.67"
-TARGET = 90000
+TARGET = 90000          # module-level default; set_target() overrides per arm
+
+
+def set_target(v):
+    """Pin the x-axis to ONE arm's full planned run. S11-W24-KD-LONG is 180k
+    and the rest are 90k, so a single global can no longer serve both."""
+    global TARGET
+    TARGET = int(v)
 TEACHER = dict(denoise=31.2534, derain=38.6412, dehaze=30.0719)
 TEACHER["mean"] = sum(TEACHER.values()) / 3.0
 
@@ -44,19 +51,29 @@ CONTROL_SEED1 = "runs/s11_w24_kd_s1/*/*/history.json"
 
 #: the live experiment only. Retired arms are deliberately absent.
 ARMS = [
-    ("S20-FCASCADE", "#2a78d6",
-     "3-stage recurrent progressive student",
-     "The student applied 3 times, each pass refining the last, with a gated recurrent "
-     "state carried across stages. Weights are SHARED, so params are identical to the "
-     "control (16,632,387) and this comparison isolates the staging alone. Band "
-     "supervision is OFF: both theory and measurement say the correct band order is "
-     "task-dependent, and low-to-high is measurably worst for denoise."),
-    ("S19-LFW", "#eb6834",
-     "low-frequency reconstruction loss",
-     "+0 params, +0 MACs -- architecture byte-identical to the control. Adds the same "
-     "criterion on a low-passed pair, so the objective weights the band holding 75% of "
-     "the measured derain gap. Loss-only, so no deployment risk and not bounded by the "
-     "linear-filter oracle that capped every band gate."),
+    ("S11-W32-KD", "#2a78d6",
+     "capacity x KD -- the empty cell",
+     "The one cell of the capacity x distillation grid that was never run: width 24 -> 32, "
+     "29,458,371 params, everything else byte-identical to the control. Corrected and "
+     "seed-matched, capacity is worth +0.4985 dB per 2.2x at GT-only and +0.6187 dB with "
+     "KD -- additive, with a +0.1202 dB interaction that is inside the 0.2009 dB pooled "
+     "cross-seed SD. What is unknown is whether capacity keeps paying above 16.63M. "
+     "PRE-REGISTERED BAR: > 0.402 dB of mean gap. Predicted +0.14 dB at the published "
+     "all-in-one scaling rate, +0.36 dB at our own -- the lower estimate is BELOW the bar, "
+     "so a null is the expected outcome and means ship w24. Deployment is measured, not "
+     "assumed: +1.7% device latency for +76% MACs, zero new ONNX op types, +11 min of "
+     "training. WATCH 21k-30k: the GT-only w32 run destabilised there at this exact LR "
+     "(max_grad_norm 208.96, pre-clamp 3279 against w24's worst of 7.81 / 403).", 90000),
+    ("S11-W24-KD-LONG", "#eb6834",
+     "same arm, twice the schedule",
+     "total_iters 90k -> 180k, nothing else changed. Every capacity and KD conclusion we "
+     "have is measured at 90k, which is under half the field standard (Restormer 300k, "
+     "NAFNet 200k, AdaIR 150 epochs cosine to 180). Undertraining independently produces "
+     "BOTH symptoms we have been reading as capacity effects: a flat GT-only width curve, "
+     "and an inflated KD benefit at larger widths, since KD is a documented convergence "
+     "accelerator. This is a FRESH cosine to 180k, not a resume -- so its reading at 90k "
+     "is NOT comparable to the control at 90k (it sits at a higher LR there). Compare "
+     "FINAL vs FINAL. PRE-REGISTERED BAR: > 0.402 dB of mean gap.", 180000),
 ]
 
 INK, SUB, MUT = "#101828", "#475467", "#98a2b3"
@@ -168,9 +185,10 @@ def esc(s):
 
 
 def axis(lo, hi, unit=""):
-    """X ticks every 15k across the FULL 0-90k domain, plus 3 y ticks."""
+    """X ticks across the FULL 0-TARGET domain (6-ish ticks), plus 5 y ticks."""
     o = []
-    for t in range(0, TARGET + 1, 15000):
+    step = max(15000, int(round(TARGET / 6.0 / 15000.0)) * 15000)
+    for t in range(0, TARGET + 1, step):
         x = sx(t)
         o.append("<line x1='%.1f' y1='%d' x2='%.1f' y2='%d' stroke='%s' stroke-width='1'/>"
                  % (x, PAD_T, x, H - PAD_B, LINE))
@@ -187,7 +205,7 @@ def axis(lo, hi, unit=""):
 
 
 def chart_abs(name, colour, arm, ctl, idx, task, gid):
-    """Absolute PSNR: arm, control, and the teacher target on a fixed 0-90k axis."""
+    """Absolute PSNR: arm, control and teacher on the arm's own fixed 0-TARGET axis."""
     its = sorted(arm)
     cits = sorted(ctl)
     if not its:
@@ -338,27 +356,30 @@ def main():
     noise = control_noise()
     now = datetime.datetime.now()
 
-    live = [(n, c, s, d) for n, c, s, d in ARMS if n in arms]
+    live = [r for r in ARMS if r[0] in arms]
     body = ""
 
     # ---- status tiles
     body += "<h2>Live</h2><div class='tiles'>"
-    for name, colour, short, _d in ARMS:
+    for name, colour, short, _d, tgt in ARMS:
+        set_target(tgt)
         a = arms.get(name)
         it = a["it"] if a else 0
         st = ("<span class='chip run'>training</span>" if a and a["live"]
               else "<span class='chip idle'>waiting for first checkpoint</span>")
         body += ("<div class='tile'><div class='k'>%s &middot; %s</div>"
                  "<div class='v' style='color:%s'>%s</div>"
-                 "<div class='s'>of 90,000 &middot; %s</div>"
+                 "<div class='s'>of %s &middot; %s</div>"
                  "<div class='bar'><i style='width:%.1f%%'></i></div>"
                  "<div class='s' style='margin-top:7px'>%s</div></div>"
                  % (esc(name), esc(a["host"]) if a else "queued", colour,
-                    "{:,}".format(it), esc(short), 100.0 * it / TARGET, st))
+                    "{:,}".format(it), "{:,}".format(tgt), esc(short),
+                    100.0 * it / TARGET, st))
     body += "</div>"
 
     # ---- per-arm charts
-    for name, colour, short, desc in ARMS:
+    for name, colour, short, desc, tgt in ARMS:
+        set_target(tgt)
         a = arms.get(name)
         body += ("<div class='card'><div class='armhd'><h3>%s</h3>"
                  "<span class='chip' style='background:%s22;color:%s'>vs S11-W24-KD</span>"
