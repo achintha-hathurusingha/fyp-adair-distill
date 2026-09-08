@@ -1726,3 +1726,19 @@ against 0.324 for the steerable set).
 the +8.00% budget, but a dense k=11 bank would be +13.15% and CONDITIONAL. A rank-2
 separable k=11 bank is +5.36% -- cheaper than the dense k=7 this arm ran, and exact at every
 orientation, since oriented atoms are exactly rank 2 (residual 1.14e-16).
+
+
+---
+
+## 2026-09-09 -- S11-W32-KD COMPLETE (2026-09-09 02:28:26)
+
+Written automatically by `scripts/overnight_watch.py` under the CLAUDE.md standing rule.
+
+- **Final iteration:** 78000 of 78000
+- **Clean PSNR (in-training validation):** denoise 30.9754 / derain 36.4492 / dehaze 29.6215, mean3 32.3487
+- **Gap to teacher:** -0.2780 / -2.1920 / -0.4504, mean -0.9735
+- **Pre-registered bar:** mean gap must beat S11-W24-KD's -0.8046 by > 0.402 dB (2 x SE of a single-draw difference at the pooled cross-seed SD of 0.2009), i.e. mean gap > -0.4026
+- **Verdict: DOES NOT CLEAR THE BAR**
+- Numbers above are the run's own validation records. The authoritative figures are the clean re-score in `reports/arm_rescores.json` (refreshed above).
+- **Still owed by a human/interactive session:** regenerate `all_models_vs_teacher.pdf` from the LaTeX source (MiKTeX, two passes, no hyperref) -- this script cannot run MiKTeX.
+- **Read the mean with care.** Dehaze PSNR is ~78%% a smooth brightness veil with a single-draw floor of 0.622 dB (`reports/dehaze_instability.md`), so a negative mean here may be carried entirely by a column that is noise. Report the per-task deltas and dehaze SSIM alongside.
