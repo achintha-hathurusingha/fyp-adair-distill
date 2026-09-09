@@ -1872,3 +1872,18 @@ regime has been varied once. devon is now on S22-DR1T-W24 (the single-task
 derain control that has never existed at w24) and S21-DLW (the optimisation
 route to interference, built from the gradient measurement). qbits continues
 S11-W24-KD-LONG. All three vary the regime; none varies the architecture.
+
+
+---
+
+## 2026-09-09 -- S27-TGR COMPLETE (2026-09-09 16:44:47)
+
+Written automatically by `scripts/overnight_watch.py` under the CLAUDE.md standing rule.
+
+- **Final iteration:** 48000 of 48000
+- **Clean PSNR (in-training validation):** denoise 30.9025 / derain 35.8524 / dehaze 28.5345, mean3 31.7631
+- **Gap to teacher:** -0.3509 / -2.7888 / -1.5374, mean -1.5590
+- **Pre-registered bar:** derain >= 36.44 dB on clean rain100L (+0.30 over the 3-seed control mean of 36.1428, = 3.2 SE); GUARD mean3 must not fall more than 0.20 dB below 32.5176
+- **Verdict: DOES NOT CLEAR THE BAR**
+- Numbers above are the run's own validation records. The authoritative figures are the clean re-score in `reports/arm_rescores.json` (refreshed above).
+- **Still owed by a human/interactive session:** regenerate `all_models_vs_teacher.pdf` from the LaTeX source (MiKTeX, two passes, no hyperref) -- this script cannot run MiKTeX.

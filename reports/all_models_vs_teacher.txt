@@ -25,6 +25,7 @@ B0V3  [seed1 - WITHDRAWN outlier, not a control]  7.45M   30.649  35.547  29.167
 S11 b0v3 7.45M GT-only                      7.45M   30.649  35.547  29.167  31.788   test-set eval | final @90000
 B0V3-KD-FEAT-LN (w16+KD, LayerNorm)         7.45M   30.756  35.179  29.278  31.738   clean re-score | final @90000
 B0V2-KD-FEAT                                7.45M   30.693  35.133  29.171  31.666   clean re-score | final @90000
+S27-TGR                                     7.45M   30.845  35.621  28.377  31.614   clean re-score | final @48000
 B0V3-DFMG  (freq block)                     7.47M   30.590  35.268  28.747  31.535   in-training (clean) | RUNNING @90k/90k
 B0V3-DFMG v1                                7.47M   30.589  35.268  28.707  31.522   clean re-score | final @90000
 B0V3-DFMG seed0                             7.47M   30.589  35.268  28.707  31.522   clean re-score | final @90000
@@ -67,6 +68,7 @@ B0V3  [seed1 - WITHDRAWN outlier, not a control]   -0.604   -3.095   -0.905   -1
 S11 b0v3 7.45M GT-only                       -0.604   -3.095   -0.905   -1.535
 B0V3-KD-FEAT-LN (w16+KD, LayerNorm)          -0.497   -3.462   -0.794   -1.584
 B0V2-KD-FEAT                                 -0.560   -3.508   -0.901   -1.657
+S27-TGR                                      -0.409   -3.020   -1.695   -1.708
 B0V3-DFMG  (freq block)                      -0.663   -3.373   -1.324   -1.787
 B0V3-DFMG v1                                 -0.664   -3.373   -1.364   -1.801
 B0V3-DFMG seed0                              -0.664   -3.373   -1.364   -1.801
@@ -104,6 +106,7 @@ B0V3-KD-FEAT-LN (w16+KD, LayerNorm)              29.278       0.9721       35.17
 B0V2-KD-FEAT                                     29.171       0.9714       35.133       0.9664
 B0V3                                             29.167       0.9706       35.547       0.9684
 S11-W24 (GT-only, w24)                           29.047       0.9694       35.928       0.9709
+S27-TGR                                          28.377       0.9689       35.621       0.9686
 B0V3-DFMG-DFC-90k                                28.714       0.9686       35.243       0.9643
 B0V3 seed0 (fresh)                               28.304       0.9679       35.328       0.9667
 B0V3-DFMG v1                                     28.707       0.9679       35.268       0.9659
