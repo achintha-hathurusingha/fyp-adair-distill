@@ -36,6 +36,7 @@ B0V3-DFMG-DFC                               7.47M   30.521  35.097  28.366  31.3
 B0V3 seed2                                  7.45M   30.591  35.038  28.327  31.318   clean re-score | final @90000
 B0V3-DFMG seed2                             7.47M   30.583  35.307  28.026  31.306   clean re-score | final @90000
 B0V3 seed2 (control)                        7.45M   30.591  35.041  28.284  31.305   in-training (clean) | RUNNING @90k/90k
+S26-GML                                     7.45M   30.650  34.588  28.234  31.158   clean re-score | final @45000
 S11 w16-deep 14.47M GT-only                14.47M   30.346  34.154  28.785  31.095   test-set eval | final @33000
 DERAIN-ONLY (GT-only, single-task)          7.45M     --    37.135    --      --     in-training (clean) | final @39k (peak @27k)
 DERAIN-ONLY-KD (+KD, single-task)           7.45M     --    37.182    --      --     in-training (clean) | final @90k (peak @60k)
@@ -77,6 +78,7 @@ B0V3-DFMG-DFC                                -0.733   -3.544   -1.705   -1.994
 B0V3 seed2                                   -0.663   -3.604   -1.745   -2.004
 B0V3-DFMG seed2                              -0.670   -3.334   -2.046   -2.017
 B0V3 seed2 (control)                         -0.662   -3.601   -1.787   -2.017
+S26-GML                                      -0.603   -4.053   -1.838   -2.165
 S11 w16-deep 14.47M GT-only                  -0.907   -4.487   -1.287   -2.227
 DERAIN-ONLY (GT-only, single-task)                    -1.507                  
 DERAIN-ONLY-KD (+KD, single-task)                     -1.459                  
@@ -110,6 +112,7 @@ B0V3 seed2                                       28.327       0.9677       35.03
 B0V3-DFMG seed2                                  28.026       0.9677       35.307       0.9657
 B0V3-DFMG-fresh                                  28.488       0.9674       35.383       0.9663
 B0V3-DFMG-DFC                                    28.366       0.9672       35.097       0.9633
+S26-GML                                          28.234       0.9653       34.588       0.9595
 ----------------------------------------------------------------------------------------------------------------------
 Seeds needed to resolve an effect at 80% power, a=0.05 two-sided,
 from the pooled cross-seed SDs of our only two 3-seed arms
