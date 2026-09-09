@@ -1,0 +1,1764 @@
+{
+  "TEACHER-adair3d": {
+    "_meta": {
+      "checkpoint": "/home/minura/fyp-adair-distill/weights_stable/models/adair3d.ckpt",
+      "weights": "raw"
+    },
+    "denoise_s15": {
+      "psnr": 34.11658328471696,
+      "ssim": 0.935174863570211,
+      "n": 68
+    },
+    "denoise_s25": {
+      "psnr": 31.456816744351688,
+      "ssim": 0.8918919269348493,
+      "n": 68
+    },
+    "denoise_s50": {
+      "psnr": 28.18686988543739,
+      "ssim": 0.8019656597586815,
+      "n": 68
+    },
+    "rain100L": {
+      "psnr": 38.64124390276169,
+      "ssim": 0.9830478665766855,
+      "n": 100
+    },
+    "sots_clean": {
+      "psnr": 30.071874920515707,
+      "ssim": 0.9785281714108222,
+      "n": 424
+    },
+    "a0000": {
+      "psnr": 35.05046746243297,
+      "ssim": 0.9657693905771508,
+      "n": 100
+    },
+    "a0225": {
+      "psnr": 37.58441505574023,
+      "ssim": 0.9780211173453782,
+      "n": 100
+    },
+    "a0450": {
+      "psnr": 31.83409353537443,
+      "ssim": 0.9469136724645307,
+      "n": 100
+    },
+    "a0675": {
+      "psnr": 37.135344974053986,
+      "ssim": 0.9766460483705828,
+      "n": 100
+    },
+    "a0900": {
+      "psnr": 34.35461551259448,
+      "ssim": 0.9658438650776592,
+      "n": 100
+    },
+    "denoise": 31.253423304835348,
+    "_complete": true
+  },
+  "GEN S11-W24-KD s0 90k": {
+    "_meta": {
+      "iteration": 90000,
+      "params": 16632387,
+      "width": 24,
+      "tasks": [
+        "dehaze",
+        "denoise",
+        "derain"
+      ],
+      "val_root_cfg": {
+        "harness": "src/eval/evaluate.py",
+        "val_tasks": {
+          "denoise": "test/denoise/bsd68",
+          "derain": "test/derain/rain100L",
+          "dehaze": "test/dehaze/sots_clean"
+        },
+        "test_sets": [
+          "bsd68",
+          "rain100L",
+          "sots_clean"
+        ]
+      },
+      "config_source": "configs/train/s11_w24_kd.yaml",
+      "checkpoint": "/home/minura/fyp-adair-distill/runs/s11_w24_kd/S11-W24-KD/S11-W24-KD_seed0_20260904_010017/last.pth",
+      "weights": "ema"
+    },
+    "denoise_s15": {
+      "psnr": 33.79499836068139,
+      "ssim": 0.9318050039998473,
+      "n": 68
+    },
+    "denoise_s25": {
+      "psnr": 31.15745943797765,
+      "ssim": 0.8865704569096952,
+      "n": 68
+    },
+    "denoise_s50": {
+      "psnr": 27.922805187436644,
+      "ssim": 0.7950923755137286,
+      "n": 68
+    },
+    "rain100L": {
+      "psnr": 36.223631641587296,
+      "ssim": 0.9732927034501978,
+      "n": 100
+    },
+    "sots_clean": {
+      "psnr": 30.42427168861735,
+      "ssim": 0.975085537550949,
+      "n": 424
+    },
+    "a0000": {
+      "psnr": 36.96765954220617,
+      "ssim": 0.9777181167530474,
+      "n": 100
+    },
+    "a0225": {
+      "psnr": 38.081711348181166,
+      "ssim": 0.9815230577243984,
+      "n": 100
+    },
+    "a0450": {
+      "psnr": 30.989692890263296,
+      "ssim": 0.9444319550315622,
+      "n": 100
+    },
+    "a0675": {
+      "psnr": 36.081013405959155,
+      "ssim": 0.9744979970500732,
+      "n": 100
+    },
+    "a0900": {
+      "psnr": 34.64270885240428,
+      "ssim": 0.9674609784208702,
+      "n": 100
+    },
+    "denoise": 30.95842099536523,
+    "_complete": true
+  },
+  "GEN S11-W24-KD s0 90k [RAW]": {
+    "_meta": {
+      "iteration": 90000,
+      "params": 16632387,
+      "width": 24,
+      "tasks": [
+        "dehaze",
+        "denoise",
+        "derain"
+      ],
+      "val_root_cfg": {
+        "harness": "src/eval/evaluate.py",
+        "val_tasks": {
+          "denoise": "test/denoise/bsd68",
+          "derain": "test/derain/rain100L",
+          "dehaze": "test/dehaze/sots_clean"
+        },
+        "test_sets": [
+          "bsd68",
+          "rain100L",
+          "sots_clean"
+        ]
+      },
+      "config_source": "configs/train/s11_w24_kd.yaml",
+      "checkpoint": "/home/minura/fyp-adair-distill/runs/s11_w24_kd/S11-W24-KD/S11-W24-KD_seed0_20260904_010017/last.pth",
+      "weights": "raw"
+    },
+    "denoise_s15": {
+      "psnr": 33.79505526293572,
+      "ssim": 0.931819603359478,
+      "n": 68
+    },
+    "denoise_s25": {
+      "psnr": 31.158015424446756,
+      "ssim": 0.8866178431139833,
+      "n": 68
+    },
+    "denoise_s50": {
+      "psnr": 27.923238526665823,
+      "ssim": 0.7950771047148522,
+      "n": 68
+    },
+    "rain100L": {
+      "psnr": 36.22223557029035,
+      "ssim": 0.9733013617110169,
+      "n": 100
+    },
+    "sots_clean": {
+      "psnr": 30.371683630671136,
+      "ssim": 0.9749284314356613,
+      "n": 424
+    },
+    "a0000": {
+      "psnr": 36.97671168589286,
+      "ssim": 0.9777557072295928,
+      "n": 100
+    },
+    "a0225": {
+      "psnr": 38.08430789480962,
+      "ssim": 0.9815424983451413,
+      "n": 100
+    },
+    "a0450": {
+      "psnr": 30.999490649164468,
+      "ssim": 0.9445119657080785,
+      "n": 100
+    },
+    "a0675": {
+      "psnr": 36.08399235891054,
+      "ssim": 0.9745064894859751,
+      "n": 100
+    },
+    "a0900": {
+      "psnr": 34.64857845453578,
+      "ssim": 0.9674864555851178,
+      "n": 100
+    },
+    "denoise": 30.9587697380161,
+    "_complete": true
+  },
+  "GEN S11-W24-KD s1 last": {
+    "_meta": {
+      "iteration": 90000,
+      "params": 16632387,
+      "width": 24,
+      "tasks": [
+        "dehaze",
+        "denoise",
+        "derain"
+      ],
+      "val_root_cfg": {
+        "harness": "src/eval/evaluate.py",
+        "val_tasks": {
+          "denoise": "test/denoise/bsd68",
+          "derain": "test/derain/rain100L",
+          "dehaze": "test/dehaze/sots_clean"
+        },
+        "test_sets": [
+          "bsd68",
+          "rain100L",
+          "sots_clean"
+        ]
+      },
+      "config_source": "configs/train/s11_w24_kd.yaml",
+      "checkpoint": "/home/minura/fyp-adair-distill/runs/s11_w24_kd_s1/S11-W24-KD/S11-W24-KD_seed1_20260904_222211/last.pth",
+      "weights": "ema"
+    },
+    "denoise_s15": {
+      "psnr": 33.78295061678858,
+      "ssim": 0.9310915604078401,
+      "n": 68
+    },
+    "denoise_s25": {
+      "psnr": 31.139099711730204,
+      "ssim": 0.8854212133921338,
+      "n": 68
+    },
+    "denoise_s50": {
+      "psnr": 27.89745743629567,
+      "ssim": 0.7922221438082101,
+      "n": 68
+    },
+    "rain100L": {
+      "psnr": 36.05892247853066,
+      "ssim": 0.9723281799841391,
+      "n": 100
+    },
+    "sots_clean": {
+      "psnr": 29.802296522401832,
+      "ssim": 0.9735626553288682,
+      "n": 424
+    },
+    "a0000": {
+      "psnr": 35.90667536736657,
+      "ssim": 0.9725800208704501,
+      "n": 100
+    },
+    "a0225": {
+      "psnr": 36.75826876231793,
+      "ssim": 0.9775205170148159,
+      "n": 100
+    },
+    "a0450": {
+      "psnr": 29.55383948235816,
+      "ssim": 0.934231885092033,
+      "n": 100
+    },
+    "a0675": {
+      "psnr": 35.445928745895294,
+      "ssim": 0.9725795967054041,
+      "n": 100
+    },
+    "a0900": {
+      "psnr": 33.602869411565415,
+      "ssim": 0.9617303864347069,
+      "n": 100
+    },
+    "denoise": 30.93983592160482,
+    "_complete": true
+  },
+  "GEN S11-W24-KD s2 last": {
+    "_meta": {
+      "iteration": 90000,
+      "params": 16632387,
+      "width": 24,
+      "tasks": [
+        "dehaze",
+        "denoise",
+        "derain"
+      ],
+      "val_root_cfg": {
+        "harness": "src/eval/evaluate.py",
+        "val_tasks": {
+          "denoise": "test/denoise/bsd68",
+          "derain": "test/derain/rain100L",
+          "dehaze": "test/dehaze/sots_clean"
+        },
+        "test_sets": [
+          "bsd68",
+          "rain100L",
+          "sots_clean"
+        ]
+      },
+      "config_source": "configs/train/s11_w24_kd.yaml",
+      "checkpoint": "/home/minura/fyp-adair-distill/runs/s11_w24_kd_s2/S11-W24-KD/S11-W24-KD_seed2_20260906_072533/last.pth",
+      "weights": "ema"
+    },
+    "denoise_s15": {
+      "psnr": 33.77129889621649,
+      "ssim": 0.9315100078249842,
+      "n": 68
+    },
+    "denoise_s25": {
+      "psnr": 31.13698794372493,
+      "ssim": 0.8864484700723484,
+      "n": 68
+    },
+    "denoise_s50": {
+      "psnr": 27.90157456959312,
+      "ssim": 0.7945118806683299,
+      "n": 68
+    },
+    "rain100L": {
+      "psnr": 36.1457371672395,
+      "ssim": 0.9729567084815198,
+      "n": 100
+    },
+    "sots_clean": {
+      "psnr": 29.79270293420505,
+      "ssim": 0.9741641425400971,
+      "n": 424
+    },
+    "a0000": {
+      "psnr": 35.86431457539325,
+      "ssim": 0.9715208631833768,
+      "n": 100
+    },
+    "a0225": {
+      "psnr": 37.55978831855548,
+      "ssim": 0.98005213199876,
+      "n": 100
+    },
+    "a0450": {
+      "psnr": 29.922939630796883,
+      "ssim": 0.9368750833255446,
+      "n": 100
+    },
+    "a0675": {
+      "psnr": 35.97833283666131,
+      "ssim": 0.9750506506434451,
+      "n": 100
+    },
+    "a0900": {
+      "psnr": 33.8353527966426,
+      "ssim": 0.9636197148921913,
+      "n": 100
+    },
+    "denoise": 30.93662046984485,
+    "_complete": true
+  },
+  "GEN S11-W24-GT s0 last": {
+    "_meta": {
+      "iteration": 90000,
+      "params": 16632387,
+      "width": 24,
+      "tasks": [
+        "dehaze",
+        "denoise",
+        "derain"
+      ],
+      "val_root_cfg": {
+        "harness": "src/eval/evaluate.py",
+        "val_tasks": {
+          "denoise": "test/denoise/bsd68",
+          "derain": "test/derain/rain100L",
+          "dehaze": "test/dehaze/sots_clean"
+        },
+        "test_sets": [
+          "bsd68",
+          "rain100L",
+          "sots_clean"
+        ]
+      },
+      "config_source": "configs/train/s11_w24.yaml",
+      "checkpoint": "/home/minura/fyp-adair-distill/runs/s11_w24_gt/S11-W24/S11-W24_seed0_20260904_163008/last.pth",
+      "weights": "ema"
+    },
+    "denoise_s15": {
+      "psnr": 33.604681533464195,
+      "ssim": 0.9288693836500032,
+      "n": 68
+    },
+    "denoise_s25": {
+      "psnr": 30.951544835377117,
+      "ssim": 0.8814211789467992,
+      "n": 68
+    },
+    "denoise_s50": {
+      "psnr": 27.658685241134464,
+      "ssim": 0.7825920555309922,
+      "n": 68
+    },
+    "rain100L": {
+      "psnr": 35.92895202505918,
+      "ssim": 0.9709341736407981,
+      "n": 100
+    },
+    "sots_clean": {
+      "psnr": 29.039760098293637,
+      "ssim": 0.9692886865569519,
+      "n": 424
+    },
+    "a0000": {
+      "psnr": 35.467875429648565,
+      "ssim": 0.9677486367408251,
+      "n": 100
+    },
+    "a0225": {
+      "psnr": 37.72881179214437,
+      "ssim": 0.9807862159401902,
+      "n": 100
+    },
+    "a0450": {
+      "psnr": 28.18398320810695,
+      "ssim": 0.9190019354178764,
+      "n": 100
+    },
+    "a0675": {
+      "psnr": 36.512060133912094,
+      "ssim": 0.9743284620660543,
+      "n": 100
+    },
+    "a0900": {
+      "psnr": 31.78655689528192,
+      "ssim": 0.9487894283877555,
+      "n": 100
+    },
+    "denoise": 30.738303869991924,
+    "_complete": true
+  },
+  "GEN DERAIN-W50 w16 90k": {
+    "_meta": {
+      "iteration": 90000,
+      "params": 7447331,
+      "width": 16,
+      "tasks": [
+        "dehaze",
+        "denoise",
+        "derain"
+      ],
+      "val_root_cfg": {
+        "harness": "src/eval/evaluate.py",
+        "val_tasks": {
+          "denoise": "test/denoise/bsd68",
+          "derain": "test/derain/rain100L",
+          "dehaze": "test/dehaze/sots_clean"
+        },
+        "test_sets": [
+          "bsd68",
+          "rain100L",
+          "sots_clean"
+        ]
+      },
+      "config_source": "configs/train/derain_w50.yaml",
+      "checkpoint": "/home/minura/fyp-adair-distill/runs/derain_w50/DERAIN-W50/DERAIN-W50_seed0_20260902_021217/last.pth",
+      "weights": "ema"
+    },
+    "denoise_s15": {
+      "psnr": 33.43020119469145,
+      "ssim": 0.9267681596330323,
+      "n": 68
+    },
+    "denoise_s25": {
+      "psnr": 30.765659876802935,
+      "ssim": 0.8779428614257396,
+      "n": 68
+    },
+    "denoise_s50": {
+      "psnr": 27.46938209301448,
+      "ssim": 0.7762722613816105,
+      "n": 68
+    },
+    "rain100L": {
+      "psnr": 35.78842182308859,
+      "ssim": 0.9700419554982618,
+      "n": 100
+    },
+    "sots_clean": {
+      "psnr": 28.494014445267258,
+      "ssim": 0.9679307947241067,
+      "n": 424
+    },
+    "a0000": {
+      "psnr": 36.584435565591654,
+      "ssim": 0.9731391552787426,
+      "n": 100
+    },
+    "a0225": {
+      "psnr": 37.58915788792787,
+      "ssim": 0.9796308862728954,
+      "n": 100
+    },
+    "a0450": {
+      "psnr": 31.01523869079232,
+      "ssim": 0.9417143063639378,
+      "n": 100
+    },
+    "a0675": {
+      "psnr": 36.65899553104075,
+      "ssim": 0.9758152554902725,
+      "n": 100
+    },
+    "a0900": {
+      "psnr": 33.376086203494,
+      "ssim": 0.9608825201857905,
+      "n": 100
+    },
+    "denoise": 30.55508105483629,
+    "_complete": true
+  },
+  "GEN S21-DLW w24 18k": {
+    "_meta": {
+      "iteration": 18000,
+      "params": 16632387,
+      "width": 24,
+      "tasks": [
+        "dehaze",
+        "denoise",
+        "derain"
+      ],
+      "val_root_cfg": {
+        "harness": "src/eval/evaluate.py",
+        "val_tasks": {
+          "denoise": "test/denoise/bsd68",
+          "derain": "test/derain/rain100L",
+          "dehaze": "test/dehaze/sots_clean"
+        },
+        "test_sets": [
+          "bsd68",
+          "rain100L",
+          "sots_clean"
+        ]
+      },
+      "config_source": "configs/train/s21_dlw.yaml",
+      "checkpoint": "/home/minura/fyp-adair-distill/runs/s21_dlw/S21-DLW/S21-DLW_seed0_20260909_162648/last.pth",
+      "weights": "ema"
+    },
+    "denoise_s15": {
+      "psnr": 33.387007566141726,
+      "ssim": 0.924996156867746,
+      "n": 68
+    },
+    "denoise_s25": {
+      "psnr": 30.73099054723312,
+      "ssim": 0.8751972529139551,
+      "n": 68
+    },
+    "denoise_s50": {
+      "psnr": 27.401695405919845,
+      "ssim": 0.7686508886124672,
+      "n": 68
+    },
+    "rain100L": {
+      "psnr": 34.62618775254932,
+      "ssim": 0.9614268866240357,
+      "n": 100
+    },
+    "sots_clean": {
+      "psnr": 28.05762906913358,
+      "ssim": 0.9666877606512037,
+      "n": 424
+    },
+    "a0000": {
+      "psnr": 37.209249171747175,
+      "ssim": 0.9778877798438811,
+      "n": 100
+    },
+    "a0225": {
+      "psnr": 37.59419537375772,
+      "ssim": 0.9793663830910958,
+      "n": 100
+    },
+    "a0450": {
+      "psnr": 32.27007700785726,
+      "ssim": 0.9525603192050879,
+      "n": 100
+    },
+    "a0675": {
+      "psnr": 37.31292027615148,
+      "ssim": 0.9801084013729092,
+      "n": 100
+    },
+    "a0900": {
+      "psnr": 36.464591625371675,
+      "ssim": 0.974691080369971,
+      "n": 100
+    },
+    "denoise": 30.506564506431562,
+    "_complete": true
+  },
+  "SPEC DERAIN-ONLY-KD w16 best45k": {
+    "_meta": {
+      "iteration": 45000,
+      "params": 7447331,
+      "width": 16,
+      "tasks": [
+        "derain"
+      ],
+      "val_root_cfg": {
+        "harness": "src/eval/evaluate.py",
+        "val_tasks": {
+          "denoise": "test/denoise/bsd68",
+          "derain": "test/derain/rain100L",
+          "dehaze": "test/dehaze/sots_clean"
+        },
+        "test_sets": [
+          "bsd68",
+          "rain100L",
+          "sots_clean"
+        ]
+      },
+      "config_source": "configs/train/derain_only_kd.yaml",
+      "checkpoint": "/home/minura/fyp-adair-distill/runs/derain_only_kd/DERAIN-ONLY-KD/DERAIN-ONLY-KD_seed0_20260902_115254/best.pth",
+      "weights": "ema"
+    },
+    "denoise_s15": {
+      "psnr": 24.673966920313433,
+      "ssim": 0.5871557184472381,
+      "n": 68
+    },
+    "denoise_s25": {
+      "psnr": 20.491478361815815,
+      "ssim": 0.41487839320133646,
+      "n": 68
+    },
+    "denoise_s50": {
+      "psnr": 14.989284240561803,
+      "ssim": 0.2163667440758635,
+      "n": 68
+    },
+    "rain100L": {
+      "psnr": 37.1627649300945,
+      "ssim": 0.9784133560792685,
+      "n": 100
+    },
+    "sots_clean": {
+      "psnr": 15.886313126661506,
+      "ssim": 0.8062440724102755,
+      "n": 424
+    },
+    "a0000": {
+      "psnr": 37.73906137103246,
+      "ssim": 0.9790543175607844,
+      "n": 100
+    },
+    "a0225": {
+      "psnr": 38.47265954123414,
+      "ssim": 0.9823775542863976,
+      "n": 100
+    },
+    "a0450": {
+      "psnr": 34.46538786669096,
+      "ssim": 0.9660950671800986,
+      "n": 100
+    },
+    "a0675": {
+      "psnr": 38.469553798190425,
+      "ssim": 0.9834083952216375,
+      "n": 100
+    },
+    "a0900": {
+      "psnr": 36.938974394883324,
+      "ssim": 0.9773284590151767,
+      "n": 100
+    },
+    "denoise": 20.051576507563684,
+    "_complete": true
+  },
+  "SPEC DERAIN-ONLY-KD w16 last90k": {
+    "_meta": {
+      "iteration": 90000,
+      "params": 7447331,
+      "width": 16,
+      "tasks": [
+        "derain"
+      ],
+      "val_root_cfg": {
+        "harness": "src/eval/evaluate.py",
+        "val_tasks": {
+          "denoise": "test/denoise/bsd68",
+          "derain": "test/derain/rain100L",
+          "dehaze": "test/dehaze/sots_clean"
+        },
+        "test_sets": [
+          "bsd68",
+          "rain100L",
+          "sots_clean"
+        ]
+      },
+      "config_source": "configs/train/derain_only_kd.yaml",
+      "checkpoint": "/home/minura/fyp-adair-distill/runs/derain_only_kd/DERAIN-ONLY-KD/DERAIN-ONLY-KD_seed0_20260902_115254/last.pth",
+      "weights": "ema"
+    },
+    "denoise_s15": {
+      "psnr": 24.64802844548609,
+      "ssim": 0.586694021014107,
+      "n": 68
+    },
+    "denoise_s25": {
+      "psnr": 20.317234250199196,
+      "ssim": 0.41095287826295396,
+      "n": 68
+    },
+    "denoise_s50": {
+      "psnr": 13.403864633391905,
+      "ssim": 0.18508942035700715,
+      "n": 68
+    },
+    "rain100L": {
+      "psnr": 37.12001449173483,
+      "ssim": 0.978631246393041,
+      "n": 100
+    },
+    "sots_clean": {
+      "psnr": 15.880691495930684,
+      "ssim": 0.80689806260861,
+      "n": 424
+    },
+    "a0000": {
+      "psnr": 37.54091215817181,
+      "ssim": 0.9784700393453046,
+      "n": 100
+    },
+    "a0225": {
+      "psnr": 38.25718028652197,
+      "ssim": 0.981894698426905,
+      "n": 100
+    },
+    "a0450": {
+      "psnr": 34.03448261958357,
+      "ssim": 0.9640454216818379,
+      "n": 100
+    },
+    "a0675": {
+      "psnr": 38.185409667353646,
+      "ssim": 0.982930771265858,
+      "n": 100
+    },
+    "a0900": {
+      "psnr": 36.730461332448606,
+      "ssim": 0.9766823733278869,
+      "n": 100
+    },
+    "denoise": 19.456375776359064,
+    "_complete": true
+  },
+  "SPEC DERAIN-ONLY w16 s0 best24k": {
+    "_meta": {
+      "iteration": 24000,
+      "params": 7447331,
+      "width": 16,
+      "tasks": [
+        "derain"
+      ],
+      "val_root_cfg": {
+        "harness": "src/eval/evaluate.py",
+        "val_tasks": {
+          "denoise": "test/denoise/bsd68",
+          "derain": "test/derain/rain100L",
+          "dehaze": "test/dehaze/sots_clean"
+        },
+        "test_sets": [
+          "bsd68",
+          "rain100L",
+          "sots_clean"
+        ]
+      },
+      "config_source": "configs/train/derain_only_w16.yaml",
+      "checkpoint": "/home/minura/fyp-adair-distill/runs/derain_only/DERAIN-ONLY-W16/DERAIN-ONLY-W16_seed0_20260901_133425/best.pth",
+      "weights": "ema"
+    },
+    "denoise_s15": {
+      "psnr": 24.72595381192704,
+      "ssim": 0.5884684195843625,
+      "n": 68
+    },
+    "denoise_s25": {
+      "psnr": 20.42261275107625,
+      "ssim": 0.41237412371986804,
+      "n": 68
+    },
+    "denoise_s50": {
+      "psnr": 14.872792148145185,
+      "ssim": 0.2139242040598391,
+      "n": 68
+    },
+    "rain100L": {
+      "psnr": 37.11902538306277,
+      "ssim": 0.9768330261965147,
+      "n": 100
+    },
+    "sots_clean": {
+      "psnr": 15.882192744762493,
+      "ssim": 0.8077250905178944,
+      "n": 424
+    },
+    "a0000": {
+      "psnr": 37.899348172855824,
+      "ssim": 0.9804858944761808,
+      "n": 100
+    },
+    "a0225": {
+      "psnr": 38.52671492515572,
+      "ssim": 0.9824727278084014,
+      "n": 100
+    },
+    "a0450": {
+      "psnr": 34.75626336071118,
+      "ssim": 0.9699885454622127,
+      "n": 100
+    },
+    "a0675": {
+      "psnr": 38.6760090990703,
+      "ssim": 0.984610313939883,
+      "n": 100
+    },
+    "a0900": {
+      "psnr": 37.07934748310755,
+      "ssim": 0.9787371590780741,
+      "n": 100
+    },
+    "denoise": 20.007119570382827,
+    "_complete": true
+  },
+  "SPEC DERAIN-ONLY w16 s0 last39k": {
+    "_meta": {
+      "iteration": 39000,
+      "params": 7447331,
+      "width": 16,
+      "tasks": [
+        "derain"
+      ],
+      "val_root_cfg": {
+        "harness": "src/eval/evaluate.py",
+        "val_tasks": {
+          "denoise": "test/denoise/bsd68",
+          "derain": "test/derain/rain100L",
+          "dehaze": "test/dehaze/sots_clean"
+        },
+        "test_sets": [
+          "bsd68",
+          "rain100L",
+          "sots_clean"
+        ]
+      },
+      "config_source": "configs/train/derain_only_w16.yaml",
+      "checkpoint": "/home/minura/fyp-adair-distill/runs/derain_only/DERAIN-ONLY-W16/DERAIN-ONLY-W16_seed0_20260901_133425/last.pth",
+      "weights": "ema"
+    },
+    "denoise_s15": {
+      "psnr": 24.667437631829298,
+      "ssim": 0.586264739945125,
+      "n": 68
+    },
+    "denoise_s25": {
+      "psnr": 20.34162861585649,
+      "ssim": 0.4083843899209155,
+      "n": 68
+    },
+    "denoise_s50": {
+      "psnr": 14.014210016638842,
+      "ssim": 0.19019546236432222,
+      "n": 68
+    },
+    "rain100L": {
+      "psnr": 36.99263802774721,
+      "ssim": 0.9776103074400864,
+      "n": 100
+    },
+    "sots_clean": {
+      "psnr": 15.893721286922235,
+      "ssim": 0.8052593784975425,
+      "n": 424
+    },
+    "a0000": {
+      "psnr": 37.43882668010905,
+      "ssim": 0.9780357448469834,
+      "n": 100
+    },
+    "a0225": {
+      "psnr": 38.12722965906118,
+      "ssim": 0.9810441147956408,
+      "n": 100
+    },
+    "a0450": {
+      "psnr": 35.07862643667032,
+      "ssim": 0.9710940621537206,
+      "n": 100
+    },
+    "a0675": {
+      "psnr": 38.188065008492465,
+      "ssim": 0.9821137872784975,
+      "n": 100
+    },
+    "a0900": {
+      "psnr": 36.82336817510169,
+      "ssim": 0.9772835141477944,
+      "n": 100
+    },
+    "denoise": 19.674425421441544,
+    "_complete": true
+  },
+  "SPEC DERAIN-ONLY w16 s1 best27k": {
+    "_meta": {
+      "iteration": 27000,
+      "params": 7447331,
+      "width": 16,
+      "tasks": [
+        "derain"
+      ],
+      "val_root_cfg": {
+        "harness": "src/eval/evaluate.py",
+        "val_tasks": {
+          "denoise": "test/denoise/bsd68",
+          "derain": "test/derain/rain100L",
+          "dehaze": "test/dehaze/sots_clean"
+        },
+        "test_sets": [
+          "bsd68",
+          "rain100L",
+          "sots_clean"
+        ]
+      },
+      "config_source": "configs/train/derain_only_w16.yaml",
+      "checkpoint": "/home/minura/fyp-adair-distill/runs/derain_only_s1/DERAIN-ONLY-W16/DERAIN-ONLY-W16_seed1_20260902_022113/best.pth",
+      "weights": "ema"
+    },
+    "denoise_s15": {
+      "psnr": 24.749549952608383,
+      "ssim": 0.5880429015127886,
+      "n": 68
+    },
+    "denoise_s25": {
+      "psnr": 20.470909694292317,
+      "ssim": 0.41230140952448563,
+      "n": 68
+    },
+    "denoise_s50": {
+      "psnr": 14.955407519704634,
+      "ssim": 0.21401862832956225,
+      "n": 68
+    },
+    "rain100L": {
+      "psnr": 37.08958253484345,
+      "ssim": 0.9768653696476359,
+      "n": 100
+    },
+    "sots_clean": {
+      "psnr": 15.887534935222538,
+      "ssim": 0.806426875205991,
+      "n": 424
+    },
+    "a0000": {
+      "psnr": 37.88102139741501,
+      "ssim": 0.9802467852722123,
+      "n": 100
+    },
+    "a0225": {
+      "psnr": 38.41377146830035,
+      "ssim": 0.9825371365894862,
+      "n": 100
+    },
+    "a0450": {
+      "psnr": 34.88078854369169,
+      "ssim": 0.9701067034016567,
+      "n": 100
+    },
+    "a0675": {
+      "psnr": 38.58477748903132,
+      "ssim": 0.9844387890491474,
+      "n": 100
+    },
+    "a0900": {
+      "psnr": 37.147672870498745,
+      "ssim": 0.978623183136094,
+      "n": 100
+    },
+    "denoise": 20.058622388868447,
+    "_complete": true
+  },
+  "SPEC DERAIN-ONLY w16 s1 last90k": {
+    "_meta": {
+      "iteration": 90000,
+      "params": 7447331,
+      "width": 16,
+      "tasks": [
+        "derain"
+      ],
+      "val_root_cfg": {
+        "harness": "src/eval/evaluate.py",
+        "val_tasks": {
+          "denoise": "test/denoise/bsd68",
+          "derain": "test/derain/rain100L",
+          "dehaze": "test/dehaze/sots_clean"
+        },
+        "test_sets": [
+          "bsd68",
+          "rain100L",
+          "sots_clean"
+        ]
+      },
+      "config_source": "configs/train/derain_only_w16.yaml",
+      "checkpoint": "/home/minura/fyp-adair-distill/runs/derain_only_s1/DERAIN-ONLY-W16/DERAIN-ONLY-W16_seed1_20260902_022113/last.pth",
+      "weights": "ema"
+    },
+    "denoise_s15": {
+      "psnr": 24.624882348328466,
+      "ssim": 0.5830695062576765,
+      "n": 68
+    },
+    "denoise_s25": {
+      "psnr": 20.388490876452305,
+      "ssim": 0.40811776777009495,
+      "n": 68
+    },
+    "denoise_s50": {
+      "psnr": 14.900687445683388,
+      "ssim": 0.20919954445925826,
+      "n": 68
+    },
+    "rain100L": {
+      "psnr": 36.33478795331166,
+      "ssim": 0.9751695932836375,
+      "n": 100
+    },
+    "sots_clean": {
+      "psnr": 15.901844584250323,
+      "ssim": 0.8041122720938588,
+      "n": 424
+    },
+    "a0000": {
+      "psnr": 37.31238752360091,
+      "ssim": 0.9779536400407174,
+      "n": 100
+    },
+    "a0225": {
+      "psnr": 37.57516179812369,
+      "ssim": 0.9803983877668823,
+      "n": 100
+    },
+    "a0450": {
+      "psnr": 34.77674815954128,
+      "ssim": 0.9695524625890283,
+      "n": 100
+    },
+    "a0675": {
+      "psnr": 37.58502274307342,
+      "ssim": 0.9815520274991418,
+      "n": 100
+    },
+    "a0900": {
+      "psnr": 36.61347849690926,
+      "ssim": 0.9759885691845058,
+      "n": 100
+    },
+    "denoise": 19.971353556821388,
+    "_complete": true
+  },
+  "SPEC S22-DR1T-W24 18k [LIVE]": {
+    "_meta": {
+      "iteration": 18000,
+      "params": 16632387,
+      "width": 24,
+      "tasks": [
+        "derain"
+      ],
+      "val_root_cfg": {
+        "harness": "src/eval/evaluate.py",
+        "val_tasks": {
+          "denoise": "test/denoise/bsd68",
+          "derain": "test/derain/rain100L",
+          "dehaze": "test/dehaze/sots_clean"
+        },
+        "test_sets": [
+          "bsd68",
+          "rain100L",
+          "sots_clean"
+        ]
+      },
+      "config_source": "configs/train/s22_dr1t_w24.yaml",
+      "checkpoint": "/tmp/spec_s22_snapshot.pth",
+      "weights": "ema"
+    },
+    "denoise_s15": {
+      "psnr": 24.70307413597654,
+      "ssim": 0.5879411369318785,
+      "n": 68
+    },
+    "denoise_s25": {
+      "psnr": 20.484786807187046,
+      "ssim": 0.415029871389606,
+      "n": 68
+    },
+    "denoise_s50": {
+      "psnr": 14.919483212503703,
+      "ssim": 0.21498567004394534,
+      "n": 68
+    },
+    "rain100L": {
+      "psnr": 37.33272732387687,
+      "ssim": 0.9778783578251073,
+      "n": 100
+    },
+    "sots_clean": {
+      "psnr": 15.897927924177562,
+      "ssim": 0.8025212521281506,
+      "n": 424
+    },
+    "a0000": {
+      "psnr": 38.05007102440061,
+      "ssim": 0.9794831380540795,
+      "n": 100
+    },
+    "a0225": {
+      "psnr": 38.95595759625628,
+      "ssim": 0.9835807014243464,
+      "n": 100
+    },
+    "a0450": {
+      "psnr": 33.66977827799051,
+      "ssim": 0.9624659957111085,
+      "n": 100
+    },
+    "a0675": {
+      "psnr": 38.87443453053459,
+      "ssim": 0.9836838803559305,
+      "n": 100
+    },
+    "a0900": {
+      "psnr": 37.315253972985914,
+      "ssim": 0.9781595457078128,
+      "n": 100
+    },
+    "denoise": 20.035781385222432,
+    "_complete": true
+  },
+  "SPEC M-DERAIN w16 (demo-val)": {
+    "_meta": {
+      "iteration": 60000,
+      "params": 7371923,
+      "width": 16,
+      "tasks": [
+        "derain"
+      ],
+      "val_root_cfg": {
+        "harness": "src/eval/evaluate.py",
+        "val_task": "derain",
+        "val_root": "test/derain/demo",
+        "test_sets": [
+          "derain_demo_heldout"
+        ]
+      },
+      "config_source": "configs/train/m_derain_baseline.yaml",
+      "checkpoint": "/home/minura/fyp-adair-distill/runs/demo_derain/M-DERAIN/M-DERAIN_seed0_20260806_195021/last.pth",
+      "weights": "ema"
+    },
+    "denoise_s15": {
+      "psnr": 24.61982753574193,
+      "ssim": 0.5849290668333507,
+      "n": 68
+    },
+    "denoise_s25": {
+      "psnr": 20.397601131175644,
+      "ssim": 0.41023783082033377,
+      "n": 68
+    },
+    "denoise_s50": {
+      "psnr": 14.924090357047106,
+      "ssim": 0.2142433776635229,
+      "n": 68
+    },
+    "rain100L": {
+      "psnr": 36.44764520451176,
+      "ssim": 0.9755135580851512,
+      "n": 100
+    },
+    "sots_clean": {
+      "psnr": 15.887537171864851,
+      "ssim": 0.8067427007291255,
+      "n": 424
+    },
+    "a0000": {
+      "psnr": 37.44982057825901,
+      "ssim": 0.9786836618820733,
+      "n": 100
+    },
+    "a0225": {
+      "psnr": 37.793628182169236,
+      "ssim": 0.980262950616094,
+      "n": 100
+    },
+    "a0450": {
+      "psnr": 35.927758903210176,
+      "ssim": 0.9750120119617085,
+      "n": 100
+    },
+    "a0675": {
+      "psnr": 37.88670051318608,
+      "ssim": 0.9820480484562526,
+      "n": 100
+    },
+    "a0900": {
+      "psnr": 36.64860809405425,
+      "ssim": 0.9757923922856007,
+      "n": 100
+    },
+    "denoise": 19.98050634132156,
+    "_complete": true
+  },
+  "SPEC M-DERAIN-KD w16 (demo-val)": {
+    "_meta": {
+      "iteration": 60000,
+      "params": 7371923,
+      "width": 16,
+      "tasks": [
+        "derain"
+      ],
+      "val_root_cfg": {
+        "harness": "src/eval/evaluate.py",
+        "val_task": "derain",
+        "val_root": "test/derain/demo",
+        "test_sets": [
+          "derain_demo_heldout"
+        ]
+      },
+      "config_source": "configs/train/m_derain_kd.yaml",
+      "checkpoint": "/home/minura/fyp-adair-distill/runs/demo_derain_kd/M-DERAIN-KD/M-DERAIN-KD_seed0_20260806_195028/last.pth",
+      "weights": "ema"
+    },
+    "denoise_s15": {
+      "psnr": 24.70139741944093,
+      "ssim": 0.5877925838578069,
+      "n": 68
+    },
+    "denoise_s25": {
+      "psnr": 20.41142082155564,
+      "ssim": 0.41192058199403087,
+      "n": 68
+    },
+    "denoise_s50": {
+      "psnr": 14.828458303771999,
+      "ssim": 0.21118623947385393,
+      "n": 68
+    },
+    "rain100L": {
+      "psnr": 36.66984023166712,
+      "ssim": 0.9763135993098021,
+      "n": 100
+    },
+    "sots_clean": {
+      "psnr": 15.891448641780164,
+      "ssim": 0.8064175295794098,
+      "n": 424
+    },
+    "a0000": {
+      "psnr": 37.65226780821543,
+      "ssim": 0.9792164522122654,
+      "n": 100
+    },
+    "a0225": {
+      "psnr": 38.00970952544758,
+      "ssim": 0.9808114054579807,
+      "n": 100
+    },
+    "a0450": {
+      "psnr": 35.08070604716832,
+      "ssim": 0.969218162701313,
+      "n": 100
+    },
+    "a0675": {
+      "psnr": 38.11046085061262,
+      "ssim": 0.9828599322008829,
+      "n": 100
+    },
+    "a0900": {
+      "psnr": 36.80354968384771,
+      "ssim": 0.9773927129992002,
+      "n": 100
+    },
+    "denoise": 19.980425514922857,
+    "_complete": true
+  },
+  "SPEC M-DEHAZE w16 (demo-val)": {
+    "_meta": {
+      "iteration": 60000,
+      "params": 7371923,
+      "width": 16,
+      "tasks": [
+        "dehaze"
+      ],
+      "val_root_cfg": {
+        "harness": "src/eval/evaluate.py",
+        "val_task": "dehaze",
+        "val_root": "test/dehaze/demo",
+        "test_sets": [
+          "dehaze_demo_heldout"
+        ]
+      },
+      "config_source": "configs/train/m_dehaze_baseline.yaml",
+      "checkpoint": "/home/minura/fyp-adair-distill/runs/demo_dehaze/M-DEHAZE/M-DEHAZE_seed0_20260805_000102/last.pth",
+      "weights": "ema"
+    },
+    "denoise_s15": {
+      "psnr": 23.364235007682765,
+      "ssim": 0.5709735480768938,
+      "n": 68
+    },
+    "denoise_s25": {
+      "psnr": 19.806785520632786,
+      "ssim": 0.40145944850227794,
+      "n": 68
+    },
+    "denoise_s50": {
+      "psnr": 14.532413530792832,
+      "ssim": 0.20843735175263825,
+      "n": 68
+    },
+    "rain100L": {
+      "psnr": 23.77886492703252,
+      "ssim": 0.7832926934906567,
+      "n": 100
+    },
+    "sots_clean": {
+      "psnr": 28.252921356287242,
+      "ssim": 0.966145004998831,
+      "n": 424
+    },
+    "a0000": {
+      "psnr": 25.565157415279742,
+      "ssim": 0.8841163613539106,
+      "n": 100
+    },
+    "a0225": {
+      "psnr": 25.756717363123677,
+      "ssim": 0.885865891557927,
+      "n": 100
+    },
+    "a0450": {
+      "psnr": 25.48207429635608,
+      "ssim": 0.883955941484073,
+      "n": 100
+    },
+    "a0675": {
+      "psnr": 25.92202430606214,
+      "ssim": 0.8939802843510045,
+      "n": 100
+    },
+    "a0900": {
+      "psnr": 25.580367996879705,
+      "ssim": 0.8935483702595383,
+      "n": 100
+    },
+    "denoise": 19.234478019702795,
+    "_complete": true
+  },
+  "SPEC M-DEHAZE-KD w16 (demo-val)": {
+    "_meta": {
+      "iteration": 60000,
+      "params": 7371923,
+      "width": 16,
+      "tasks": [
+        "dehaze"
+      ],
+      "val_root_cfg": {
+        "harness": "src/eval/evaluate.py",
+        "val_task": "dehaze",
+        "val_root": "test/dehaze/demo",
+        "test_sets": [
+          "dehaze_demo_heldout"
+        ]
+      },
+      "config_source": "configs/train/m_dehaze_kd.yaml",
+      "checkpoint": "/home/minura/fyp-adair-distill/runs/demo_dehaze_kd/M-DEHAZE-KD/M-DEHAZE-KD_seed0_20260805_002104/last.pth",
+      "weights": "ema"
+    },
+    "denoise_s15": {
+      "psnr": 23.586225995542826,
+      "ssim": 0.5722833906491216,
+      "n": 68
+    },
+    "denoise_s25": {
+      "psnr": 19.841763988281862,
+      "ssim": 0.40079350360030636,
+      "n": 68
+    },
+    "denoise_s50": {
+      "psnr": 14.517304325767153,
+      "ssim": 0.2075041854240212,
+      "n": 68
+    },
+    "rain100L": {
+      "psnr": 23.88793900965612,
+      "ssim": 0.7835987542227045,
+      "n": 100
+    },
+    "sots_clean": {
+      "psnr": 29.34669555213894,
+      "ssim": 0.9714645514086795,
+      "n": 424
+    },
+    "a0000": {
+      "psnr": 25.768459340463902,
+      "ssim": 0.8840395993436703,
+      "n": 100
+    },
+    "a0225": {
+      "psnr": 25.972834759198328,
+      "ssim": 0.8857114500764175,
+      "n": 100
+    },
+    "a0450": {
+      "psnr": 25.692799678514447,
+      "ssim": 0.8840476082115292,
+      "n": 100
+    },
+    "a0675": {
+      "psnr": 26.19061260740822,
+      "ssim": 0.8943507747427931,
+      "n": 100
+    },
+    "a0900": {
+      "psnr": 25.8256560232023,
+      "ssim": 0.8941279033371538,
+      "n": 100
+    },
+    "denoise": 19.315098103197283,
+    "_complete": true
+  },
+  "SPEC M-DEHAZE-KD-FEAT w16 (demo-val)": {
+    "_meta": {
+      "iteration": 60000,
+      "params": 7371923,
+      "width": 16,
+      "tasks": [
+        "dehaze"
+      ],
+      "val_root_cfg": {
+        "harness": "src/eval/evaluate.py",
+        "val_task": "dehaze",
+        "val_root": "test/dehaze/demo",
+        "test_sets": [
+          "dehaze_demo_heldout"
+        ]
+      },
+      "config_source": "configs/train/m_dehaze_kd_feat.yaml",
+      "checkpoint": "/home/minura/fyp-adair-distill/runs/1p5b/M-DEHAZE-KD-FEAT/M-DEHAZE-KD-FEAT_seed0_20260828_021810/last.pth",
+      "weights": "ema"
+    },
+    "denoise_s15": {
+      "psnr": 23.652306613548184,
+      "ssim": 0.5734734796282438,
+      "n": 68
+    },
+    "denoise_s25": {
+      "psnr": 19.900683627411926,
+      "ssim": 0.40238174967429435,
+      "n": 68
+    },
+    "denoise_s50": {
+      "psnr": 14.630205749108072,
+      "ssim": 0.2097790557643806,
+      "n": 68
+    },
+    "rain100L": {
+      "psnr": 24.00758888011987,
+      "ssim": 0.7881007569107931,
+      "n": 100
+    },
+    "sots_clean": {
+      "psnr": 29.90417423018581,
+      "ssim": 0.9755413595402258,
+      "n": 424
+    },
+    "a0000": {
+      "psnr": 25.926143840313895,
+      "ssim": 0.8909498119792584,
+      "n": 100
+    },
+    "a0225": {
+      "psnr": 26.152977674632808,
+      "ssim": 0.8928075602569315,
+      "n": 100
+    },
+    "a0450": {
+      "psnr": 25.88900608534111,
+      "ssim": 0.8913584145079892,
+      "n": 100
+    },
+    "a0675": {
+      "psnr": 26.411674994492305,
+      "ssim": 0.9016352040592014,
+      "n": 100
+    },
+    "a0900": {
+      "psnr": 25.99651628255866,
+      "ssim": 0.901080460883772,
+      "n": 100
+    },
+    "denoise": 19.39439866335606,
+    "_complete": true
+  },
+  "SPEC M-DEHAZE-ECA w16 (demo-val)": {
+    "_meta": {
+      "iteration": 38000,
+      "params": 6387179,
+      "width": 16,
+      "tasks": [
+        "dehaze"
+      ],
+      "val_root_cfg": {
+        "harness": "src/eval/evaluate.py",
+        "val_task": "dehaze",
+        "val_root": "test/dehaze/demo",
+        "test_sets": [
+          "dehaze_demo_heldout"
+        ]
+      },
+      "config_source": "configs/train/m_dehaze_eca.yaml",
+      "checkpoint": "/home/minura/fyp-adair-distill/runs/1p5b/M-DEHAZE-ECA/M-DEHAZE-ECA_seed0_20260828_103942/last.pth",
+      "weights": "ema"
+    },
+    "denoise_s15": {
+      "psnr": 22.969958249459022,
+      "ssim": 0.5708200612729327,
+      "n": 68
+    },
+    "denoise_s25": {
+      "psnr": 19.621391225872834,
+      "ssim": 0.402762582310612,
+      "n": 68
+    },
+    "denoise_s50": {
+      "psnr": 14.570335584742882,
+      "ssim": 0.21095416794714067,
+      "n": 68
+    },
+    "rain100L": {
+      "psnr": 23.50667664063897,
+      "ssim": 0.7784401054754041,
+      "n": 100
+    },
+    "sots_clean": {
+      "psnr": 27.858736815189005,
+      "ssim": 0.9654368214475169,
+      "n": 424
+    },
+    "a0000": {
+      "psnr": 25.067347067801485,
+      "ssim": 0.8794261773681847,
+      "n": 100
+    },
+    "a0225": {
+      "psnr": 25.218671971092494,
+      "ssim": 0.8809372561057996,
+      "n": 100
+    },
+    "a0450": {
+      "psnr": 24.99271565718363,
+      "ssim": 0.8789491417929597,
+      "n": 100
+    },
+    "a0675": {
+      "psnr": 25.38248950705793,
+      "ssim": 0.8892103100812935,
+      "n": 100
+    },
+    "a0900": {
+      "psnr": 25.05381530923329,
+      "ssim": 0.8884108599270335,
+      "n": 100
+    },
+    "denoise": 19.05389502002491,
+    "_complete": true
+  },
+  "GEN S11-W16-DEEP w16 90k": {
+    "_meta": {
+      "iteration": 90000,
+      "params": 14469731,
+      "width": 16,
+      "tasks": [
+        "dehaze",
+        "denoise",
+        "derain"
+      ],
+      "val_root_cfg": {
+        "harness": "src/eval/evaluate.py",
+        "val_tasks": {
+          "denoise": "test/denoise/bsd68",
+          "derain": "test/derain/rain100L",
+          "dehaze": "test/dehaze/sots_clean"
+        },
+        "test_sets": [
+          "bsd68",
+          "rain100L",
+          "sots_clean"
+        ]
+      },
+      "config_source": "configs/train/s11_w16_deep.yaml",
+      "checkpoint": "/home/minura/fyp-adair-distill/runs/s11_w16_deep/S11-W16-DEEP/S11-W16-DEEP_seed0_20260901_042534/last.pth",
+      "weights": "ema"
+    },
+    "denoise_s15": {
+      "psnr": 33.52321509246679,
+      "ssim": 0.9276452887829347,
+      "n": 68
+    },
+    "denoise_s25": {
+      "psnr": 30.853668039149245,
+      "ssim": 0.8791017838073742,
+      "n": 68
+    },
+    "denoise_s50": {
+      "psnr": 27.557604463078132,
+      "ssim": 0.7775960389328938,
+      "n": 68
+    },
+    "rain100L": {
+      "psnr": 35.71417021440962,
+      "ssim": 0.9688904310209847,
+      "n": 100
+    },
+    "sots_clean": {
+      "psnr": 28.502373792221185,
+      "ssim": 0.9699625775980328,
+      "n": 424
+    },
+    "a0000": {
+      "psnr": 36.56154836991029,
+      "ssim": 0.9740592283206442,
+      "n": 100
+    },
+    "a0225": {
+      "psnr": 37.82714715310666,
+      "ssim": 0.9798491735926337,
+      "n": 100
+    },
+    "a0450": {
+      "psnr": 29.728361734250075,
+      "ssim": 0.9326826879716011,
+      "n": 100
+    },
+    "a0675": {
+      "psnr": 37.061857780854126,
+      "ssim": 0.977373853696538,
+      "n": 100
+    },
+    "a0900": {
+      "psnr": 33.39614039308931,
+      "ssim": 0.9596638320276507,
+      "n": 100
+    },
+    "denoise": 30.644829198231392,
+    "_complete": true
+  },
+  "GEN B0V3 w16 s0 90k": {
+    "_meta": {
+      "iteration": 90000,
+      "params": 7447331,
+      "width": 16,
+      "tasks": [
+        "dehaze",
+        "denoise",
+        "derain"
+      ],
+      "val_root_cfg": {
+        "harness": "src/eval/evaluate.py",
+        "val_tasks": {
+          "denoise": "test/denoise/bsd68",
+          "derain": "test/derain/rain100L",
+          "dehaze": "test/dehaze/sots_clean"
+        },
+        "test_sets": [
+          "bsd68",
+          "rain100L",
+          "sots_clean"
+        ]
+      },
+      "config_source": "configs/train/b0v3.yaml",
+      "checkpoint": "/home/minura/fyp-adair-distill/runs/b0v3_s0_clean/B0V3/B0V3_seed0_20260903_121102/last.pth",
+      "weights": "ema"
+    },
+    "denoise_s15": {
+      "psnr": 33.448670042390575,
+      "ssim": 0.9271142884941259,
+      "n": 68
+    },
+    "denoise_s25": {
+      "psnr": 30.798891261966922,
+      "ssim": 0.878252910085835,
+      "n": 68
+    },
+    "denoise_s50": {
+      "psnr": 27.51562047447892,
+      "ssim": 0.7764588249578672,
+      "n": 68
+    },
+    "rain100L": {
+      "psnr": 35.33096569133599,
+      "ssim": 0.9667217702285772,
+      "n": 100
+    },
+    "sots_clean": {
+      "psnr": 28.281506306537928,
+      "ssim": 0.9677889519560133,
+      "n": 424
+    },
+    "a0000": {
+      "psnr": 36.865026011632324,
+      "ssim": 0.9760220138020369,
+      "n": 100
+    },
+    "a0225": {
+      "psnr": 37.36209485189419,
+      "ssim": 0.979360297809831,
+      "n": 100
+    },
+    "a0450": {
+      "psnr": 29.578431106209294,
+      "ssim": 0.9308136168438359,
+      "n": 100
+    },
+    "a0675": {
+      "psnr": 36.586636581216816,
+      "ssim": 0.9762598429771446,
+      "n": 100
+    },
+    "a0900": {
+      "psnr": 34.71558987738356,
+      "ssim": 0.9656223133703865,
+      "n": 100
+    },
+    "denoise": 30.58772725961214,
+    "_complete": true
+  }
+}
