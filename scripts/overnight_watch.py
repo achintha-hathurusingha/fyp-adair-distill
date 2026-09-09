@@ -64,8 +64,10 @@ ARMS = {
              "control mean of 36.1428, = 3.2 SE); GUARD mean3 must not fall "
              "more than 0.20 dB below 32.5176"),
         test=lambda g: g["dr"] >= 36.44 and g["mean3"] >= 32.3176),
+    # STOPPED on guard violation at 45,000. total lowered so the watcher
+    # recognises it as finished and writes the completion note.
     "S26-GML": dict(
-        glob="runs/s26_gml/*/*", host="devon", total=90000,
+        glob="runs/s26_gml/*/*", host="devon", total=45000,
         bar=("dehaze > +1.00 dB over the control's 30.3717 (a smaller dehaze "
              "effect is not adjudicable: 0.30 dB would need 30 seeds); GUARDS "
              "derain not below 36.03, denoise not below 30.93. ALSO REPORT "

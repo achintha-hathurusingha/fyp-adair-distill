@@ -53,7 +53,7 @@ CONTROL_SEED1 = "runs/s11_w24_kd_s1/*/*/history.json"
 ARMS = [
     ("S27-TGR", "#7a5af8",
      "the missing action: a C x C mix, not a C-vector scale",
-     "LIVE on devon. Task-gated static channel routing at the full-res encoder and the "
+     "LIVE on devon, now ALONE after S26-GML was stopped. At 45k its derain delta is -0.075, NEGATIVE on 10 consecutive checkpoints since 18k, against a bar of +0.30; denoise +0.019 (nothing, like every arm); dehaze -0.952. It is being run to 90k for a complete, citable negative rather than a stopped-early one. Task-gated static channel routing at the full-res encoder and the "
      "half- and full-res decoders. It exists because of a causal ablation of the teacher: "
      "replacing MDTA's attention with the BEST POSSIBLE diagonal gate -- identity routing "
      "handed the true per-channel magnitudes for free, i.e. strictly more capable than "
@@ -94,17 +94,17 @@ ARMS = [
      "diff against w24 is one line -- and it destabilised at 15k (maxgn 162.6 against the "
      "w24 control's worst-ever 7.81) before recovering by 21k.", 90000),
     ("S26-GML", "#0d9488",
-     "a global-mean loss term",
-     "QUEUED. Adds |mean(pred) - mean(clean)| per sample. Dehaze PSNR is ~78% a smooth "
-     "low-frequency veil: one global scalar per image is worth +2.290 dB on dehaze against "
-     "+0.052 on derain and +0.002 on denoise, and the MEDIAN dehaze image gains 1.50 dB "
-     "from that one constant. Across six checkpoints a run's dehaze PSNR is predicted by "
-     "its mean global brightness error at r = -0.9905. The term is missing because we train "
-     "Charbonnier (~L1), which targets the conditional MEDIAN and ignores the global mean, "
-     "and report PSNR (~L2), which punishes it. BAR: dehaze > +1.00 dB -- set high because "
-     "at a pooled cross-seed dehaze SD of 0.4163, resolving 0.30 dB would need THIRTY "
-     "seeds. READ SSIM ALONGSIDE: a dehaze gain in PSNR but not SSIM is brightness "
-     "calibration, not dehazing.", 90000),
+     "global-mean loss -- STOPPED on its guards at 45k",
+     "STOPPED at 45,000 of 90,000 on a PRE-REGISTERED GUARD VIOLATION, not a judgement "
+     "call. At weight 1.0 the |mean(pred) - mean(clean)| term dominated the objective and "
+     "degraded all three tasks INCLUDING its own target: dehaze -0.816 against a +1.00 bar "
+     "with 0 of 15 checkpoints positive; derain -0.933 against a guard of -0.19; denoise "
+     "-0.163 against a guard of -0.03 -- both 5x past the line. The measurement behind the "
+     "arm stands (dehaze error IS a brightness veil, r = -0.9905); the inference that a "
+     "mean penalty recovers it does not. A smaller weight (0.05-0.2) is a different "
+     "experiment and this arm does not speak to it. Note it ran CONCURRENTLY with S27-TGR "
+     "from ~02:30 because the chain resolved a transient PID -- results unaffected, "
+     "throughput halved for ~13h.", 45000),
 ]
 
 INK, SUB, MUT = "#101828", "#475467", "#98a2b3"
