@@ -1742,3 +1742,62 @@ Written automatically by `scripts/overnight_watch.py` under the CLAUDE.md standi
 - Numbers above are the run's own validation records. The authoritative figures are the clean re-score in `reports/arm_rescores.json` (refreshed above).
 - **Still owed by a human/interactive session:** regenerate `all_models_vs_teacher.pdf` from the LaTeX source (MiKTeX, two passes, no hyperref) -- this script cannot run MiKTeX.
 - **Read the mean with care.** Dehaze PSNR is ~78%% a smooth brightness veil with a single-draw floor of 0.622 dB (`reports/dehaze_instability.md`), so a negative mean here may be carried entirely by a column that is noise. Report the per-task deltas and dehaze SSIM alongside.
+
+---
+
+## 2026-09-09 -- S26-GML STOPPED ON A PRE-REGISTERED GUARD VIOLATION
+
+Stopped at iteration 45,000 of 90,000. Not a judgement call: the arm violated
+every guard written into `configs/train/s26_gml.yaml` before it was launched.
+
+| | at 45k vs S11-W24-KD | pre-registered rule | |
+|---|---:|---:|---|
+| dehaze (the target) | **-0.816** | bar: > +1.00 | **0 of 15** checkpoints positive, mean -0.499 |
+| derain | **-0.933** | guard: not below -0.19 | 5x past the guard |
+| denoise | **-0.163** | guard: not below -0.03 | 5x past the guard |
+
+**What is falsified.** The measurement behind the arm stands -- dehaze error IS
+dominated by a smooth brightness veil, one global scalar per image IS worth
++2.290 dB, and a runs dehaze PSNR IS predicted by its mean brightness error at
+
+
+---
+
+## 2026-09-09 -- S26-GML STOPPED ON A PRE-REGISTERED GUARD VIOLATION
+
+Stopped at iteration 45,000 of 90,000. Not a judgement call: the arm violated
+every guard written into `configs/train/s26_gml.yaml` before it was launched.
+
+| | at 45k vs S11-W24-KD | pre-registered rule | |
+|---|---:|---:|---|
+| dehaze (the target) | **-0.816** | bar: > +1.00 | **0 of 15** checkpoints positive, mean -0.499 |
+| derain | **-0.933** | guard: not below -0.19 | 5x past the guard |
+| denoise | **-0.163** | guard: not below -0.03 | 5x past the guard |
+
+**What is falsified.** The measurement behind the arm stands -- dehaze error IS
+dominated by a smooth brightness veil, one global scalar per image IS worth
++2.290 dB, and a run's dehaze PSNR IS predicted by its mean brightness error at
+r = -0.9905 (`reports/dehaze_instability.md`). What is falsified is the
+inference that penalising `|mean(pred) - mean(clean)|` recovers any of it. At
+weight 1.0 the term dominates the objective and degrades all three tasks,
+including the one it targets.
+
+**What is NOT established.** Whether a smaller weight would work. `mean_weight:
+1.0` was flagged in the config itself as "a first estimate, not a tuned value",
+and the term measured ~0.11 against a Charbonnier of ~0.37 at step 3, i.e.
+roughly 30% of the loss from the start. A sweep at 0.05-0.2 is a different
+experiment and this arm does not speak to it.
+
+**Operational note.** This arm ran CONCURRENTLY with S27-TGR from ~02:30, not
+after it: the chain script resolved the wrong PID (a transient 882946 instead
+of the trainer's 880977) and fired immediately. Both arms ran at ~1060
+s/1000it, about half speed. Results are unaffected -- same seed, same data
+order -- but devon throughput was halved for ~13 hours. Lesson already
+recorded: never resolve a PID by scanning; take it from the process that
+launched the job.
+
+**Score for the architectural/objective programme: 0 for 8.** Six frequency and
+context blocks, one channel-routing block (S27-TGR, negative on derain at 10
+consecutive checkpoints as of 45k), and one objective term. The only levers
+that have ever moved a number remain capacity (+0.50 dB per 2.2x), distillation
+(+0.50), and task weighting (+0.35).
