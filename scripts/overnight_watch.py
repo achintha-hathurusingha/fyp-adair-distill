@@ -43,8 +43,19 @@ QUIET_S = 900          # history.json untouched this long => the run is done
 
 # arm -> (run glob, host, total_iters, control mean gap, bar text, bar test)
 ARMS = {
+    "S22-DR1T-W24": dict(
+        glob="runs/s22_dr1t_w24/*/*", host="devon", total=90000,
+        bar=("DIAGNOSTIC, not a treatment -- no PSNR bar. The pre-registered READ: "
+             "the w24 interference penalty is (this arm's derain at 90k) minus "
+             "36.1428, the 3-seed multi-task control mean. Report the 27,000 peak "
+             "as well as the 90k final; both w16 single-task seeds peaked at 27k "
+             "and declined. Near 37.1 => interference ~0.9 dB and a ~1.5 dB "
+             "specialist gap. Near 36.2 => NO interference at w24, and every "
+             "interference-based intervention was aimed at nothing."),
+        test=lambda g: None),
+    # STOPPED at 48,000, negative. total lowered so the watcher writes its note.
     "S27-TGR": dict(
-        glob="runs/s27_tgr/*/*", host="devon", total=90000,
+        glob="runs/s27_tgr/*/*", host="devon", total=48000,
         bar=("derain >= 36.44 dB on clean rain100L (+0.30 over the 3-seed control "
              "mean of 36.1428, = 3.2 SE); GUARD mean3 must not fall more than "
              "0.20 dB below 32.5176"),

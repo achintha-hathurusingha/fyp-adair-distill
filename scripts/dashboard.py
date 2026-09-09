@@ -51,61 +51,55 @@ CONTROL_SEED1 = "runs/s11_w24_kd_s1/*/*/history.json"
 
 #: the live experiment only. Retired arms are deliberately absent.
 ARMS = [
-    ("S27-TGR", "#7a5af8",
-     "the missing action: a C x C mix, not a C-vector scale",
-     "LIVE on devon, now ALONE after S26-GML was stopped. At 45k its derain delta is -0.075, NEGATIVE on 10 consecutive checkpoints since 18k, against a bar of +0.30; denoise +0.019 (nothing, like every arm); dehaze -0.952. It is being run to 90k for a complete, citable negative rather than a stopped-early one. Task-gated static channel routing at the full-res encoder and the "
-     "half- and full-res decoders. It exists because of a causal ablation of the teacher: "
-     "replacing MDTA's attention with the BEST POSSIBLE diagonal gate -- identity routing "
-     "handed the true per-channel magnitudes for free, i.e. strictly more capable than "
-     "NAFNet's SCA -- costs 15.153 dB on derain, 30x the pre-registered bar. The diagonal "
-     "direction has median cosine 0.065 with what MDTA actually emits. And the useful "
-     "routing is STATIC and TASK-SELECTED: a per-task fixed matrix recovers 71.6% of that, "
-     "while the WRONG task's matrix lands 1.49 dB BELOW no routing at all. Placement comes "
-     "from a double dissociation -- derain routing lives at the half-res decoder (-13.493 "
-     "derain vs -0.323 denoise), denoise at the full-res encoder, and the bottleneck is "
-     "FREE (-0.166). This is CondConv (NeurIPS 2019) restructured to blend OUTPUTS rather "
-     "than KERNELS, because NPUs require static quantisation and dynamically-weighted "
-     "convolutions are not statically quantisable -- we pay 3x on the mixing convs to be "
-     "deployable. FIRST BLOCK IN THIS PROJECT TO PASS THE EXPORT GATE: zero new ONNX op "
-     "types, +0.069% params, +3.64% MACs. BAR: derain >= 36.44 dB. TEMPER IT: MoCE-IR, the "
-     "closest published analogue, beats AdaIR by only +0.07 dB; the 71.6% assumed ORACLE "
-     "task labels while real routers go distributed; and our student is 2.4 dB off derain, "
-     "not 15, so a diagonal-gate net evidently compensates elsewhere.", 90000),
+    ("S22-DR1T-W24", "#0d9488",
+     "the control that has never existed",
+     "LIVE. Single-task DERAIN at width 24 -- derain_only_kd.yaml with ONE line changed, "
+     "width 16 -> 24. Every single-task derain arm in this project is w16, so the 1.967 dB "
+     "interference figure that motivates S21-DLW, and the framing of the whole problem, "
+     "rest on transferring a w16 number to a w24 model. This measures it. NOT a treatment, "
+     "so no PSNR bar -- the READ is pre-registered instead: land near 37.1 and interference "
+     "at w24 is ~0.9 dB with a ~1.5 dB specialist gap, both real and worth chasing; land "
+     "near 36.2 and there is NO interference at w24, meaning every interference-based "
+     "intervention we have run or planned was aimed at nothing and the target becomes data "
+     "and schedule. Report BOTH the 27,000 peak -- where both w16 seeds peaked, to the "
+     "iteration, before declining -- and the 90k final. Expect overfitting: 200 unique "
+     "images, 16/16 batch slots, ~14,400 passes by 90k.", 90000),
+    ("S21-DLW", "#7a5af8",
+     "derain gets a real vote, without touching the data",
+     "LIVE. Per-task GT loss weight, derain 4.0. NOT the sampler weight S13-DW used: batch "
+     "composition is byte-identical to the control at 5.33 slots per task, only the "
+     "reduction changes. From a measurement on our own checkpoint: per-task gradients are "
+     "near-ORTHOGONAL (all 24 pairwise cosines within ~2 SE of zero), so gradient surgery "
+     "has nothing to repair -- but derain writes just 3.5% of the shared encoder against "
+     "dehaze's 89.5%, and 1.8% of the stem against 94.9%. Derain is not losing a "
+     "tug-of-war; it has almost no vote. Weight 4.0 takes its share of the reduction from "
+     "31.2% to 64.5% while the loss SCALE moves 0.1%, so the effective LR is unchanged. "
+     "Chosen over the sampler because derain has only 200 unique images: a sampler weight "
+     "buys its share by re-showing those same 200 AND cutting dehaze from 13.3 passes to "
+     "10.0. BAR: derain >= 36.44 dB. GUARD: mean3 >= 32.3176.", 90000),
     ("S11-W24-KD-LONG", "#eb6834",
-     "same arm, twice the schedule",
-     "LIVE on qbits. total_iters 90k -> 180k, nothing else changed. Every capacity and KD "
-     "conclusion we have is measured at 90k, under half the field standard (Restormer 300k, "
-     "NAFNet 200k). Undertraining independently produces BOTH symptoms we have been reading "
-     "as capacity effects: a flat GT-only width curve, and an inflated KD benefit at larger "
-     "widths, since KD is a documented convergence accelerator. A fresh 180k cosine, not a "
-     "resume -- so its reading at 90k is NOT comparable to the control at 90k. Compare "
-     "FINAL vs FINAL. BAR: mean gap > 0.402 dB.", 180000),
-    ("S11-W32-KD", "#2a78d6",
-     "capacity x KD -- STOPPED at 78k of 90k",
-     "STOPPED BY INSTRUCTION at 78,000 of 90,000 to free devon for S27-TGR. Its 26 "
-     "checkpoints are still the only capacity-with-distillation data that exists, and they "
-     "say something clear: derain positive on EVERY checkpoint, flat at about +0.27 (3.3x "
-     "the measured derain cross-seed SD of 0.0819), denoise converged to +0.02, and dehaze "
-     "pure noise -- swinging within its own single-draw floor of 0.622 dB. The mean gap "
-     "reads negative only because that dehaze column drags it, and we now know dehaze PSNR "
-     "is ~78% a smooth brightness veil. So the arm fails its pre-registered MEAN bar while "
-     "carrying a real derain effect: the bar was set on the mean before we knew what the "
-     "dehaze column measures. Note also its LR was never retuned for width 32 -- the config "
-     "diff against w24 is one line -- and it destabilised at 15k (maxgn 162.6 against the "
-     "w24 control's worst-ever 7.81) before recovering by 21k.", 90000),
-    ("S26-GML", "#0d9488",
-     "global-mean loss -- STOPPED on its guards at 45k",
-     "STOPPED at 45,000 of 90,000 on a PRE-REGISTERED GUARD VIOLATION, not a judgement "
-     "call. At weight 1.0 the |mean(pred) - mean(clean)| term dominated the objective and "
-     "degraded all three tasks INCLUDING its own target: dehaze -0.816 against a +1.00 bar "
-     "with 0 of 15 checkpoints positive; derain -0.933 against a guard of -0.19; denoise "
-     "-0.163 against a guard of -0.03 -- both 5x past the line. The measurement behind the "
-     "arm stands (dehaze error IS a brightness veil, r = -0.9905); the inference that a "
-     "mean penalty recovers it does not. A smaller weight (0.05-0.2) is a different "
-     "experiment and this arm does not speak to it. Note it ran CONCURRENTLY with S27-TGR "
-     "from ~02:30 because the chain resolved a transient PID -- results unaffected, "
-     "throughput halved for ~13h.", 45000),
+     "the only arm that varies what all twenty share",
+     "LIVE on qbits. 90k -> 180k, nothing else changed. Every capacity and KD conclusion we "
+     "have is measured at 90k, under half the field standard (Restormer 300k, NAFNet 200k, "
+     "AdaIR 150 epochs). Undertraining independently produces BOTH symptoms we have been "
+     "reading as capacity effects: a flat GT-only width curve, and an inflated KD benefit "
+     "at larger widths, since KD is a documented convergence accelerator. After 0-for-8 on "
+     "architecture, this is the arm that can break the pattern rather than add a 21st point "
+     "to it. A fresh 180k cosine, not a resume -- compare FINAL vs FINAL. BAR: mean gap > "
+     "0.402 dB.", 180000),
+    ("S27-TGR", "#94a3b8",
+     "channel routing -- STOPPED at 48k, negative",
+     "STOPPED at 48,000 of 90,000. Derain NEGATIVE on 10 consecutive checkpoints since 18k, "
+     "mean -0.028 over all 15, against a bar of +0.30; denoise +0.019, i.e. nothing. The "
+     "causal ablation behind it STANDS -- the best possible diagonal gate costs the TEACHER "
+     "15.153 dB on derain, 30x its bar, and this was the only block ever to pass the export "
+     "gate. What fell is the inference: a student trained WITHOUT routing does not recover "
+     "that by being given routing. The teacher's 15 dB was measured by REMOVING a capability "
+     "it trained around for 150 epochs; our student trained around its ABSENCE just as "
+     "thoroughly and lands within 2.4 dB anyway. Second failed transplant of the day, after "
+     "S26-GML. Measuring a mechanism does not license installing it. 0 for 8.", 90000),
 ]
+
 
 INK, SUB, MUT = "#101828", "#475467", "#98a2b3"
 LINE, SURF = "#e4e7ec", "#ffffff"

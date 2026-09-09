@@ -654,6 +654,22 @@ ARMS: dict[str, dict] = {
                  "deep_clamp_bound": 32.0},
               "config": "configs/train/s27_tgr.yaml",
               "desc": "S2.7: task-gated static channel routing; control S11-W24-KD"},
+    # The single-task derain control at our REAL width. Every single-task
+    # derain arm in this project is w16 (7,447,331 params), so the 1.967 dB
+    # interference figure motivating S21-DLW is a w16 number applied to a w24
+    # model. This measures it directly. Not a treatment -- no PSNR bar; the
+    # READ is pre-registered in the config header instead.
+    "S22-DR1T-W24": {"norm": {"arch": "student_v3", "width": 24,
+                 "enc_blk_nums": [2, 2, 4, 8], "middle_blk_num": 12,
+                 "dec_blk_nums": [2, 2, 2, 2],
+                 "use_dcp_prior": True, "use_strip_pool": True,
+                 "use_oriented_streak": True,
+                 "norm_type": "layernorm2d",
+                 "full_res_norm_type": "affine_clamp",
+                 "clamp_bound": 8.0, "enc_clamp_stages": [3],
+                 "deep_clamp_bound": 32.0},
+              "config": "configs/train/s22_dr1t_w24.yaml",
+              "desc": "S2.2: single-task DERAIN control at w24; splits interference from the specialist gap"},
     "B0V3M": {"norm": {"arch": "student_v3",
                        "use_dcp_prior": True,
                        "use_strip_pool": True,

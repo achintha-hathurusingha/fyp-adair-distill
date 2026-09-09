@@ -1816,3 +1816,59 @@ Written automatically by `scripts/overnight_watch.py` under the CLAUDE.md standi
 - **Verdict: DOES NOT CLEAR THE BAR**
 - Numbers above are the run's own validation records. The authoritative figures are the clean re-score in `reports/arm_rescores.json` (refreshed above).
 - **Still owed by a human/interactive session:** regenerate `all_models_vs_teacher.pdf` from the LaTeX source (MiKTeX, two passes, no hyperref) -- this script cannot run MiKTeX.
+
+
+---
+
+## 2026-09-09 -- S27-TGR STOPPED AT 48k: the best-evidenced block we will ever build, and it did nothing
+
+Stopped at iteration 48,000 of 90,000. Derain negative on **10 consecutive
+checkpoints** since iteration 18,000, against a bar of +0.30.
+
+| iter | d_denoise | d_derain | d_dehaze | d_mean |
+|---|---:|---:|---:|---:|
+| 18,000 | +0.032 | -0.058 | -0.483 | -0.170 |
+| 27,000 | +0.033 | -0.085 | -0.488 | -0.180 |
+| 36,000 | +0.023 | -0.116 | -0.515 | -0.203 |
+| 45,000 | +0.019 | **-0.075** | -0.952 | -0.336 |
+
+Derain over all 15 checkpoints: 5 positive, mean **-0.028**. Denoise **+0.019**,
+i.e. nothing, exactly like every other arm ever run.
+
+**What is NOT falsified.** The causal ablation behind this arm is clean and
+stands: replacing the teacher's MDTA attention with the best possible diagonal
+gate -- identity routing handed the true per-channel magnitudes for free, i.e.
+strictly more capable than NAFNet's SCA -- costs the TEACHER 15.153 dB on
+derain, 30x the pre-registered bar, with magnitude held exactly constant. The
+diagonal direction has median cosine 0.065 with what MDTA actually emits. The
+useful routing is static and task-selected, and a per-task fixed matrix
+recovers 71.6% of it. All of that is measured and reproducible
+(`reports/channel_routing.md`).
+
+**What IS falsified** is the inference drawn from it: that a student trained
+WITHOUT routing would recover any of that by being given routing. The teacher's
+15 dB was measured by REMOVING a capability it had trained around for 150
+epochs. Our student trained around its ABSENCE just as thoroughly, and reaches
+within 2.4 dB on derain regardless. The capability is not the bottleneck; it is
+one of several routes to the same place.
+
+**This is the second time today the same reasoning failed.** S26-GML followed
+it identically -- measure a mechanism (the dehaze brightness veil, r = -0.9905),
+infer the student lacks it, penalise it directly -- and degraded all three
+tasks. Two clean mechanisms, two failed transplants. **Measuring a mechanism in
+the teacher, or in the data, does not license the inference that installing it
+in the student transfers its benefit.** That is the methodological result of
+2026-09-09 and it should be stated as one.
+
+**Score: 0 for 8.** Five frequency blocks, a global-context block, a
+progressive cascade, a channel-routing block, and an objective term. The only
+levers that have ever moved a number remain capacity (+0.50 dB per 2.2x),
+distillation (+0.50), and task weighting (+0.35) -- all three of which are
+regime or optimisation changes, not representation changes.
+
+**Consequence, and it is the reason devon is now running what it is running.**
+Per `reports/PROBLEM_FORMULATION.md`: stop varying the architecture until the
+regime has been varied once. devon is now on S22-DR1T-W24 (the single-task
+derain control that has never existed at w24) and S21-DLW (the optimisation
+route to interference, built from the gradient measurement). qbits continues
+S11-W24-KD-LONG. All three vary the regime; none varies the architecture.
