@@ -2067,3 +2067,18 @@ Written automatically by `scripts/overnight_watch.py` under the CLAUDE.md standi
 - **Verdict: DOES NOT CLEAR THE BAR**
 - Numbers above are the run's own validation records. The authoritative figures are the clean re-score in `reports/arm_rescores.json` (refreshed above).
 - **Still owed by a human/interactive session:** regenerate `all_models_vs_teacher.pdf` from the LaTeX source (MiKTeX, two passes, no hyperref) -- this script cannot run MiKTeX.
+
+
+---
+
+## 2026-09-10 -- S26-GML COMPLETE (2026-09-10 16:15:07)
+
+Written automatically by `scripts/overnight_watch.py` under the CLAUDE.md standing rule.
+
+- **Final iteration:** 45000 of 45000
+- **Clean PSNR (in-training validation):** denoise 30.7070 / derain 34.8691 / dehaze 28.5460, mean3 31.3740
+- **Gap to teacher:** -0.5464 / -3.7721 / -1.5259, mean -1.9481
+- **Pre-registered bar:** dehaze > +1.00 dB over the control's 30.3717 (a smaller dehaze effect is not adjudicable: 0.30 dB would need 30 seeds); GUARDS derain not below 36.03, denoise not below 30.93. ALSO REPORT SSIM -- a PSNR gain without an SSIM gain is brightness calibration, not dehazing
+- **Verdict: DOES NOT CLEAR THE BAR**
+- Numbers above are the run's own validation records. The authoritative figures are the clean re-score in `reports/arm_rescores.json` (refreshed above).
+- **Still owed by a human/interactive session:** regenerate `all_models_vs_teacher.pdf` from the LaTeX source (MiKTeX, two passes, no hyperref) -- this script cannot run MiKTeX.
