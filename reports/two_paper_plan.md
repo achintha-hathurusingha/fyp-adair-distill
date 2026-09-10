@@ -1902,3 +1902,71 @@ Written automatically by `scripts/overnight_watch.py` under the CLAUDE.md standi
 - **Verdict: DOES NOT CLEAR THE BAR**
 - Numbers above are the run's own validation records. The authoritative figures are the clean re-score in `reports/arm_rescores.json` -- NOT yet refreshed for this arm.
 - **Still owed by a human/interactive session:** regenerate `all_models_vs_teacher.pdf` from the LaTeX source (MiKTeX, two passes, no hyperref) -- this script cannot run MiKTeX.
+
+
+---
+
+## 2026-09-10 -- S22-DR1T-W24 and S21-DLW stopped at 72k to free devon
+
+Both stopped by instruction at iteration 72,000 of 90,000 (80%). Checkpoints are in
+their run directories. Neither is a partial in the damaging sense: S22 had already
+passed its peak, and S21 has 24 consecutive checkpoints.
+
+### S22-DR1T-W24 -- the diagnostic, and it ANSWERS THE FORMULATION
+
+| | |
+|---|---:|
+| peak derain | **37.6521** at iteration 57,000 |
+| at 72,000 | 37.6186 (past peak, declining as predicted) |
+| multi-task control, 3-seed mean | 36.1428 |
+| **interference at w24** | **+1.5093 dB** |
+| teacher | 38.6412 |
+| **specialist gap** | **0.9891 dB** |
+
+**The two components now sum to the observed deficit.** Interference 1.509 + specialist
+gap 0.989 = **2.498 dB**, against the measured multi-task gap to the teacher of 2.418 dB.
+They account for the whole thing.
+
+This resolves `reports/PROBLEM_FORMULATION.md` decisively onto the "near 37.1" branch, and
+past it. **Interference is the LARGER of the two components** -- 61% of the deficit -- and
+it is a training-regime property, not a representational one. Eight architectural
+interventions attacked it through representation and all failed; a single-task split
+recovers 1.51 dB of it immediately.
+
+It also confirms the overfitting prediction exactly: peak at 57k then decline, the same
+shape as both w16 seeds (peaks at 24k/27k/45k). 200 unique images, ~11,500 passes by 72k.
+
+**It does NOT surpass the teacher**, as predicted -- it needed +0.99 dB more and was
+already declining. The interesting result was never "does it beat 38.641"; it is that a
+16.6M student gets within **0.99 dB** of a non-deployable 28.8M teacher when not forced to
+share, and gives up **1.51 dB** the moment it is.
+
+### S21-DLW -- the first arm in this project to clear its bar AND its guard
+
+| | at 72,000 | pre-registered |
+|---|---:|---|
+| derain | **+0.474** (24 of 24 checkpoints positive) | bar: >= +0.30 -- **CLEARED** |
+| denoise | +0.005 | -- |
+| dehaze | **-0.771** | -- |
+| mean3 vs control | **-0.097** | guard: not below -0.20 -- **HELD** |
+
+Derain positive on **every checkpoint**, and the derain gain is 5.8x the measured derain
+cross-seed SD of 0.0819. Denoise recovered from -1.129 early to +0.005, i.e. free.
+
+**But read it as a trade, not a win.** The dehaze cost of -0.771 is ABOVE its own
+single-draw floor of 0.622, so it is real and not noise. The arm buys 0.474 dB of derain
+for 0.771 dB of dehaze, and the mean moves against us by 0.097 -- inside the guard, but
+negative. Whether that trade is worth making depends on whether derain or the mean is the
+quantity we care about, and that is a framing decision, not a measurement.
+
+**In context of S22:** the loss weight recovers **0.474 of the 1.509 dB** of interference
+that S22 says is available -- 31% -- at zero deployment cost, no architecture change and
+no data change. A weight sweep (2 / 8) would map where the optimum sits and whether more
+of that 1.5 dB is reachable before the dehaze cost overtakes it. That is the obvious next
+arm and it was never run.
+
+### Standing score
+
+Levers that have moved a number: **capacity** (+0.50 dB per 2.2x), **distillation**
+(+0.50), **task weighting** (+0.35 sampler, +0.47 loss). All three are regime or
+optimisation changes. Representation changes: **0 for 8**.
