@@ -1970,3 +1970,70 @@ arm and it was never run.
 Levers that have moved a number: **capacity** (+0.50 dB per 2.2x), **distillation**
 (+0.50), **task weighting** (+0.35 sampler, +0.47 loss). All three are regime or
 optimisation changes. Representation changes: **0 for 8**.
+
+
+---
+
+## 2026-09-10 -- S11-W24-KD-LONG COMPLETE at 180,000. The schedule was part of the ceiling.
+
+Ran to target. Same architecture, same data, same seed, same KD recipe as the control --
+`total_iters` 90,000 -> 180,000 was the only line changed.
+
+| | denoise | derain | dehaze | mean gap |
+|---|---:|---:|---:|---:|
+| LONG @180k | 31.0252 | 36.6649 | 30.2305 | **-0.6820** |
+| control @90k, 3-seed mean | 30.9449 | 36.1428 | 29.9958 | -0.9610 |
+| **delta** | **+0.0803** | **+0.5221** | +0.2347 | **+0.2790** |
+
+Against the measured cross-seed SDs: denoise **6.7 sigma**, derain **6.4 sigma**, dehaze
+0.73 sigma (inside its noise, not adjudicable).
+
+### Verdict on its pre-registered bar: DOES NOT CLEAR
+
+The bar was mean gap improving by > 0.402 dB. It improved by 0.279. **It fails.**
+
+### But the bar was the wrong instrument, for the third time
+
+This is the same failure mode as S11-W32-KD: a mean-gap bar diluted by a dehaze column
+whose single-draw floor is 0.622 dB. Read per task, the arm is unambiguous -- derain
++0.522 at 6.4 sigma and denoise +0.080 at 6.7 sigma are both far outside noise. The
+honest statement is that **doubling the schedule buys +0.52 dB on derain and +0.08 on
+denoise**, not that "the schedule does nothing".
+
+The lesson is now recorded three times over and should be acted on: **stop setting bars on
+the 3-task mean.** Dehaze contributes 0.3232 of cross-seed SD against derain's 0.0819 and
+denoise's 0.0119, so the mean is roughly a dehaze-noise detector. Future arms should
+pre-register per-task bars.
+
+### What this does to the picture
+
+Derain deficit, fully decomposed as of today:
+
+| component | size | source |
+|---|---:|---|
+| interference (multi-task vs single-task, w24) | **1.509 dB** | S22-DR1T-W24 peak 37.6521 |
+| specialist gap (single-task vs teacher) | **0.989 dB** | 38.6412 - 37.6521 |
+| **sum** | **2.498** | vs the observed 2.418 dB deficit |
+
+Levers measured against it:
+
+| lever | derain gain | kind |
+|---|---:|---|
+| **schedule 90k -> 180k** | **+0.522** | regime |
+| loss weight, derain 4.0 | +0.474 | optimisation |
+| sampler weight, derain 2.0 | +0.344 to +0.458 | optimisation |
+| capacity w24 -> w32 | +0.230 | regime |
+| **eight architectural blocks** | **0** | representation |
+
+**The schedule is now the single largest lever we have found**, and it is the one that
+`reports/PROBLEM_FORMULATION.md` predicted mattered because it was the only thing all
+twenty arms shared. That prediction is confirmed. It also means every capacity and KD
+conclusion in this project was measured in a regime that was leaving ~0.5 dB of derain on
+the table, which is larger than most of the effects those conclusions were arguing about.
+
+### What it does NOT establish
+
+Whether 180k is itself the ceiling, or whether 300k (Restormer's budget) buys more. The
+curve is flattening -- derain moved 36.659 -> 36.665 over the final 9,000 iterations -- so
+most of the available gain looks collected, but that is an eyeball read of one run, not a
+measurement. And this is a single seed against a 3-seed control mean.
