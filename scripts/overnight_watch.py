@@ -186,10 +186,36 @@ def complete(arm, spec, rec):
             "recording the in-training numbers only." % spec["host"])
         rescored = None
     else:
+        _before = os.path.getmtime("reports/arm_rescores.json") \
+            if os.path.exists("reports/arm_rescores.json") else 0
         rc, out = sh('%s scripts/rescore_arm.py "%s" "%s"'
                      % (TRAIN_PY, spec["glob"], arm), timeout=7200)
         log("  rescore_arm rc=%d\n```\n%s\n```" % (rc, out[-1500:]))
-        rescored = rc == 0
+        # DO NOT trust the exit code. A job in this stack can log an ERROR,
+        # raise, and still exit 0 -- a peer session hit exactly that and had two
+        # cells report success while writing no output at all. Gate on the
+        # artifact: the arm must appear in arm_rescores.json with numeric PSNRs,
+        # in a file that was actually rewritten by this call.
+        rescored = False
+        try:
+            _f = "reports/arm_rescores.json"
+            _fresh = os.path.exists(_f) and os.path.getmtime(_f) > _before
+            _d = json.load(open(_f)) if os.path.exists(_f) else {}
+            _e = _d.get(arm)
+            _c = (_e or {}).get("clean", _e) if isinstance(_e, dict) else None
+            _vals = [(_c or {}).get(k) for k in
+                     ("psnr_denoise", "psnr_derain", "psnr_dehaze")]
+            _ok = all(isinstance(v, (int, float)) for v in _vals)
+            rescored = bool(_fresh and _ok)
+            if not rescored:
+                log("  RE-SCORE NOT VERIFIED (rc=%d): file_rewritten=%s "
+                    "arm_present=%s numeric_psnrs=%s -- treating as FAILED "
+                    "regardless of exit status" % (rc, _fresh, _e is not None, _ok))
+            else:
+                log("  re-score verified at source: %s -> dn %.4f dr %.4f dh %.4f"
+                    % (arm, _vals[0], _vals[1], _vals[2]))
+        except Exception as _ex:
+            log("  RE-SCORE VERIFICATION RAISED: %r -- treating as FAILED" % _ex)
         rc, out = sh("%s scripts/compare_all.py > reports/all_models_vs_teacher.txt"
                      % TRAIN_PY, timeout=1800)
         log("  compare_all rc=%d" % rc)
