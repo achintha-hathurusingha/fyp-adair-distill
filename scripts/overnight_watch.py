@@ -64,7 +64,7 @@ ARMS = {
     # recognises it as finished and writes its completion note rather than
     # waiting forever for an iteration that will never arrive.
     "S11-W32-KD": dict(
-        glob="runs/s11_w32_kd/*/*", host="devon", total=78000,
+        glob="runs/s11_w32_kd/*/*", host="devon", total=90000,
         bar=("mean gap must beat S11-W24-KD's -0.8046 by > 0.402 dB "
              "(2 x SE of a single-draw difference at the pooled cross-seed SD "
              "of 0.2009), i.e. mean gap > -0.4026"),
