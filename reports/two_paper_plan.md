@@ -2037,3 +2037,18 @@ Whether 180k is itself the ceiling, or whether 300k (Restormer's budget) buys mo
 curve is flattening -- derain moved 36.659 -> 36.665 over the final 9,000 iterations -- so
 most of the available gain looks collected, but that is an eyeball read of one run, not a
 measurement. And this is a single seed against a 3-seed control mean.
+
+
+---
+
+## 2026-09-10 -- S27-TGR COMPLETE (2026-09-10 16:12:45)
+
+Written automatically by `scripts/overnight_watch.py` under the CLAUDE.md standing rule.
+
+- **Final iteration:** 48000 of 48000
+- **Clean PSNR (in-training validation):** denoise 30.9025 / derain 35.8524 / dehaze 28.5345, mean3 31.7631
+- **Gap to teacher:** -0.3509 / -2.7888 / -1.5374, mean -1.5590
+- **Pre-registered bar:** derain >= 36.44 dB on clean rain100L (+0.30 over the 3-seed control mean of 36.1428, = 3.2 SE); GUARD mean3 must not fall more than 0.20 dB below 32.5176
+- **Verdict: DOES NOT CLEAR THE BAR**
+- Numbers above are the run's own validation records. The authoritative figures are the clean re-score in `reports/arm_rescores.json` (refreshed above).
+- **Still owed by a human/interactive session:** regenerate `all_models_vs_teacher.pdf` from the LaTeX source (MiKTeX, two passes, no hyperref) -- this script cannot run MiKTeX.
