@@ -51,6 +51,28 @@ CONTROL_SEED1 = "runs/s11_w24_kd_s1/*/*/history.json"
 
 #: the live experiment only. Retired arms are deliberately absent.
 ARMS = [
+    ("S30-MAX", "#b5179e",
+     "beat the teacher -- NPU legality set aside",
+     "LIVE on qbits. The composition arm. Every path to closing our 2.418 dB derain deficit "
+     "is blocked by 1.509 dB of task INTERFERENCE, and the teacher's own interference on "
+     "derain is 0.26 dB -- we are 5.8x worse. The one evidence-backed explanation is that "
+     "the teacher has MDTA, a full C x C content-dependent channel mixing, while our student "
+     "has SCA, a diagonal gate that can only SCALE channels: replacing the teacher's MDTA "
+     "with the BEST POSSIBLE diagonal gate costs it 15.153 dB on derain, and the diagonal "
+     "direction has median cosine 0.065 with what MDTA actually emits. Bolting routing onto "
+     "a trained-without-it student did nothing (S27-TGR); training WITH it from scratch has "
+     "never been tested, because Softmax and MatMul are outside the NPU allowlist. That "
+     "constraint is deliberately set aside here. PLACEMENT IS MEASURED: the teacher's "
+     "stage-wise ablation puts routing at full-res encoder (-13.620 denoise) and half-res "
+     "decoder (-13.493 derain, a 42x ratio) and FREE at the bottleneck (-0.002 / -0.166), so "
+     "MDTA sits at enc0/enc1/dec1/dec2/dec3 and skips the 512-channel middle -- the cheap "
+     "choice and the well-supported one coincide, costing +0.60% params. With w32 (+0.230 "
+     "derain) and 180k (+0.522, our largest lever), at 29,634,795 params it is +3.0% vs the "
+     "teacher: comparable scale, not winning by size. Task reweighting EXCLUDED -- it buys "
+     "+0.474 derain but costs -0.771 dehaze, making the mean worse. PRIMARY BAR: derain >= "
+     "37.50. HONEST EXPECTATION, recorded before the run: the arithmetic puts this near "
+     "parity, not clearly past 38.6412 -- that likely also needs rain augmentation, the one "
+     "lever never touched.", 180000),
     ("S22-DR1T-W24", "#0d9488",
      "the control that has never existed",
      "LIVE. Single-task DERAIN at width 24 -- derain_only_kd.yaml with ONE line changed, "

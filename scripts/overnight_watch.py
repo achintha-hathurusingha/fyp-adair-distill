@@ -54,6 +54,17 @@ ARMS = {
              "interference-based intervention was aimed at nothing."),
         test=lambda g: None),
     # STOPPED at 48,000, negative. total lowered so the watcher writes its note.
+    "S30-MAX": dict(
+        glob="runs/s30_max/*/*", host="qbits", total=180000,
+        bar=("PER-TASK bars, deliberately not a mean-gap bar -- the 3-task mean "
+             "has produced three misleading verdicts in a row because dehaze's "
+             "cross-seed SD (0.3232) dwarfs derain's (0.0819) and denoise's "
+             "(0.0119). PRIMARY: derain >= 37.50 (+1.36 over the 3-seed control "
+             "mean 36.1428, i.e. 16.6 sigma; the TEACHER is 38.6412 and the "
+             "arithmetic says that likely needs the untested augmentation "
+             "lever too). GUARD: denoise >= 30.93. GUARD: dehaze >= 30.00, so "
+             "it keeps beating the teacher's 30.0719. STRETCH: mean gap > -0.40."),
+        test=lambda g: g["dr"] >= 37.50 and g["dn"] >= 30.93 and g["dh"] >= 30.00),
     "S27-TGR": dict(
         glob="runs/s27_tgr/*/*", host="devon", total=48000,
         bar=("derain >= 36.44 dB on clean rain100L (+0.30 over the 3-seed control "

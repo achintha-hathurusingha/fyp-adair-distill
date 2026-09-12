@@ -172,6 +172,7 @@ class StudentV3(nn.Module):
         use_reparam_oriented: bool = False,
         use_task_film: bool = False,
         task_routing_sites: list[str] | None = None,
+        mdta_stages: list[str] | None = None,
         use_separable_band_gate: bool = False,
         sbg_levels: int = 3,
         sbg_kernel: int = 5,
@@ -212,6 +213,12 @@ class StudentV3(nn.Module):
             task_routing_sites = [s.strip() for s in task_routing_sites.split(",")
                                   if s.strip()]
         self._tr_sites = set(task_routing_sites or [])
+        # Stages whose channel attention is MDTA instead of SCA. Named
+        # "enc<i>" / "mid" / "dec<i>". Absent = every stage keeps SCA, so every
+        # existing arm is byte-identical. NOT NPU-legal where enabled.
+        if isinstance(mdta_stages, str):
+            mdta_stages = [s.strip() for s in mdta_stages.split(",") if s.strip()]
+        self._mdta_stages = set(mdta_stages or [])
         self.use_oriented_streak = use_oriented_streak
         self.use_reparam_oriented = use_reparam_oriented
         self.enc_clamp_stages = tuple(enc_clamp_stages or (3,))
@@ -225,9 +232,15 @@ class StudentV3(nn.Module):
                 return "layernorm2d_clamp"
             return norm_type
 
-        blk = lambda c, nt: NAFBlock(  # noqa: E731 -- keeps the stage loops readable
-            c, norm_type=nt, attn_type=attn_type,
-            clamp_bound=clamp_bound, deep_clamp_bound=deep_clamp_bound)
+        def blk(c, nt, stage=None):
+            # A stage listed in mdta_stages swaps its diagonal SCA gate for a
+            # full C x C MDTA mix. Placement is from the teacher's own
+            # stage-wise ablation: routing is load-bearing at full and half
+            # resolution and measurably FREE at the bottleneck (-0.002 denoise,
+            # -0.166 derain), which is also where a C x C mix costs most.
+            at = "mdta" if (stage is not None and stage in self._mdta_stages) else attn_type
+            return NAFBlock(c, norm_type=nt, attn_type=at,
+                            clamp_bound=clamp_bound, deep_clamp_bound=deep_clamp_bound)
 
         # -- stem. +1 channel iff the physical haze prior is concatenated.
         self.intro = nn.Conv2d(img_channels + (1 if use_dcp_prior else 0),
@@ -241,7 +254,8 @@ class StudentV3(nn.Module):
         n_stages = len(enc_blk_nums)
         for i, n in enumerate(enc_blk_nums):
             nt = stage_norm(i, n_stages, decoder=False)
-            self.encoders.append(nn.Sequential(*[blk(chan, nt) for _ in range(n)]))
+            self.encoders.append(nn.Sequential(
+                *[blk(chan, nt, "enc%d" % i) for _ in range(n)]))
             self.downs.append(nn.Conv2d(chan, 2 * chan, 2, stride=2))
             chan *= 2
 
@@ -271,13 +285,14 @@ class StudentV3(nn.Module):
         if use_strip_pool and mid_strip_every:
             mid = []
             for i in range(middle_blk_num):
-                mid.append(blk(chan, norm_type))
+                mid.append(blk(chan, norm_type, "mid"))
                 if (i + 1) % mid_strip_every == 0:
                     mid.append(StripPoolingGate(chan))
             self.middle_blks = nn.Sequential(*mid)
             self.mid_strip = None          # already interleaved; no trailing gate
         else:
-            self.middle_blks = nn.Sequential(*[blk(chan, norm_type) for _ in range(middle_blk_num)])
+            self.middle_blks = nn.Sequential(
+                *[blk(chan, norm_type, "mid") for _ in range(middle_blk_num)])
             self.mid_strip = StripPoolingGate(chan) if use_strip_pool else None
         # Pyramid global context, after the bottleneck blocks and any strip gate.
         # Zero-initialised fuse, so an arm without it is byte-identical and an arm
@@ -305,7 +320,8 @@ class StudentV3(nn.Module):
                 nn.PixelShuffle(2),
             ))
             chan_d //= 2
-            self.decoders.append(nn.Sequential(*[blk(chan_d, nt) for _ in range(n)]))
+            self.decoders.append(nn.Sequential(
+                *[blk(chan_d, nt, "dec%d" % i) for _ in range(n)]))
 
         # Global context propagated once into the coarsest decoder stage --
         # haze is a whole-image phenomenon, so the estimate should reach the
@@ -516,6 +532,7 @@ def build_student_v3(cfg: dict, **overrides) -> StudentV3:
         use_oriented_streak=cfg.get("use_oriented_streak", True),
         use_task_film=cfg.get("use_task_film", False),
         task_routing_sites=cfg.get("task_routing_sites", None),
+        mdta_stages=cfg.get("mdta_stages", None),
         use_separable_band_gate=cfg.get("use_separable_band_gate", False),
         sbg_levels=cfg.get("sbg_levels", 3),
         sbg_kernel=cfg.get("sbg_kernel", 5),

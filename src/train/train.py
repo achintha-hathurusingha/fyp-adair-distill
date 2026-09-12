@@ -654,6 +654,24 @@ ARMS: dict[str, dict] = {
                  "deep_clamp_bound": 32.0},
               "config": "configs/train/s27_tgr.yaml",
               "desc": "S2.7: task-gated static channel routing; control S11-W24-KD"},
+    # The "beat the teacher" arm. NPU legality deliberately set aside: MDTA
+    # needs Softmax and MatMul. Composes width 32 (+0.230 derain) and a 180k
+    # schedule (+0.522, our largest measured lever) with the teacher's own
+    # channel-mixing operator, placed at the stages its stage-wise ablation
+    # says routing matters and skipped at the bottleneck where it is free.
+    # PRIMARY BAR: derain >= 37.50. Task reweighting excluded on purpose.
+    "S30-MAX": {"norm": {"arch": "student_v3", "width": 32,
+                 "enc_blk_nums": [2, 2, 4, 8], "middle_blk_num": 12,
+                 "dec_blk_nums": [2, 2, 2, 2],
+                 "use_dcp_prior": True, "use_strip_pool": True,
+                 "use_oriented_streak": True,
+                 "mdta_stages": ["enc0", "enc1", "dec1", "dec2", "dec3"],
+                 "norm_type": "layernorm2d",
+                 "full_res_norm_type": "affine_clamp",
+                 "clamp_bound": 8.0, "enc_clamp_stages": [3],
+                 "deep_clamp_bound": 32.0},
+              "config": "configs/train/s30_max.yaml",
+              "desc": "S3.0: w32 + MDTA at the measured stages + 180k; beat-the-teacher arm"},
     # The single-task derain control at our REAL width. Every single-task
     # derain arm in this project is w16 (7,447,331 params), so the 1.967 dB
     # interference figure motivating S21-DLW is a w16 number applied to a w24

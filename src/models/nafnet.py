@@ -104,8 +104,16 @@ class NAFBlock(nn.Module):
             )
         elif attn_type == "eca":
             self.sca = ECA(dw // 2)
+        elif attn_type == "mdta":
+            # MDTA TRANSFORMS rather than gating, so forward() applies it
+            # directly instead of multiplying it back in. Not NPU-legal
+            # (Softmax, MatMul) -- see src/models/mdta.py.
+            from src.models.mdta import MDTA
+            self.sca = MDTA(dw // 2)
         else:
-            raise ValueError(f"Unknown attn_type {attn_type!r}. Supported: 'sca', 'eca'")
+            raise ValueError(
+                f"Unknown attn_type {attn_type!r}. Supported: 'sca', 'eca', 'mdta'")
+        self._attn_transforms = (attn_type == "mdta")
         self.conv3 = nn.Conv2d(dw // 2, c, 1)
 
         self.norm2 = build_norm(norm_type, c, clamp_bound=clamp_bound,
@@ -121,7 +129,9 @@ class NAFBlock(nn.Module):
         x = self.norm1(inp)
         x = self.conv2(self.conv1(x))
         x = self.sg(x)
-        x = x * self.sca(x)
+        # SCA/ECA return a per-channel multiplier; MDTA returns the mixed
+        # tensor itself. Multiplying an MDTA output back in would square it.
+        x = self.sca(x) if self._attn_transforms else x * self.sca(x)
         x = self.conv3(x)
         y = inp + x * self.beta
 
