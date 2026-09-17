@@ -419,6 +419,88 @@ dependency. Recorded here so the option is costed rather than re-litigated.
 
 ---
 
+## What AdaIR's training actually costs — paper, code, and our own measurement
+
+Audited 2026-09-18, because the claim "AdaIR needs 4 GPUs, ours needs 1" was about to
+go into the writeup. Three sources, kept deliberately apart, because they do **not** all
+say the same thing and only two of them support the claim.
+
+### 1. The paper states no hardware at all
+
+arXiv 2403.14614, *AdaIR: Adaptive All-in-One Image Restoration via Frequency Mining and
+Modulation*. The implementation details give the recipe:
+
+* "batch size of 32 in the all-in-one setting, and a batch size of 8 in the single-task setting"
+* "cropped patches sized at 128x128 pixels are provided as input"
+* "over the course of 150 epochs"
+* "Adam optimizer (beta1=0.9 and beta2=0.999)", "learning rate of 2e-4", "L1 loss function"
+* 28.77M parameters, 147.45G FLOPs at 256x256x3
+
+It **never names a GPU model or a GPU count**. So "AdaIR needs 4 GPUs" cannot be cited to
+the paper, and must not be written as if it can.
+
+### 2. The released code defaults to 4 GPUs — and that is how batch 32 is reached
+
+| file | line | setting |
+|---|---|---|
+| `third_party/AdaIR/options.py` | 9 | `--batch_size` default **8**, help: *"Batch size to use per GPU"* |
+| `third_party/AdaIR/options.py` | 34 | `--num_gpus` default **4** |
+| `third_party/AdaIR/train.py` | 63 | `pl.Trainer(devices=opt.num_gpus, strategy="ddp_find_unused_parameters_true")` |
+
+8 per GPU x 4 GPUs = **32**, exactly the paper's stated all-in-one batch. The 4-GPU default
+is not incidental — it is the mechanism by which the published recipe reaches its published
+batch size. That is the citation to use: the code, not the paper.
+
+Two fidelity notes found while reading, neither previously recorded here:
+
+* `train.py:41` uses **AdamW**; the paper says **Adam**.
+* `train.py:42` sets `LinearWarmupCosineAnnealingLR(warmup_epochs=15, max_epochs=180)`
+  while `--epochs` defaults to **150**. Training therefore stops at cosine progress 0.818,
+  with the LR still at **7.9% of peak (1.59e-5)** — the anneal never completes. Anyone
+  reproducing AdaIR from this repo trains on a truncated schedule.
+
+### 3. Our own measurement says *why* four cards — and it is the strongest of the three
+
+From the live-AdaIR VRAM audit above: a trainable AdaIR costs **~3.4 GB/sample** at patch
+128. Read forward, that is **~27 GB per card** at the code's 8-per-GPU, already past a
+4090's 24.5 GB, and **~109 GB** for the paper's batch 32 on one device. Our measured OOM at
+batch 16 on a single 4090 is the same fact seen from the other side.
+
+Cause is recorded above and is not a tuning issue: `torch.fft.fft2` rejects bfloat16, so a
+trainable AdaIR is fp32 through forward, backward and Adam state; and the frequency path's
+activation memory is ~5.5x the frozen cost even with only the last two of 28.78M params live.
+
+### Ours, on one card, at the same effective batch
+
+batch 16 x accum 2 = **32 effective**, patch 128 — batch- and patch-matched to the
+teacher's all-in-one recipe — on **one** GPU, with the frozen teacher resident alongside
+the student at a measured **5.66 GB** peak (2.50 teacher + 3.16 student).
+
+### The claim that is safe, and the one that is not
+
+**SAFE (training cost).** Reproducing AdaIR's published all-in-one recipe takes 4 GPUs by
+its own released configuration, and we measure that a *trainable* AdaIR does not fit on one
+24.5 GB card at any batch near that recipe. We reach the same effective batch on one card
+at 5.66 GB.
+
+**NOT SAFE (loading / inference).** AdaIR does **not** need 4 GPUs to load. 28,784,824
+params = **115 MB in fp32**. Every KD arm in this repo loads the frozen teacher *and* the
+student on a single card. A 4-GPU *loading* requirement would be falsified in one command
+by our own training setup — do not write it.
+
+**Strongest line is still deployment,** which is a different axis from either: the student
+is 16,632,387 params, **4.835 ms**, 1347/1347 layers on a Galaxy S24 at INT8, where the
+teacher cannot run at all.
+
+### One discrepancy left open
+
+The paper reports **147.45G FLOPs** at 256x256; our own count (`reports/student_sweep.md`)
+is **161.75 GMACs** for the same model. Ours is *higher* despite `FlopCounterMode` counting
+only conv and matmul, so the two are not measuring the same quantity. Unresolved — do not
+quote them side by side as if comparable.
+
+---
+
 ### 2026-09-07 — B0V3-DFMG seed 2 complete (90,000): the +0.42 dB dehaze effect DID NOT REPLICATE
 
 **Arm:** B0V3-DFMG (StudentV3 + Decoder Frequency-Mining Gate), seed 2, 90,000 iterations.
