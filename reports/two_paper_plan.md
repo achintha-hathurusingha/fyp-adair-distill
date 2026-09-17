@@ -2112,3 +2112,18 @@ Written automatically by `scripts/overnight_watch.py` under the CLAUDE.md standi
 - **Verdict: DOES NOT CLEAR THE BAR**
 - Numbers above are the run's own validation records. The authoritative figures are the clean re-score in `reports/arm_rescores.json` -- NOT yet refreshed for this arm.
 - **Still owed by a human/interactive session:** regenerate `all_models_vs_teacher.pdf` from the LaTeX source (MiKTeX, two passes, no hyperref) -- this script cannot run MiKTeX.
+
+
+---
+
+## 2026-09-17 -- S30-MAX COMPLETE (2026-09-17 20:40:24)
+
+Written automatically by `scripts/overnight_watch.py` under the CLAUDE.md standing rule.
+
+- **Final iteration:** 180000 of 180000
+- **Clean PSNR (in-training validation):** denoise 31.0837 / derain 37.1563 / dehaze 30.2433, mean3 32.8278
+- **Gap to teacher:** -0.1697 / -1.4849 / +0.1714, mean -0.4944
+- **Pre-registered bar:** PER-TASK bars, deliberately not a mean-gap bar -- the 3-task mean has produced three misleading verdicts in a row because dehaze's cross-seed SD (0.3232) dwarfs derain's (0.0819) and denoise's (0.0119). PRIMARY: derain >= 37.50 (+1.36 over the 3-seed control mean 36.1428, i.e. 16.6 sigma; the TEACHER is 38.6412 and the arithmetic says that likely needs the untested augmentation lever too). GUARD: denoise >= 30.93. GUARD: dehaze >= 30.00, so it keeps beating the teacher's 30.0719. STRETCH: mean gap > -0.40.
+- **Verdict: DOES NOT CLEAR THE BAR**
+- Numbers above are the run's own validation records. The authoritative figures are the clean re-score in `reports/arm_rescores.json` -- NOT yet refreshed for this arm.
+- **Still owed by a human/interactive session:** regenerate `all_models_vs_teacher.pdf` from the LaTeX source (MiKTeX, two passes, no hyperref) -- this script cannot run MiKTeX.
