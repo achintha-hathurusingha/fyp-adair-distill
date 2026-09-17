@@ -49,7 +49,727 @@ th{text-align:left;color:#667085;font-weight:640;padding:7px 10px;font-size:10.5
 td{padding:6px 10px;border-bottom:1px solid #f2f4f7;font-variant-numeric:tabular-nums}
 tr:last-child td{border-bottom:none}
 code{background:#f2f4f7;padding:1px 6px;border-radius:4px;font-size:11.5px}
-</style></head><body><div class='hero'><div class='in'><h1>Closing the gap to AdaIR</h1><p>Live training &middot; generated 2026-09-12 23:58:16 &middot; auto-refresh 90s</p><div class='tg'>teacher <code style='background:rgba(255,255,255,.12);color:#eaf3fb'>adair3d</code> &nbsp;31.253 / 38.641 / 30.072 dB&nbsp; &middot; &nbsp;control seed-to-seed disagreement @ 90,000: 0.019 / 0.165 / 0.622 dB</div></div></div><div class='wrap'><h2>Live</h2><div class='tiles'><div class='tile'><div class='k'>S30-MAX &middot; queued</div><div class='v' style='color:#b5179e'>0</div><div class='s'>of 180,000 &middot; beat the teacher -- NPU legality set aside</div><div class='bar'><i style='width:0.0%'></i></div><div class='s' style='margin-top:7px'><span class='chip idle'>waiting for first checkpoint</span></div></div><div class='tile'><div class='k'>S22-DR1T-W24 &middot; devon</div><div class='v' style='color:#0d9488'>72,000</div><div class='s'>of 90,000 &middot; the control that has never existed</div><div class='bar'><i style='width:80.0%'></i></div><div class='s' style='margin-top:7px'><span class='chip idle'>waiting for first checkpoint</span></div></div><div class='tile'><div class='k'>S21-DLW &middot; devon</div><div class='v' style='color:#7a5af8'>72,000</div><div class='s'>of 90,000 &middot; derain gets a real vote, without touching the data</div><div class='bar'><i style='width:80.0%'></i></div><div class='s' style='margin-top:7px'><span class='chip idle'>waiting for first checkpoint</span></div></div><div class='tile'><div class='k'>S11-W24-KD-LONG &middot; qbits</div><div class='v' style='color:#eb6834'>180,000</div><div class='s'>of 180,000 &middot; the only arm that varies what all twenty share</div><div class='bar'><i style='width:100.0%'></i></div><div class='s' style='margin-top:7px'><span class='chip idle'>waiting for first checkpoint</span></div></div><div class='tile'><div class='k'>S27-TGR &middot; devon</div><div class='v' style='color:#94a3b8'>48,000</div><div class='s'>of 90,000 &middot; channel routing -- STOPPED at 48k, negative</div><div class='bar'><i style='width:53.3%'></i></div><div class='s' style='margin-top:7px'><span class='chip idle'>waiting for first checkpoint</span></div></div></div><div class='card'><div class='armhd'><h3>S30-MAX</h3><span class='chip' style='background:#b5179e22;color:#b5179e'>vs S11-W24-KD</span></div><p class='note'>LIVE on qbits. The composition arm. Every path to closing our 2.418 dB derain deficit is blocked by 1.509 dB of task INTERFERENCE, and the teacher&#x27;s own interference on derain is 0.26 dB -- we are 5.8x worse. The one evidence-backed explanation is that the teacher has MDTA, a full C x C content-dependent channel mixing, while our student has SCA, a diagonal gate that can only SCALE channels: replacing the teacher&#x27;s MDTA with the BEST POSSIBLE diagonal gate costs it 15.153 dB on derain, and the diagonal direction has median cosine 0.065 with what MDTA actually emits. Bolting routing onto a trained-without-it student did nothing (S27-TGR); training WITH it from scratch has never been tested, because Softmax and MatMul are outside the NPU allowlist. That constraint is deliberately set aside here. PLACEMENT IS MEASURED: the teacher&#x27;s stage-wise ablation puts routing at full-res encoder (-13.620 denoise) and half-res decoder (-13.493 derain, a 42x ratio) and FREE at the bottleneck (-0.002 / -0.166), so MDTA sits at enc0/enc1/dec1/dec2/dec3 and skips the 512-channel middle -- the cheap choice and the well-supported one coincide, costing +0.60% params. With w32 (+0.230 derain) and 180k (+0.522, our largest lever), at 29,634,795 params it is +3.0% vs the teacher: comparable scale, not winning by size. Task reweighting EXCLUDED -- it buys +0.474 derain but costs -0.771 dehaze, making the mean worse. PRIMARY BAR: derain &gt;= 37.50. HONEST EXPECTATION, recorded before the run: the arithmetic puts this near parity, not clearly past 38.6412 -- that likely also needs rain augmentation, the one lever never touched.</p><p class='note dim' style='margin-top:12px'>No checkpoint yet &mdash; the first one lands at iteration 3,000.</p></div><div class='card'><div class='armhd'><h3>S22-DR1T-W24</h3><span class='chip' style='background:#0d948822;color:#0d9488'>vs S11-W24-KD</span></div><p class='note'>LIVE. Single-task DERAIN at width 24 -- derain_only_kd.yaml with ONE line changed, width 16 -&gt; 24. Every single-task derain arm in this project is w16, so the 1.967 dB interference figure that motivates S21-DLW, and the framing of the whole problem, rest on transferring a w16 number to a w24 model. This measures it. NOT a treatment, so no PSNR bar -- the READ is pre-registered instead: land near 37.1 and interference at w24 is ~0.9 dB with a ~1.5 dB specialist gap, both real and worth chasing; land near 36.2 and there is NO interference at w24, meaning every interference-based intervention we have run or planned was aimed at nothing and the target becomes data and schedule. Report BOTH the 27,000 peak -- where both w16 seeds peaked, to the iteration, before declining -- and the 90k final. Expect overfitting: 200 unique images, 16/16 batch slots, ~14,400 passes by 90k.</p><h2 style='margin-top:16px'>PSNR against the teacher target</h2><div class='grid4'><div class='pan'><div class='t'>denoise</div><svg viewBox='0 0 620 300' role='img'><defs><linearGradient id='gS22DR1TW240' x1='0' y1='0' x2='0' y2='1'><stop offset='0%' stop-color='#0d9488' stop-opacity='.26'/><stop offset='100%' stop-color='#0d9488' stop-opacity='0'/></linearGradient></defs><line x1='68.0' y1='24' x2='68.0' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='68.0' y='278' class='tk' text-anchor='middle'>0</text><line x1='156.3' y1='24' x2='156.3' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='156.3' y='278' class='tk' text-anchor='middle'>15k</text><line x1='244.7' y1='24' x2='244.7' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='244.7' y='278' class='tk' text-anchor='middle'>30k</text><line x1='333.0' y1='24' x2='333.0' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='333.0' y='278' class='tk' text-anchor='middle'>45k</text><line x1='421.3' y1='24' x2='421.3' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='421.3' y='278' class='tk' text-anchor='middle'>60k</text><line x1='509.7' y1='24' x2='509.7' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='509.7' y='278' class='tk' text-anchor='middle'>75k</text><line x1='598.0' y1='24' x2='598.0' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='598.0' y='278' class='tk' text-anchor='middle'>90k</text><line x1='68' y1='258.0' x2='598' y2='258.0' stroke='#e4e7ec' stroke-width='1'/><text x='59' y='262.0' class='tk' text-anchor='end'>15.01</text><line x1='68' y1='199.5' x2='598' y2='199.5' stroke='#e4e7ec' stroke-width='1'/><text x='59' y='203.5' class='tk' text-anchor='end'>19.58</text><line x1='68' y1='141.0' x2='598' y2='141.0' stroke='#e4e7ec' stroke-width='1'/><text x='59' y='145.0' class='tk' text-anchor='end'>24.15</text><line x1='68' y1='82.5' x2='598' y2='82.5' stroke='#e4e7ec' stroke-width='1'/><text x='59' y='86.5' class='tk' text-anchor='end'>28.72</text><line x1='68' y1='24.0' x2='598' y2='24.0' stroke='#e4e7ec' stroke-width='1'/><text x='59' y='28.0' class='tk' text-anchor='end'>33.29</text><line x1='68' y1='50.1' x2='598' y2='50.1' stroke='#067647' stroke-width='1.5' stroke-dasharray='5 4' opacity='.85'/><text x='590' y='43.1' class='tl' fill='#067647' text-anchor='end'>teacher</text><path d='M85.7 116.7 L103.3 71.9 L121.0 65.0 L138.7 62.4 L156.3 60.5 L174.0 59.4 L191.7 58.5 L209.3 57.7 L227.0 57.1 L244.7 56.5 L262.3 56.2 L280.0 55.8 L297.7 55.5 L315.3 55.2 L333.0 55.0 L350.7 54.8 L368.3 54.7 L386.0 54.5 L403.7 54.4 L421.3 54.3 L439.0 54.2 L456.7 54.1 L474.3 54.0 L492.0 54.0 L509.7 53.9 L527.3 53.9 L545.0 53.9 L562.7 53.9 L580.3 53.9 L598.0 53.9' fill='none' stroke='#94a3b8' stroke-width='2' opacity='.85'/><path d='M85.7 191.3 L103.3 191.2 L121.0 191.8 L138.7 192.6 L156.3 193.1 L174.0 193.6 L191.7 194.1 L209.3 194.5 L227.0 195.3 L244.7 195.6 L262.3 197.3 L280.0 198.1 L297.7 198.7 L315.3 200.0 L333.0 201.4 L350.7 203.8 L368.3 206.8 L386.0 211.0 L403.7 214.4 L421.3 217.1 L439.0 220.9 L456.7 225.7 L474.3 229.2 L492.0 231.9 L492.0 258 L85.7 258 Z' fill='url(#gS22DR1TW240)'/><path d='M85.7 191.3 L103.3 191.2 L121.0 191.8 L138.7 192.6 L156.3 193.1 L174.0 193.6 L191.7 194.1 L209.3 194.5 L227.0 195.3 L244.7 195.6 L262.3 197.3 L280.0 198.1 L297.7 198.7 L315.3 200.0 L333.0 201.4 L350.7 203.8 L368.3 206.8 L386.0 211.0 L403.7 214.4 L421.3 217.1 L439.0 220.9 L456.7 225.7 L474.3 229.2 L492.0 231.9' fill='none' stroke='#0d9488' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><circle cx='85.7' cy='191.3' r='5' fill='#0d9488' stroke='#ffffff' stroke-width='2'><title>S22-DR1T-W24 @ 3,000 iters
+</style></head><body><div class='hero'><div class='in'><h1>Closing the gap to AdaIR</h1><p>Live training &middot; generated 2026-09-17 20:40:44 &middot; auto-refresh 90s</p><div class='tg'>teacher <code style='background:rgba(255,255,255,.12);color:#eaf3fb'>adair3d</code> &nbsp;31.253 / 38.641 / 30.072 dB&nbsp; &middot; &nbsp;control seed-to-seed disagreement @ 90,000: 0.019 / 0.165 / 0.622 dB</div></div></div><div class='wrap'><h2>Live</h2><div class='tiles'><div class='tile'><div class='k'>S31-PAFB &middot; queued</div><div class='v' style='color:#0d9488'>0</div><div class='s'>of 90,000 &middot; the collaborator&#x27;s pyramid block, as designed</div><div class='bar'><i style='width:0.0%'></i></div><div class='s' style='margin-top:7px'><span class='chip idle'>waiting for first checkpoint</span></div></div><div class='tile'><div class='k'>S32-PAFB-SP &middot; queued</div><div class='v' style='color:#b5179e'>0</div><div class='s'>of 90,000 &middot; same block, per-pixel cutoff map</div><div class='bar'><i style='width:0.0%'></i></div><div class='s' style='margin-top:7px'><span class='chip idle'>waiting for first checkpoint</span></div></div><div class='tile'><div class='k'>S30-MAX &middot; qbits</div><div class='v' style='color:#b5179e'>180,000</div><div class='s'>of 180,000 &middot; beat the teacher -- NPU legality set aside</div><div class='bar'><i style='width:100.0%'></i></div><div class='s' style='margin-top:7px'><span class='chip idle'>waiting for first checkpoint</span></div></div><div class='tile'><div class='k'>S22-DR1T-W24 &middot; devon</div><div class='v' style='color:#0d9488'>72,000</div><div class='s'>of 90,000 &middot; the control that has never existed</div><div class='bar'><i style='width:80.0%'></i></div><div class='s' style='margin-top:7px'><span class='chip idle'>waiting for first checkpoint</span></div></div><div class='tile'><div class='k'>S21-DLW &middot; devon</div><div class='v' style='color:#7a5af8'>72,000</div><div class='s'>of 90,000 &middot; derain gets a real vote, without touching the data</div><div class='bar'><i style='width:80.0%'></i></div><div class='s' style='margin-top:7px'><span class='chip idle'>waiting for first checkpoint</span></div></div><div class='tile'><div class='k'>S11-W24-KD-LONG &middot; qbits</div><div class='v' style='color:#eb6834'>180,000</div><div class='s'>of 180,000 &middot; the only arm that varies what all twenty share</div><div class='bar'><i style='width:100.0%'></i></div><div class='s' style='margin-top:7px'><span class='chip idle'>waiting for first checkpoint</span></div></div><div class='tile'><div class='k'>S27-TGR &middot; devon</div><div class='v' style='color:#94a3b8'>48,000</div><div class='s'>of 90,000 &middot; channel routing -- STOPPED at 48k, negative</div><div class='bar'><i style='width:53.3%'></i></div><div class='s' style='margin-top:7px'><span class='chip idle'>waiting for first checkpoint</span></div></div></div><div class='card'><div class='armhd'><h3>S31-PAFB</h3><span class='chip' style='background:#0d948822;color:#0d9488'>vs S11-W24-KD</span></div><p class='note'>LIVE on qbits. Minura/Spatial-Lowpass-Filter&#x27;s Pyramid Adaptive Frequency Block, ported BIT-IDENTICALLY (max abs output difference 0.0 against the original) and wired at the three decoder sites AdaIR-style. It replaces AdaIR&#x27;s FFT-based FMiM with a pyramid low-pass built only from a fixed depthwise Gaussian, AvgPool2d and static bilinear interpolation. Independent characterisation confirms the primitive: level-to-sigma holds to 1.1% (measured 1.945/3.947/7.918/15.835 vs a claimed 2/4/8/16), DC gain is exactly 1.0 to 1.19e-7 (the INT8-overflow guarantee), and under deployment padding it is 5.7x MORE shift-invariant than an exact Gaussian. Legalised from FAIL to CONDITIONAL: new ONNX op types 7 -&gt; 2, with Softmax, ReduceMax, Equal, Expand and Where all eliminated -- two of the three substitutions BITWISE EXACT. +0.897% params. HONEST EXPECTATION, recorded first: five frequency blocks here have all returned null, and AdaIR&#x27;s own FMiM -- the module this reimplements -- measures +0.056 dB against its paper&#x27;s claimed +1.58. This is a fair test of a careful implementation, not a prediction. BAR: derain &gt;= 36.44.</p><p class='note dim' style='margin-top:12px'>No checkpoint yet &mdash; the first one lands at iteration 3,000.</p></div><div class='card'><div class='armhd'><h3>S32-PAFB-SP</h3><span class='chip' style='background:#b5179e22;color:#b5179e'>vs S11-W24-KD</span></div><p class='note'>LIVE on qbits. Byte-identical to S31 except one line: the cutoff head&#x27;s global average pool is removed, so the cutoff becomes a per-pixel H x W map instead of one scalar per image. Same convolutions, same parameter count (16,781,583 both), same normalisation, same branch bank. The one-variable property is independently verified, not asserted: flipping the flag reproduces the other mode BITWISE, and a spatially-CONSTANT cutoff map makes the modes agree BITWISE. THIS IS OUR DEVIATION -- the source design rules per-pixel cutoffs out explicitly on scope grounds, so credit and blame differ from S31. Why test it anyway: our oracle puts per-patch SPATIAL adaptation at 2.24 of 3.48 dB on derain against a band-gate ceiling of 0.87, and a per-pixel cutoff is the closest thing in this block to that operator. RISK, recorded before the run: the two arms start 2.6e-4 apart in relative RMS, so any difference must be LEARNED, and against a single-draw SE of 0.284 dB they may return a sub-floor difference. Its control is S31-PAFB, not the baseline.</p><p class='note dim' style='margin-top:12px'>No checkpoint yet &mdash; the first one lands at iteration 3,000.</p></div><div class='card'><div class='armhd'><h3>S30-MAX</h3><span class='chip' style='background:#b5179e22;color:#b5179e'>vs S11-W24-KD</span></div><p class='note'>LIVE on qbits. The composition arm. Every path to closing our 2.418 dB derain deficit is blocked by 1.509 dB of task INTERFERENCE, and the teacher&#x27;s own interference on derain is 0.26 dB -- we are 5.8x worse. The one evidence-backed explanation is that the teacher has MDTA, a full C x C content-dependent channel mixing, while our student has SCA, a diagonal gate that can only SCALE channels: replacing the teacher&#x27;s MDTA with the BEST POSSIBLE diagonal gate costs it 15.153 dB on derain, and the diagonal direction has median cosine 0.065 with what MDTA actually emits. Bolting routing onto a trained-without-it student did nothing (S27-TGR); training WITH it from scratch has never been tested, because Softmax and MatMul are outside the NPU allowlist. That constraint is deliberately set aside here. PLACEMENT IS MEASURED: the teacher&#x27;s stage-wise ablation puts routing at full-res encoder (-13.620 denoise) and half-res decoder (-13.493 derain, a 42x ratio) and FREE at the bottleneck (-0.002 / -0.166), so MDTA sits at enc0/enc1/dec1/dec2/dec3 and skips the 512-channel middle -- the cheap choice and the well-supported one coincide, costing +0.60% params. With w32 (+0.230 derain) and 180k (+0.522, our largest lever), at 29,634,795 params it is +3.0% vs the teacher: comparable scale, not winning by size. Task reweighting EXCLUDED -- it buys +0.474 derain but costs -0.771 dehaze, making the mean worse. PRIMARY BAR: derain &gt;= 37.50. HONEST EXPECTATION, recorded before the run: the arithmetic puts this near parity, not clearly past 38.6412 -- that likely also needs rain augmentation, the one lever never touched.</p><h2 style='margin-top:16px'>PSNR against the teacher target</h2><div class='grid4'><div class='pan'><div class='t'>denoise</div><svg viewBox='0 0 620 300' role='img'><defs><linearGradient id='gS30MAX0' x1='0' y1='0' x2='0' y2='1'><stop offset='0%' stop-color='#b5179e' stop-opacity='.26'/><stop offset='100%' stop-color='#b5179e' stop-opacity='0'/></linearGradient></defs><line x1='68.0' y1='24' x2='68.0' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='68.0' y='278' class='tk' text-anchor='middle'>0</text><line x1='156.3' y1='24' x2='156.3' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='156.3' y='278' class='tk' text-anchor='middle'>30k</text><line x1='244.7' y1='24' x2='244.7' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='244.7' y='278' class='tk' text-anchor='middle'>60k</text><line x1='333.0' y1='24' x2='333.0' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='333.0' y='278' class='tk' text-anchor='middle'>90k</text><line x1='421.3' y1='24' x2='421.3' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='421.3' y='278' class='tk' text-anchor='middle'>120k</text><line x1='509.7' y1='24' x2='509.7' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='509.7' y='278' class='tk' text-anchor='middle'>150k</text><line x1='598.0' y1='24' x2='598.0' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='598.0' y='278' class='tk' text-anchor='middle'>180k</text><line x1='68' y1='258.0' x2='598' y2='258.0' stroke='#e4e7ec' stroke-width='1'/><text x='59' y='262.0' class='tk' text-anchor='end'>25.27</text><line x1='68' y1='199.5' x2='598' y2='199.5' stroke='#e4e7ec' stroke-width='1'/><text x='59' y='203.5' class='tk' text-anchor='end'>26.96</text><line x1='68' y1='141.0' x2='598' y2='141.0' stroke='#e4e7ec' stroke-width='1'/><text x='59' y='145.0' class='tk' text-anchor='end'>28.65</text><line x1='68' y1='82.5' x2='598' y2='82.5' stroke='#e4e7ec' stroke-width='1'/><text x='59' y='86.5' class='tk' text-anchor='end'>30.34</text><line x1='68' y1='24.0' x2='598' y2='24.0' stroke='#e4e7ec' stroke-width='1'/><text x='59' y='28.0' class='tk' text-anchor='end'>32.03</text><line x1='68' y1='50.9' x2='598' y2='50.9' stroke='#067647' stroke-width='1.5' stroke-dasharray='5 4' opacity='.85'/><text x='590' y='43.9' class='tl' fill='#067647' text-anchor='end'>teacher</text><path d='M76.8 231.1 L85.7 109.9 L94.5 91.3 L103.3 84.2 L112.2 79.2 L121.0 76.0 L129.8 73.6 L138.7 71.6 L147.5 69.8 L156.3 68.4 L165.2 67.4 L174.0 66.3 L182.8 65.5 L191.7 64.8 L200.5 64.2 L209.3 63.7 L218.2 63.3 L227.0 62.8 L235.8 62.6 L244.7 62.3 L253.5 62.0 L262.3 61.8 L271.2 61.6 L280.0 61.5 L288.8 61.3 L297.7 61.3 L306.5 61.2 L315.3 61.2 L324.2 61.2 L333.0 61.2' fill='none' stroke='#94a3b8' stroke-width='2' opacity='.85'/><path d='M76.8 217.7 L85.7 105.5 L94.5 88.0 L103.3 81.9 L112.2 77.1 L121.0 73.2 L129.8 70.7 L138.7 69.4 L147.5 68.2 L156.3 67.2 L165.2 66.1 L174.0 65.5 L182.8 64.8 L191.7 64.2 L200.5 63.6 L209.3 63.0 L218.2 62.6 L227.0 62.2 L235.8 61.8 L244.7 61.5 L253.5 61.2 L262.3 60.8 L271.2 60.5 L280.0 60.2 L288.8 60.0 L297.7 59.8 L306.5 59.5 L315.3 59.4 L324.2 59.2 L333.0 59.0 L341.8 58.9 L350.7 58.7 L359.5 58.5 L368.3 58.4 L377.2 58.2 L386.0 58.1 L394.8 58.0 L403.7 57.8 L412.5 57.8 L421.3 57.7 L430.2 57.5 L439.0 57.4 L447.8 57.3 L456.7 57.3 L465.5 57.2 L474.3 57.1 L483.2 57.1 L492.0 57.1 L500.8 57.0 L509.7 57.0 L518.5 57.0 L527.3 56.9 L536.2 56.9 L545.0 56.8 L553.8 56.8 L562.7 56.8 L571.5 56.8 L580.3 56.8 L589.2 56.8 L598.0 56.8 L598.0 258 L76.8 258 Z' fill='url(#gS30MAX0)'/><path d='M76.8 217.7 L85.7 105.5 L94.5 88.0 L103.3 81.9 L112.2 77.1 L121.0 73.2 L129.8 70.7 L138.7 69.4 L147.5 68.2 L156.3 67.2 L165.2 66.1 L174.0 65.5 L182.8 64.8 L191.7 64.2 L200.5 63.6 L209.3 63.0 L218.2 62.6 L227.0 62.2 L235.8 61.8 L244.7 61.5 L253.5 61.2 L262.3 60.8 L271.2 60.5 L280.0 60.2 L288.8 60.0 L297.7 59.8 L306.5 59.5 L315.3 59.4 L324.2 59.2 L333.0 59.0 L341.8 58.9 L350.7 58.7 L359.5 58.5 L368.3 58.4 L377.2 58.2 L386.0 58.1 L394.8 58.0 L403.7 57.8 L412.5 57.8 L421.3 57.7 L430.2 57.5 L439.0 57.4 L447.8 57.3 L456.7 57.3 L465.5 57.2 L474.3 57.1 L483.2 57.1 L492.0 57.1 L500.8 57.0 L509.7 57.0 L518.5 57.0 L527.3 56.9 L536.2 56.9 L545.0 56.8 L553.8 56.8 L562.7 56.8 L571.5 56.8 L580.3 56.8 L589.2 56.8 L598.0 56.8' fill='none' stroke='#b5179e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><circle cx='76.8' cy='217.7' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 3,000 iters
+denoise 26.4345 dB
+teacher 31.2534 (gap -4.819)</title></circle><circle cx='85.7' cy='105.5' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 6,000 iters
+denoise 29.6763 dB
+teacher 31.2534 (gap -1.577)</title></circle><circle cx='94.5' cy='88.0' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 9,000 iters
+denoise 30.1826 dB
+teacher 31.2534 (gap -1.071)</title></circle><circle cx='103.3' cy='81.9' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 12,000 iters
+denoise 30.3581 dB
+teacher 31.2534 (gap -0.895)</title></circle><circle cx='112.2' cy='77.1' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 15,000 iters
+denoise 30.4968 dB
+teacher 31.2534 (gap -0.757)</title></circle><circle cx='121.0' cy='73.2' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 18,000 iters
+denoise 30.6113 dB
+teacher 31.2534 (gap -0.642)</title></circle><circle cx='129.8' cy='70.7' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 21,000 iters
+denoise 30.6826 dB
+teacher 31.2534 (gap -0.571)</title></circle><circle cx='138.7' cy='69.4' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 24,000 iters
+denoise 30.7212 dB
+teacher 31.2534 (gap -0.532)</title></circle><circle cx='147.5' cy='68.2' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 27,000 iters
+denoise 30.7540 dB
+teacher 31.2534 (gap -0.499)</title></circle><circle cx='156.3' cy='67.2' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 30,000 iters
+denoise 30.7849 dB
+teacher 31.2534 (gap -0.468)</title></circle><circle cx='165.2' cy='66.1' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 33,000 iters
+denoise 30.8156 dB
+teacher 31.2534 (gap -0.438)</title></circle><circle cx='174.0' cy='65.5' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 36,000 iters
+denoise 30.8316 dB
+teacher 31.2534 (gap -0.422)</title></circle><circle cx='182.8' cy='64.8' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 39,000 iters
+denoise 30.8533 dB
+teacher 31.2534 (gap -0.400)</title></circle><circle cx='191.7' cy='64.2' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 42,000 iters
+denoise 30.8714 dB
+teacher 31.2534 (gap -0.382)</title></circle><circle cx='200.5' cy='63.6' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 45,000 iters
+denoise 30.8864 dB
+teacher 31.2534 (gap -0.367)</title></circle><circle cx='209.3' cy='63.0' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 48,000 iters
+denoise 30.9050 dB
+teacher 31.2534 (gap -0.348)</title></circle><circle cx='218.2' cy='62.6' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 51,000 iters
+denoise 30.9176 dB
+teacher 31.2534 (gap -0.336)</title></circle><circle cx='227.0' cy='62.2' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 54,000 iters
+denoise 30.9275 dB
+teacher 31.2534 (gap -0.326)</title></circle><circle cx='235.8' cy='61.8' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 57,000 iters
+denoise 30.9389 dB
+teacher 31.2534 (gap -0.315)</title></circle><circle cx='244.7' cy='61.5' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 60,000 iters
+denoise 30.9497 dB
+teacher 31.2534 (gap -0.304)</title></circle><circle cx='253.5' cy='61.2' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 63,000 iters
+denoise 30.9584 dB
+teacher 31.2534 (gap -0.295)</title></circle><circle cx='262.3' cy='60.8' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 66,000 iters
+denoise 30.9676 dB
+teacher 31.2534 (gap -0.286)</title></circle><circle cx='271.2' cy='60.5' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 69,000 iters
+denoise 30.9764 dB
+teacher 31.2534 (gap -0.277)</title></circle><circle cx='280.0' cy='60.2' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 72,000 iters
+denoise 30.9853 dB
+teacher 31.2534 (gap -0.268)</title></circle><circle cx='288.8' cy='60.0' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 75,000 iters
+denoise 30.9930 dB
+teacher 31.2534 (gap -0.260)</title></circle><circle cx='297.7' cy='59.8' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 78,000 iters
+denoise 30.9990 dB
+teacher 31.2534 (gap -0.254)</title></circle><circle cx='306.5' cy='59.5' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 81,000 iters
+denoise 31.0057 dB
+teacher 31.2534 (gap -0.248)</title></circle><circle cx='315.3' cy='59.4' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 84,000 iters
+denoise 31.0094 dB
+teacher 31.2534 (gap -0.244)</title></circle><circle cx='324.2' cy='59.2' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 87,000 iters
+denoise 31.0158 dB
+teacher 31.2534 (gap -0.238)</title></circle><circle cx='333.0' cy='59.0' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 90,000 iters
+denoise 31.0208 dB
+teacher 31.2534 (gap -0.233)</title></circle><circle cx='341.8' cy='58.9' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 93,000 iters
+denoise 31.0248 dB
+teacher 31.2534 (gap -0.229)</title></circle><circle cx='350.7' cy='58.7' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 96,000 iters
+denoise 31.0284 dB
+teacher 31.2534 (gap -0.225)</title></circle><circle cx='359.5' cy='58.5' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 99,000 iters
+denoise 31.0338 dB
+teacher 31.2534 (gap -0.220)</title></circle><circle cx='368.3' cy='58.4' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 102,000 iters
+denoise 31.0389 dB
+teacher 31.2534 (gap -0.215)</title></circle><circle cx='377.2' cy='58.2' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 105,000 iters
+denoise 31.0426 dB
+teacher 31.2534 (gap -0.211)</title></circle><circle cx='386.0' cy='58.1' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 108,000 iters
+denoise 31.0467 dB
+teacher 31.2534 (gap -0.207)</title></circle><circle cx='394.8' cy='58.0' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 111,000 iters
+denoise 31.0502 dB
+teacher 31.2534 (gap -0.203)</title></circle><circle cx='403.7' cy='57.8' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 114,000 iters
+denoise 31.0542 dB
+teacher 31.2534 (gap -0.199)</title></circle><circle cx='412.5' cy='57.8' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 117,000 iters
+denoise 31.0559 dB
+teacher 31.2534 (gap -0.197)</title></circle><circle cx='421.3' cy='57.7' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 120,000 iters
+denoise 31.0585 dB
+teacher 31.2534 (gap -0.195)</title></circle><circle cx='430.2' cy='57.5' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 123,000 iters
+denoise 31.0630 dB
+teacher 31.2534 (gap -0.190)</title></circle><circle cx='439.0' cy='57.4' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 126,000 iters
+denoise 31.0665 dB
+teacher 31.2534 (gap -0.187)</title></circle><circle cx='447.8' cy='57.3' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 129,000 iters
+denoise 31.0691 dB
+teacher 31.2534 (gap -0.184)</title></circle><circle cx='456.7' cy='57.3' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 132,000 iters
+denoise 31.0704 dB
+teacher 31.2534 (gap -0.183)</title></circle><circle cx='465.5' cy='57.2' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 135,000 iters
+denoise 31.0719 dB
+teacher 31.2534 (gap -0.182)</title></circle><circle cx='474.3' cy='57.1' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 138,000 iters
+denoise 31.0748 dB
+teacher 31.2534 (gap -0.179)</title></circle><circle cx='483.2' cy='57.1' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 141,000 iters
+denoise 31.0755 dB
+teacher 31.2534 (gap -0.178)</title></circle><circle cx='492.0' cy='57.1' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 144,000 iters
+denoise 31.0769 dB
+teacher 31.2534 (gap -0.176)</title></circle><circle cx='500.8' cy='57.0' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 147,000 iters
+denoise 31.0779 dB
+teacher 31.2534 (gap -0.176)</title></circle><circle cx='509.7' cy='57.0' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 150,000 iters
+denoise 31.0792 dB
+teacher 31.2534 (gap -0.174)</title></circle><circle cx='518.5' cy='57.0' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 153,000 iters
+denoise 31.0797 dB
+teacher 31.2534 (gap -0.174)</title></circle><circle cx='527.3' cy='56.9' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 156,000 iters
+denoise 31.0813 dB
+teacher 31.2534 (gap -0.172)</title></circle><circle cx='536.2' cy='56.9' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 159,000 iters
+denoise 31.0819 dB
+teacher 31.2534 (gap -0.171)</title></circle><circle cx='545.0' cy='56.8' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 162,000 iters
+denoise 31.0834 dB
+teacher 31.2534 (gap -0.170)</title></circle><circle cx='553.8' cy='56.8' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 165,000 iters
+denoise 31.0832 dB
+teacher 31.2534 (gap -0.170)</title></circle><circle cx='562.7' cy='56.8' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 168,000 iters
+denoise 31.0837 dB
+teacher 31.2534 (gap -0.170)</title></circle><circle cx='571.5' cy='56.8' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 171,000 iters
+denoise 31.0837 dB
+teacher 31.2534 (gap -0.170)</title></circle><circle cx='580.3' cy='56.8' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 174,000 iters
+denoise 31.0835 dB
+teacher 31.2534 (gap -0.170)</title></circle><circle cx='589.2' cy='56.8' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 177,000 iters
+denoise 31.0838 dB
+teacher 31.2534 (gap -0.170)</title></circle><circle cx='598.0' cy='56.8' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 180,000 iters
+denoise 31.0837 dB
+teacher 31.2534 (gap -0.170)</title></circle><text x='556.0' y='47.8' class='tl' fill='#b5179e'>31.084</text></svg></div><div class='pan'><div class='t'>derain</div><svg viewBox='0 0 620 300' role='img'><defs><linearGradient id='gS30MAX1' x1='0' y1='0' x2='0' y2='1'><stop offset='0%' stop-color='#b5179e' stop-opacity='.26'/><stop offset='100%' stop-color='#b5179e' stop-opacity='0'/></linearGradient></defs><line x1='68.0' y1='24' x2='68.0' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='68.0' y='278' class='tk' text-anchor='middle'>0</text><line x1='156.3' y1='24' x2='156.3' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='156.3' y='278' class='tk' text-anchor='middle'>30k</text><line x1='244.7' y1='24' x2='244.7' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='244.7' y='278' class='tk' text-anchor='middle'>60k</text><line x1='333.0' y1='24' x2='333.0' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='333.0' y='278' class='tk' text-anchor='middle'>90k</text><line x1='421.3' y1='24' x2='421.3' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='421.3' y='278' class='tk' text-anchor='middle'>120k</text><line x1='509.7' y1='24' x2='509.7' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='509.7' y='278' class='tk' text-anchor='middle'>150k</text><line x1='598.0' y1='24' x2='598.0' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='598.0' y='278' class='tk' text-anchor='middle'>180k</text><line x1='68' y1='258.0' x2='598' y2='258.0' stroke='#e4e7ec' stroke-width='1'/><text x='59' y='262.0' class='tk' text-anchor='end'>23.89</text><line x1='68' y1='199.5' x2='598' y2='199.5' stroke='#e4e7ec' stroke-width='1'/><text x='59' y='203.5' class='tk' text-anchor='end'>28.04</text><line x1='68' y1='141.0' x2='598' y2='141.0' stroke='#e4e7ec' stroke-width='1'/><text x='59' y='145.0' class='tk' text-anchor='end'>32.19</text><line x1='68' y1='82.5' x2='598' y2='82.5' stroke='#e4e7ec' stroke-width='1'/><text x='59' y='86.5' class='tk' text-anchor='end'>36.35</text><line x1='68' y1='24.0' x2='598' y2='24.0' stroke='#e4e7ec' stroke-width='1'/><text x='59' y='28.0' class='tk' text-anchor='end'>40.50</text><line x1='68' y1='50.1' x2='598' y2='50.1' stroke='#067647' stroke-width='1.5' stroke-dasharray='5 4' opacity='.85'/><text x='590' y='43.1' class='tl' fill='#067647' text-anchor='end'>teacher</text><path d='M76.8 231.9 L85.7 163.9 L94.5 143.2 L103.3 131.0 L112.2 123.0 L121.0 117.0 L129.8 111.2 L138.7 106.4 L147.5 102.5 L156.3 99.7 L165.2 97.5 L174.0 94.8 L182.8 93.0 L191.7 91.6 L200.5 90.2 L209.3 88.8 L218.2 88.4 L227.0 87.2 L235.8 86.2 L244.7 85.9 L253.5 85.7 L262.3 85.4 L271.2 85.0 L280.0 84.5 L288.8 84.5 L297.7 84.3 L306.5 84.2 L315.3 84.3 L324.2 84.2 L333.0 84.2' fill='none' stroke='#94a3b8' stroke-width='2' opacity='.85'/><path d='M76.8 227.0 L85.7 152.7 L94.5 132.4 L103.3 120.9 L112.2 113.4 L121.0 106.6 L129.8 103.1 L138.7 100.2 L147.5 96.8 L156.3 94.2 L165.2 91.9 L174.0 89.8 L182.8 87.9 L191.7 86.3 L200.5 84.3 L209.3 83.1 L218.2 82.1 L227.0 81.1 L235.8 80.3 L244.7 79.4 L253.5 78.9 L262.3 78.3 L271.2 77.8 L280.0 77.5 L288.8 76.6 L297.7 76.2 L306.5 75.9 L315.3 74.9 L324.2 74.8 L333.0 74.3 L341.8 74.1 L350.7 73.9 L359.5 73.4 L368.3 73.3 L377.2 73.0 L386.0 72.6 L394.8 72.5 L403.7 72.4 L412.5 72.0 L421.3 72.2 L430.2 72.0 L439.0 71.8 L447.8 71.5 L456.7 71.1 L465.5 71.3 L474.3 71.3 L483.2 71.5 L492.0 71.2 L500.8 71.1 L509.7 71.0 L518.5 71.0 L527.3 71.2 L536.2 71.2 L545.0 71.2 L553.8 71.2 L562.7 71.2 L571.5 71.1 L580.3 71.1 L589.2 71.1 L598.0 71.1 L598.0 258 L76.8 258 Z' fill='url(#gS30MAX1)'/><path d='M76.8 227.0 L85.7 152.7 L94.5 132.4 L103.3 120.9 L112.2 113.4 L121.0 106.6 L129.8 103.1 L138.7 100.2 L147.5 96.8 L156.3 94.2 L165.2 91.9 L174.0 89.8 L182.8 87.9 L191.7 86.3 L200.5 84.3 L209.3 83.1 L218.2 82.1 L227.0 81.1 L235.8 80.3 L244.7 79.4 L253.5 78.9 L262.3 78.3 L271.2 77.8 L280.0 77.5 L288.8 76.6 L297.7 76.2 L306.5 75.9 L315.3 74.9 L324.2 74.8 L333.0 74.3 L341.8 74.1 L350.7 73.9 L359.5 73.4 L368.3 73.3 L377.2 73.0 L386.0 72.6 L394.8 72.5 L403.7 72.4 L412.5 72.0 L421.3 72.2 L430.2 72.0 L439.0 71.8 L447.8 71.5 L456.7 71.1 L465.5 71.3 L474.3 71.3 L483.2 71.5 L492.0 71.2 L500.8 71.1 L509.7 71.0 L518.5 71.0 L527.3 71.2 L536.2 71.2 L545.0 71.2 L553.8 71.2 L562.7 71.2 L571.5 71.1 L580.3 71.1 L589.2 71.1 L598.0 71.1' fill='none' stroke='#b5179e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><circle cx='76.8' cy='227.0' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 3,000 iters
+derain 26.0888 dB
+teacher 38.6412 (gap -12.552)</title></circle><circle cx='85.7' cy='152.7' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 6,000 iters
+derain 31.3603 dB
+teacher 38.6412 (gap -7.281)</title></circle><circle cx='94.5' cy='132.4' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 9,000 iters
+derain 32.8066 dB
+teacher 38.6412 (gap -5.835)</title></circle><circle cx='103.3' cy='120.9' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 12,000 iters
+derain 33.6173 dB
+teacher 38.6412 (gap -5.024)</title></circle><circle cx='112.2' cy='113.4' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 15,000 iters
+derain 34.1524 dB
+teacher 38.6412 (gap -4.489)</title></circle><circle cx='121.0' cy='106.6' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 18,000 iters
+derain 34.6330 dB
+teacher 38.6412 (gap -4.008)</title></circle><circle cx='129.8' cy='103.1' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 21,000 iters
+derain 34.8842 dB
+teacher 38.6412 (gap -3.757)</title></circle><circle cx='138.7' cy='100.2' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 24,000 iters
+derain 35.0900 dB
+teacher 38.6412 (gap -3.551)</title></circle><circle cx='147.5' cy='96.8' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 27,000 iters
+derain 35.3283 dB
+teacher 38.6412 (gap -3.313)</title></circle><circle cx='156.3' cy='94.2' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 30,000 iters
+derain 35.5175 dB
+teacher 38.6412 (gap -3.124)</title></circle><circle cx='165.2' cy='91.9' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 33,000 iters
+derain 35.6793 dB
+teacher 38.6412 (gap -2.962)</title></circle><circle cx='174.0' cy='89.8' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 36,000 iters
+derain 35.8265 dB
+teacher 38.6412 (gap -2.815)</title></circle><circle cx='182.8' cy='87.9' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 39,000 iters
+derain 35.9608 dB
+teacher 38.6412 (gap -2.680)</title></circle><circle cx='191.7' cy='86.3' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 42,000 iters
+derain 36.0745 dB
+teacher 38.6412 (gap -2.567)</title></circle><circle cx='200.5' cy='84.3' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 45,000 iters
+derain 36.2173 dB
+teacher 38.6412 (gap -2.424)</title></circle><circle cx='209.3' cy='83.1' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 48,000 iters
+derain 36.3016 dB
+teacher 38.6412 (gap -2.340)</title></circle><circle cx='218.2' cy='82.1' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 51,000 iters
+derain 36.3742 dB
+teacher 38.6412 (gap -2.267)</title></circle><circle cx='227.0' cy='81.1' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 54,000 iters
+derain 36.4432 dB
+teacher 38.6412 (gap -2.198)</title></circle><circle cx='235.8' cy='80.3' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 57,000 iters
+derain 36.5028 dB
+teacher 38.6412 (gap -2.138)</title></circle><circle cx='244.7' cy='79.4' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 60,000 iters
+derain 36.5658 dB
+teacher 38.6412 (gap -2.075)</title></circle><circle cx='253.5' cy='78.9' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 63,000 iters
+derain 36.6033 dB
+teacher 38.6412 (gap -2.038)</title></circle><circle cx='262.3' cy='78.3' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 66,000 iters
+derain 36.6454 dB
+teacher 38.6412 (gap -1.996)</title></circle><circle cx='271.2' cy='77.8' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 69,000 iters
+derain 36.6769 dB
+teacher 38.6412 (gap -1.964)</title></circle><circle cx='280.0' cy='77.5' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 72,000 iters
+derain 36.6981 dB
+teacher 38.6412 (gap -1.943)</title></circle><circle cx='288.8' cy='76.6' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 75,000 iters
+derain 36.7650 dB
+teacher 38.6412 (gap -1.876)</title></circle><circle cx='297.7' cy='76.2' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 78,000 iters
+derain 36.7925 dB
+teacher 38.6412 (gap -1.849)</title></circle><circle cx='306.5' cy='75.9' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 81,000 iters
+derain 36.8121 dB
+teacher 38.6412 (gap -1.829)</title></circle><circle cx='315.3' cy='74.9' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 84,000 iters
+derain 36.8868 dB
+teacher 38.6412 (gap -1.754)</title></circle><circle cx='324.2' cy='74.8' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 87,000 iters
+derain 36.8940 dB
+teacher 38.6412 (gap -1.747)</title></circle><circle cx='333.0' cy='74.3' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 90,000 iters
+derain 36.9238 dB
+teacher 38.6412 (gap -1.717)</title></circle><circle cx='341.8' cy='74.1' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 93,000 iters
+derain 36.9426 dB
+teacher 38.6412 (gap -1.699)</title></circle><circle cx='350.7' cy='73.9' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 96,000 iters
+derain 36.9584 dB
+teacher 38.6412 (gap -1.683)</title></circle><circle cx='359.5' cy='73.4' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 99,000 iters
+derain 36.9935 dB
+teacher 38.6412 (gap -1.648)</title></circle><circle cx='368.3' cy='73.3' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 102,000 iters
+derain 37.0005 dB
+teacher 38.6412 (gap -1.641)</title></circle><circle cx='377.2' cy='73.0' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 105,000 iters
+derain 37.0207 dB
+teacher 38.6412 (gap -1.620)</title></circle><circle cx='386.0' cy='72.6' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 108,000 iters
+derain 37.0476 dB
+teacher 38.6412 (gap -1.594)</title></circle><circle cx='394.8' cy='72.5' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 111,000 iters
+derain 37.0556 dB
+teacher 38.6412 (gap -1.586)</title></circle><circle cx='403.7' cy='72.4' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 114,000 iters
+derain 37.0636 dB
+teacher 38.6412 (gap -1.578)</title></circle><circle cx='412.5' cy='72.0' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 117,000 iters
+derain 37.0904 dB
+teacher 38.6412 (gap -1.551)</title></circle><circle cx='421.3' cy='72.2' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 120,000 iters
+derain 37.0780 dB
+teacher 38.6412 (gap -1.563)</title></circle><circle cx='430.2' cy='72.0' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 123,000 iters
+derain 37.0884 dB
+teacher 38.6412 (gap -1.553)</title></circle><circle cx='439.0' cy='71.8' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 126,000 iters
+derain 37.1010 dB
+teacher 38.6412 (gap -1.540)</title></circle><circle cx='447.8' cy='71.5' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 129,000 iters
+derain 37.1227 dB
+teacher 38.6412 (gap -1.518)</title></circle><circle cx='456.7' cy='71.1' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 132,000 iters
+derain 37.1548 dB
+teacher 38.6412 (gap -1.486)</title></circle><circle cx='465.5' cy='71.3' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 135,000 iters
+derain 37.1400 dB
+teacher 38.6412 (gap -1.501)</title></circle><circle cx='474.3' cy='71.3' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 138,000 iters
+derain 37.1388 dB
+teacher 38.6412 (gap -1.502)</title></circle><circle cx='483.2' cy='71.5' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 141,000 iters
+derain 37.1275 dB
+teacher 38.6412 (gap -1.514)</title></circle><circle cx='492.0' cy='71.2' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 144,000 iters
+derain 37.1472 dB
+teacher 38.6412 (gap -1.494)</title></circle><circle cx='500.8' cy='71.1' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 147,000 iters
+derain 37.1546 dB
+teacher 38.6412 (gap -1.487)</title></circle><circle cx='509.7' cy='71.0' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 150,000 iters
+derain 37.1601 dB
+teacher 38.6412 (gap -1.481)</title></circle><circle cx='518.5' cy='71.0' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 153,000 iters
+derain 37.1581 dB
+teacher 38.6412 (gap -1.483)</title></circle><circle cx='527.3' cy='71.2' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 156,000 iters
+derain 37.1471 dB
+teacher 38.6412 (gap -1.494)</title></circle><circle cx='536.2' cy='71.2' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 159,000 iters
+derain 37.1455 dB
+teacher 38.6412 (gap -1.496)</title></circle><circle cx='545.0' cy='71.2' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 162,000 iters
+derain 37.1494 dB
+teacher 38.6412 (gap -1.492)</title></circle><circle cx='553.8' cy='71.2' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 165,000 iters
+derain 37.1445 dB
+teacher 38.6412 (gap -1.497)</title></circle><circle cx='562.7' cy='71.2' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 168,000 iters
+derain 37.1486 dB
+teacher 38.6412 (gap -1.493)</title></circle><circle cx='571.5' cy='71.1' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 171,000 iters
+derain 37.1518 dB
+teacher 38.6412 (gap -1.489)</title></circle><circle cx='580.3' cy='71.1' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 174,000 iters
+derain 37.1530 dB
+teacher 38.6412 (gap -1.488)</title></circle><circle cx='589.2' cy='71.1' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 177,000 iters
+derain 37.1539 dB
+teacher 38.6412 (gap -1.487)</title></circle><circle cx='598.0' cy='71.1' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 180,000 iters
+derain 37.1563 dB
+teacher 38.6412 (gap -1.485)</title></circle><text x='556.0' y='62.1' class='tl' fill='#b5179e'>37.156</text></svg></div><div class='pan'><div class='t'>dehaze</div><svg viewBox='0 0 620 300' role='img'><defs><linearGradient id='gS30MAX2' x1='0' y1='0' x2='0' y2='1'><stop offset='0%' stop-color='#b5179e' stop-opacity='.26'/><stop offset='100%' stop-color='#b5179e' stop-opacity='0'/></linearGradient></defs><line x1='68.0' y1='24' x2='68.0' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='68.0' y='278' class='tk' text-anchor='middle'>0</text><line x1='156.3' y1='24' x2='156.3' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='156.3' y='278' class='tk' text-anchor='middle'>30k</text><line x1='244.7' y1='24' x2='244.7' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='244.7' y='278' class='tk' text-anchor='middle'>60k</text><line x1='333.0' y1='24' x2='333.0' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='333.0' y='278' class='tk' text-anchor='middle'>90k</text><line x1='421.3' y1='24' x2='421.3' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='421.3' y='278' class='tk' text-anchor='middle'>120k</text><line x1='509.7' y1='24' x2='509.7' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='509.7' y='278' class='tk' text-anchor='middle'>150k</text><line x1='598.0' y1='24' x2='598.0' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='598.0' y='278' class='tk' text-anchor='middle'>180k</text><line x1='68' y1='258.0' x2='598' y2='258.0' stroke='#e4e7ec' stroke-width='1'/><text x='59' y='262.0' class='tk' text-anchor='end'>22.11</text><line x1='68' y1='199.5' x2='598' y2='199.5' stroke='#e4e7ec' stroke-width='1'/><text x='59' y='203.5' class='tk' text-anchor='end'>24.48</text><line x1='68' y1='141.0' x2='598' y2='141.0' stroke='#e4e7ec' stroke-width='1'/><text x='59' y='145.0' class='tk' text-anchor='end'>26.85</text><line x1='68' y1='82.5' x2='598' y2='82.5' stroke='#e4e7ec' stroke-width='1'/><text x='59' y='86.5' class='tk' text-anchor='end'>29.21</text><line x1='68' y1='24.0' x2='598' y2='24.0' stroke='#e4e7ec' stroke-width='1'/><text x='59' y='28.0' class='tk' text-anchor='end'>31.58</text><line x1='68' y1='61.3' x2='598' y2='61.3' stroke='#067647' stroke-width='1.5' stroke-dasharray='5 4' opacity='.85'/><text x='590' y='54.3' class='tl' fill='#067647' text-anchor='end'>teacher</text><path d='M76.8 214.7 L85.7 129.5 L94.5 117.2 L103.3 113.6 L112.2 107.7 L121.0 97.7 L129.8 97.6 L138.7 96.8 L147.5 96.5 L156.3 90.6 L165.2 92.3 L174.0 92.5 L182.8 87.2 L191.7 72.7 L200.5 78.8 L209.3 75.1 L218.2 68.9 L227.0 69.4 L235.8 67.6 L244.7 63.9 L253.5 66.5 L262.3 63.5 L271.2 63.4 L280.0 58.7 L288.8 51.6 L297.7 56.3 L306.5 56.1 L315.3 52.7 L324.2 51.9 L333.0 52.6' fill='none' stroke='#94a3b8' stroke-width='2' opacity='.85'/><path d='M76.8 231.4 L85.7 124.5 L94.5 115.5 L103.3 114.3 L112.2 104.6 L121.0 93.7 L129.8 95.4 L138.7 96.2 L147.5 89.9 L156.3 87.2 L165.2 90.9 L174.0 81.3 L182.8 88.7 L191.7 77.1 L200.5 74.3 L209.3 67.0 L218.2 72.4 L227.0 67.7 L235.8 72.1 L244.7 67.5 L253.5 59.6 L262.3 68.9 L271.2 61.4 L280.0 63.0 L288.8 56.9 L297.7 50.6 L306.5 51.0 L315.3 57.2 L324.2 54.4 L333.0 56.6 L341.8 51.2 L350.7 58.5 L359.5 51.8 L368.3 60.4 L377.2 57.6 L386.0 59.0 L394.8 60.0 L403.7 59.9 L412.5 54.2 L421.3 51.9 L430.2 53.6 L439.0 59.9 L447.8 55.6 L456.7 61.4 L465.5 61.9 L474.3 63.4 L483.2 59.2 L492.0 60.0 L500.8 54.7 L509.7 54.9 L518.5 57.5 L527.3 56.6 L536.2 59.9 L545.0 61.7 L553.8 57.3 L562.7 57.7 L571.5 55.4 L580.3 58.0 L589.2 57.5 L598.0 57.0 L598.0 258 L76.8 258 Z' fill='url(#gS30MAX2)'/><path d='M76.8 231.4 L85.7 124.5 L94.5 115.5 L103.3 114.3 L112.2 104.6 L121.0 93.7 L129.8 95.4 L138.7 96.2 L147.5 89.9 L156.3 87.2 L165.2 90.9 L174.0 81.3 L182.8 88.7 L191.7 77.1 L200.5 74.3 L209.3 67.0 L218.2 72.4 L227.0 67.7 L235.8 72.1 L244.7 67.5 L253.5 59.6 L262.3 68.9 L271.2 61.4 L280.0 63.0 L288.8 56.9 L297.7 50.6 L306.5 51.0 L315.3 57.2 L324.2 54.4 L333.0 56.6 L341.8 51.2 L350.7 58.5 L359.5 51.8 L368.3 60.4 L377.2 57.6 L386.0 59.0 L394.8 60.0 L403.7 59.9 L412.5 54.2 L421.3 51.9 L430.2 53.6 L439.0 59.9 L447.8 55.6 L456.7 61.4 L465.5 61.9 L474.3 63.4 L483.2 59.2 L492.0 60.0 L500.8 54.7 L509.7 54.9 L518.5 57.5 L527.3 56.6 L536.2 59.9 L545.0 61.7 L553.8 57.3 L562.7 57.7 L571.5 55.4 L580.3 58.0 L589.2 57.5 L598.0 57.0' fill='none' stroke='#b5179e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><circle cx='76.8' cy='231.4' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 3,000 iters
+dehaze 23.1862 dB
+teacher 30.0719 (gap -6.886)</title></circle><circle cx='85.7' cy='124.5' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 6,000 iters
+dehaze 27.5118 dB
+teacher 30.0719 (gap -2.560)</title></circle><circle cx='94.5' cy='115.5' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 9,000 iters
+dehaze 27.8795 dB
+teacher 30.0719 (gap -2.192)</title></circle><circle cx='103.3' cy='114.3' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 12,000 iters
+dehaze 27.9269 dB
+teacher 30.0719 (gap -2.145)</title></circle><circle cx='112.2' cy='104.6' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 15,000 iters
+dehaze 28.3199 dB
+teacher 30.0719 (gap -1.752)</title></circle><circle cx='121.0' cy='93.7' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 18,000 iters
+dehaze 28.7604 dB
+teacher 30.0719 (gap -1.312)</title></circle><circle cx='129.8' cy='95.4' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 21,000 iters
+dehaze 28.6920 dB
+teacher 30.0719 (gap -1.380)</title></circle><circle cx='138.7' cy='96.2' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 24,000 iters
+dehaze 28.6591 dB
+teacher 30.0719 (gap -1.413)</title></circle><circle cx='147.5' cy='89.9' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 27,000 iters
+dehaze 28.9130 dB
+teacher 30.0719 (gap -1.159)</title></circle><circle cx='156.3' cy='87.2' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 30,000 iters
+dehaze 29.0213 dB
+teacher 30.0719 (gap -1.051)</title></circle><circle cx='165.2' cy='90.9' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 33,000 iters
+dehaze 28.8732 dB
+teacher 30.0719 (gap -1.199)</title></circle><circle cx='174.0' cy='81.3' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 36,000 iters
+dehaze 29.2603 dB
+teacher 30.0719 (gap -0.812)</title></circle><circle cx='182.8' cy='88.7' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 39,000 iters
+dehaze 28.9619 dB
+teacher 30.0719 (gap -1.110)</title></circle><circle cx='191.7' cy='77.1' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 42,000 iters
+dehaze 29.4333 dB
+teacher 30.0719 (gap -0.639)</title></circle><circle cx='200.5' cy='74.3' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 45,000 iters
+dehaze 29.5459 dB
+teacher 30.0719 (gap -0.526)</title></circle><circle cx='209.3' cy='67.0' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 48,000 iters
+dehaze 29.8400 dB
+teacher 30.0719 (gap -0.232)</title></circle><circle cx='218.2' cy='72.4' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 51,000 iters
+dehaze 29.6228 dB
+teacher 30.0719 (gap -0.449)</title></circle><circle cx='227.0' cy='67.7' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 54,000 iters
+dehaze 29.8109 dB
+teacher 30.0719 (gap -0.261)</title></circle><circle cx='235.8' cy='72.1' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 57,000 iters
+dehaze 29.6351 dB
+teacher 30.0719 (gap -0.437)</title></circle><circle cx='244.7' cy='67.5' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 60,000 iters
+dehaze 29.8217 dB
+teacher 30.0719 (gap -0.250)</title></circle><circle cx='253.5' cy='59.6' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 63,000 iters
+dehaze 30.1404 dB
+teacher 30.0719 (gap +0.068)</title></circle><circle cx='262.3' cy='68.9' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 66,000 iters
+dehaze 29.7612 dB
+teacher 30.0719 (gap -0.311)</title></circle><circle cx='271.2' cy='61.4' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 69,000 iters
+dehaze 30.0664 dB
+teacher 30.0719 (gap -0.005)</title></circle><circle cx='280.0' cy='63.0' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 72,000 iters
+dehaze 30.0018 dB
+teacher 30.0719 (gap -0.070)</title></circle><circle cx='288.8' cy='56.9' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 75,000 iters
+dehaze 30.2487 dB
+teacher 30.0719 (gap +0.177)</title></circle><circle cx='297.7' cy='50.6' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 78,000 iters
+dehaze 30.5053 dB
+teacher 30.0719 (gap +0.433)</title></circle><circle cx='306.5' cy='51.0' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 81,000 iters
+dehaze 30.4860 dB
+teacher 30.0719 (gap +0.414)</title></circle><circle cx='315.3' cy='57.2' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 84,000 iters
+dehaze 30.2373 dB
+teacher 30.0719 (gap +0.165)</title></circle><circle cx='324.2' cy='54.4' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 87,000 iters
+dehaze 30.3495 dB
+teacher 30.0719 (gap +0.278)</title></circle><circle cx='333.0' cy='56.6' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 90,000 iters
+dehaze 30.2601 dB
+teacher 30.0719 (gap +0.188)</title></circle><circle cx='341.8' cy='51.2' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 93,000 iters
+dehaze 30.4780 dB
+teacher 30.0719 (gap +0.406)</title></circle><circle cx='350.7' cy='58.5' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 96,000 iters
+dehaze 30.1857 dB
+teacher 30.0719 (gap +0.114)</title></circle><circle cx='359.5' cy='51.8' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 99,000 iters
+dehaze 30.4563 dB
+teacher 30.0719 (gap +0.384)</title></circle><circle cx='368.3' cy='60.4' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 102,000 iters
+dehaze 30.1057 dB
+teacher 30.0719 (gap +0.034)</title></circle><circle cx='377.2' cy='57.6' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 105,000 iters
+dehaze 30.2197 dB
+teacher 30.0719 (gap +0.148)</title></circle><circle cx='386.0' cy='59.0' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 108,000 iters
+dehaze 30.1645 dB
+teacher 30.0719 (gap +0.093)</title></circle><circle cx='394.8' cy='60.0' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 111,000 iters
+dehaze 30.1226 dB
+teacher 30.0719 (gap +0.051)</title></circle><circle cx='403.7' cy='59.9' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 114,000 iters
+dehaze 30.1278 dB
+teacher 30.0719 (gap +0.056)</title></circle><circle cx='412.5' cy='54.2' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 117,000 iters
+dehaze 30.3569 dB
+teacher 30.0719 (gap +0.285)</title></circle><circle cx='421.3' cy='51.9' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 120,000 iters
+dehaze 30.4529 dB
+teacher 30.0719 (gap +0.381)</title></circle><circle cx='430.2' cy='53.6' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 123,000 iters
+dehaze 30.3818 dB
+teacher 30.0719 (gap +0.310)</title></circle><circle cx='439.0' cy='59.9' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 126,000 iters
+dehaze 30.1272 dB
+teacher 30.0719 (gap +0.055)</title></circle><circle cx='447.8' cy='55.6' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 129,000 iters
+dehaze 30.2998 dB
+teacher 30.0719 (gap +0.228)</title></circle><circle cx='456.7' cy='61.4' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 132,000 iters
+dehaze 30.0655 dB
+teacher 30.0719 (gap -0.006)</title></circle><circle cx='465.5' cy='61.9' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 135,000 iters
+dehaze 30.0472 dB
+teacher 30.0719 (gap -0.025)</title></circle><circle cx='474.3' cy='63.4' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 138,000 iters
+dehaze 29.9877 dB
+teacher 30.0719 (gap -0.084)</title></circle><circle cx='483.2' cy='59.2' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 141,000 iters
+dehaze 30.1577 dB
+teacher 30.0719 (gap +0.086)</title></circle><circle cx='492.0' cy='60.0' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 144,000 iters
+dehaze 30.1220 dB
+teacher 30.0719 (gap +0.050)</title></circle><circle cx='500.8' cy='54.7' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 147,000 iters
+dehaze 30.3392 dB
+teacher 30.0719 (gap +0.267)</title></circle><circle cx='509.7' cy='54.9' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 150,000 iters
+dehaze 30.3284 dB
+teacher 30.0719 (gap +0.256)</title></circle><circle cx='518.5' cy='57.5' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 153,000 iters
+dehaze 30.2262 dB
+teacher 30.0719 (gap +0.154)</title></circle><circle cx='527.3' cy='56.6' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 156,000 iters
+dehaze 30.2601 dB
+teacher 30.0719 (gap +0.188)</title></circle><circle cx='536.2' cy='59.9' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 159,000 iters
+dehaze 30.1277 dB
+teacher 30.0719 (gap +0.056)</title></circle><circle cx='545.0' cy='61.7' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 162,000 iters
+dehaze 30.0540 dB
+teacher 30.0719 (gap -0.018)</title></circle><circle cx='553.8' cy='57.3' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 165,000 iters
+dehaze 30.2324 dB
+teacher 30.0719 (gap +0.160)</title></circle><circle cx='562.7' cy='57.7' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 168,000 iters
+dehaze 30.2150 dB
+teacher 30.0719 (gap +0.143)</title></circle><circle cx='571.5' cy='55.4' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 171,000 iters
+dehaze 30.3105 dB
+teacher 30.0719 (gap +0.239)</title></circle><circle cx='580.3' cy='58.0' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 174,000 iters
+dehaze 30.2027 dB
+teacher 30.0719 (gap +0.131)</title></circle><circle cx='589.2' cy='57.5' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 177,000 iters
+dehaze 30.2246 dB
+teacher 30.0719 (gap +0.153)</title></circle><circle cx='598.0' cy='57.0' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 180,000 iters
+dehaze 30.2433 dB
+teacher 30.0719 (gap +0.171)</title></circle><text x='556.0' y='48.0' class='tl' fill='#b5179e'>30.243</text></svg></div><div class='pan'><div class='t'>mean</div><svg viewBox='0 0 620 300' role='img'><defs><linearGradient id='gS30MAX3' x1='0' y1='0' x2='0' y2='1'><stop offset='0%' stop-color='#b5179e' stop-opacity='.26'/><stop offset='100%' stop-color='#b5179e' stop-opacity='0'/></linearGradient></defs><line x1='68.0' y1='24' x2='68.0' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='68.0' y='278' class='tk' text-anchor='middle'>0</text><line x1='156.3' y1='24' x2='156.3' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='156.3' y='278' class='tk' text-anchor='middle'>30k</text><line x1='244.7' y1='24' x2='244.7' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='244.7' y='278' class='tk' text-anchor='middle'>60k</text><line x1='333.0' y1='24' x2='333.0' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='333.0' y='278' class='tk' text-anchor='middle'>90k</text><line x1='421.3' y1='24' x2='421.3' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='421.3' y='278' class='tk' text-anchor='middle'>120k</text><line x1='509.7' y1='24' x2='509.7' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='509.7' y='278' class='tk' text-anchor='middle'>150k</text><line x1='598.0' y1='24' x2='598.0' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='598.0' y='278' class='tk' text-anchor='middle'>180k</text><line x1='68' y1='258.0' x2='598' y2='258.0' stroke='#e4e7ec' stroke-width='1'/><text x='59' y='262.0' class='tk' text-anchor='end'>24.04</text><line x1='68' y1='199.5' x2='598' y2='199.5' stroke='#e4e7ec' stroke-width='1'/><text x='59' y='203.5' class='tk' text-anchor='end'>26.65</text><line x1='68' y1='141.0' x2='598' y2='141.0' stroke='#e4e7ec' stroke-width='1'/><text x='59' y='145.0' class='tk' text-anchor='end'>29.27</text><line x1='68' y1='82.5' x2='598' y2='82.5' stroke='#e4e7ec' stroke-width='1'/><text x='59' y='86.5' class='tk' text-anchor='end'>31.89</text><line x1='68' y1='24.0' x2='598' y2='24.0' stroke='#e4e7ec' stroke-width='1'/><text x='59' y='28.0' class='tk' text-anchor='end'>34.51</text><line x1='68' y1='50.5' x2='598' y2='50.5' stroke='#067647' stroke-width='1.5' stroke-dasharray='5 4' opacity='.85'/><text x='590' y='43.5' class='tl' fill='#067647' text-anchor='end'>teacher</text><path d='M76.8 231.5 L85.7 143.9 L94.5 125.2 L103.3 116.1 L112.2 109.0 L121.0 102.2 L129.8 98.6 L138.7 95.4 L147.5 92.8 L156.3 89.2 L165.2 88.4 L174.0 86.8 L182.8 84.1 L191.7 78.8 L200.5 79.8 L209.3 77.8 L218.2 75.6 L227.0 75.1 L235.8 74.0 L244.7 72.6 L253.5 73.2 L262.3 72.1 L271.2 71.8 L280.0 70.1 L288.8 67.9 L297.7 69.2 L306.5 69.1 L315.3 68.1 L324.2 67.8 L333.0 68.0' fill='none' stroke='#94a3b8' stroke-width='2' opacity='.85'/><path d='M76.8 231.2 L85.7 135.5 L94.5 118.2 L103.3 110.5 L112.2 102.6 L121.0 94.9 L129.8 93.0 L138.7 91.4 L147.5 87.5 L156.3 85.1 L165.2 84.7 L174.0 80.6 L182.8 81.7 L191.7 77.2 L200.5 75.2 L209.3 72.2 L218.2 73.2 L227.0 71.2 L235.8 72.0 L244.7 70.1 L253.5 67.3 L262.3 69.8 L271.2 67.2 L280.0 67.5 L288.8 65.1 L297.7 62.9 L306.5 62.9 L315.3 64.1 L324.2 63.2 L333.0 63.6 L341.8 61.8 L350.7 63.8 L359.5 61.5 L368.3 64.0 L377.2 63.0 L386.0 63.2 L394.8 63.4 L403.7 63.3 L412.5 61.4 L421.3 60.7 L430.2 61.1 L439.0 62.9 L447.8 61.5 L456.7 63.0 L465.5 63.2 L474.3 63.6 L483.2 62.4 L492.0 62.5 L500.8 60.9 L509.7 60.9 L518.5 61.7 L527.3 61.5 L536.2 62.5 L545.0 63.0 L553.8 61.7 L562.7 61.8 L571.5 61.0 L580.3 61.8 L589.2 61.7 L598.0 61.5 L598.0 258 L76.8 258 Z' fill='url(#gS30MAX3)'/><path d='M76.8 231.2 L85.7 135.5 L94.5 118.2 L103.3 110.5 L112.2 102.6 L121.0 94.9 L129.8 93.0 L138.7 91.4 L147.5 87.5 L156.3 85.1 L165.2 84.7 L174.0 80.6 L182.8 81.7 L191.7 77.2 L200.5 75.2 L209.3 72.2 L218.2 73.2 L227.0 71.2 L235.8 72.0 L244.7 70.1 L253.5 67.3 L262.3 69.8 L271.2 67.2 L280.0 67.5 L288.8 65.1 L297.7 62.9 L306.5 62.9 L315.3 64.1 L324.2 63.2 L333.0 63.6 L341.8 61.8 L350.7 63.8 L359.5 61.5 L368.3 64.0 L377.2 63.0 L386.0 63.2 L394.8 63.4 L403.7 63.3 L412.5 61.4 L421.3 60.7 L430.2 61.1 L439.0 62.9 L447.8 61.5 L456.7 63.0 L465.5 63.2 L474.3 63.6 L483.2 62.4 L492.0 62.5 L500.8 60.9 L509.7 60.9 L518.5 61.7 L527.3 61.5 L536.2 62.5 L545.0 63.0 L553.8 61.7 L562.7 61.8 L571.5 61.0 L580.3 61.8 L589.2 61.7 L598.0 61.5' fill='none' stroke='#b5179e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><circle cx='76.8' cy='231.2' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 3,000 iters
+mean 25.2365 dB
+teacher 33.3222 (gap -8.086)</title></circle><circle cx='85.7' cy='135.5' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 6,000 iters
+mean 29.5161 dB
+teacher 33.3222 (gap -3.806)</title></circle><circle cx='94.5' cy='118.2' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 9,000 iters
+mean 30.2896 dB
+teacher 33.3222 (gap -3.033)</title></circle><circle cx='103.3' cy='110.5' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 12,000 iters
+mean 30.6341 dB
+teacher 33.3222 (gap -2.688)</title></circle><circle cx='112.2' cy='102.6' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 15,000 iters
+mean 30.9897 dB
+teacher 33.3222 (gap -2.332)</title></circle><circle cx='121.0' cy='94.9' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 18,000 iters
+mean 31.3349 dB
+teacher 33.3222 (gap -1.987)</title></circle><circle cx='129.8' cy='93.0' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 21,000 iters
+mean 31.4196 dB
+teacher 33.3222 (gap -1.903)</title></circle><circle cx='138.7' cy='91.4' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 24,000 iters
+mean 31.4901 dB
+teacher 33.3222 (gap -1.832)</title></circle><circle cx='147.5' cy='87.5' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 27,000 iters
+mean 31.6651 dB
+teacher 33.3222 (gap -1.657)</title></circle><circle cx='156.3' cy='85.1' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 30,000 iters
+mean 31.7746 dB
+teacher 33.3222 (gap -1.548)</title></circle><circle cx='165.2' cy='84.7' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 33,000 iters
+mean 31.7894 dB
+teacher 33.3222 (gap -1.533)</title></circle><circle cx='174.0' cy='80.6' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 36,000 iters
+mean 31.9728 dB
+teacher 33.3222 (gap -1.349)</title></circle><circle cx='182.8' cy='81.7' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 39,000 iters
+mean 31.9253 dB
+teacher 33.3222 (gap -1.397)</title></circle><circle cx='191.7' cy='77.2' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 42,000 iters
+mean 32.1264 dB
+teacher 33.3222 (gap -1.196)</title></circle><circle cx='200.5' cy='75.2' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 45,000 iters
+mean 32.2166 dB
+teacher 33.3222 (gap -1.106)</title></circle><circle cx='209.3' cy='72.2' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 48,000 iters
+mean 32.3489 dB
+teacher 33.3222 (gap -0.973)</title></circle><circle cx='218.2' cy='73.2' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 51,000 iters
+mean 32.3049 dB
+teacher 33.3222 (gap -1.017)</title></circle><circle cx='227.0' cy='71.2' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 54,000 iters
+mean 32.3939 dB
+teacher 33.3222 (gap -0.928)</title></circle><circle cx='235.8' cy='72.0' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 57,000 iters
+mean 32.3589 dB
+teacher 33.3222 (gap -0.963)</title></circle><circle cx='244.7' cy='70.1' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 60,000 iters
+mean 32.4457 dB
+teacher 33.3222 (gap -0.876)</title></circle><circle cx='253.5' cy='67.3' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 63,000 iters
+mean 32.5673 dB
+teacher 33.3222 (gap -0.755)</title></circle><circle cx='262.3' cy='69.8' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 66,000 iters
+mean 32.4581 dB
+teacher 33.3222 (gap -0.864)</title></circle><circle cx='271.2' cy='67.2' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 69,000 iters
+mean 32.5732 dB
+teacher 33.3222 (gap -0.749)</title></circle><circle cx='280.0' cy='67.5' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 72,000 iters
+mean 32.5618 dB
+teacher 33.3222 (gap -0.760)</title></circle><circle cx='288.8' cy='65.1' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 75,000 iters
+mean 32.6689 dB
+teacher 33.3222 (gap -0.653)</title></circle><circle cx='297.7' cy='62.9' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 78,000 iters
+mean 32.7656 dB
+teacher 33.3222 (gap -0.557)</title></circle><circle cx='306.5' cy='62.9' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 81,000 iters
+mean 32.7679 dB
+teacher 33.3222 (gap -0.554)</title></circle><circle cx='315.3' cy='64.1' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 84,000 iters
+mean 32.7112 dB
+teacher 33.3222 (gap -0.611)</title></circle><circle cx='324.2' cy='63.2' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 87,000 iters
+mean 32.7531 dB
+teacher 33.3222 (gap -0.569)</title></circle><circle cx='333.0' cy='63.6' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 90,000 iters
+mean 32.7349 dB
+teacher 33.3222 (gap -0.587)</title></circle><circle cx='341.8' cy='61.8' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 93,000 iters
+mean 32.8151 dB
+teacher 33.3222 (gap -0.507)</title></circle><circle cx='350.7' cy='63.8' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 96,000 iters
+mean 32.7242 dB
+teacher 33.3222 (gap -0.598)</title></circle><circle cx='359.5' cy='61.5' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 99,000 iters
+mean 32.8279 dB
+teacher 33.3222 (gap -0.494)</title></circle><circle cx='368.3' cy='64.0' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 102,000 iters
+mean 32.7150 dB
+teacher 33.3222 (gap -0.607)</title></circle><circle cx='377.2' cy='63.0' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 105,000 iters
+mean 32.7610 dB
+teacher 33.3222 (gap -0.561)</title></circle><circle cx='386.0' cy='63.2' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 108,000 iters
+mean 32.7530 dB
+teacher 33.3222 (gap -0.569)</title></circle><circle cx='394.8' cy='63.4' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 111,000 iters
+mean 32.7428 dB
+teacher 33.3222 (gap -0.579)</title></circle><circle cx='403.7' cy='63.3' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 114,000 iters
+mean 32.7485 dB
+teacher 33.3222 (gap -0.574)</title></circle><circle cx='412.5' cy='61.4' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 117,000 iters
+mean 32.8344 dB
+teacher 33.3222 (gap -0.488)</title></circle><circle cx='421.3' cy='60.7' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 120,000 iters
+mean 32.8631 dB
+teacher 33.3222 (gap -0.459)</title></circle><circle cx='430.2' cy='61.1' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 123,000 iters
+mean 32.8444 dB
+teacher 33.3222 (gap -0.478)</title></circle><circle cx='439.0' cy='62.9' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 126,000 iters
+mean 32.7649 dB
+teacher 33.3222 (gap -0.557)</title></circle><circle cx='447.8' cy='61.5' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 129,000 iters
+mean 32.8305 dB
+teacher 33.3222 (gap -0.492)</title></circle><circle cx='456.7' cy='63.0' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 132,000 iters
+mean 32.7636 dB
+teacher 33.3222 (gap -0.559)</title></circle><circle cx='465.5' cy='63.2' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 135,000 iters
+mean 32.7530 dB
+teacher 33.3222 (gap -0.569)</title></circle><circle cx='474.3' cy='63.6' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 138,000 iters
+mean 32.7338 dB
+teacher 33.3222 (gap -0.588)</title></circle><circle cx='483.2' cy='62.4' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 141,000 iters
+mean 32.7869 dB
+teacher 33.3222 (gap -0.535)</title></circle><circle cx='492.0' cy='62.5' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 144,000 iters
+mean 32.7820 dB
+teacher 33.3222 (gap -0.540)</title></circle><circle cx='500.8' cy='60.9' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 147,000 iters
+mean 32.8572 dB
+teacher 33.3222 (gap -0.465)</title></circle><circle cx='509.7' cy='60.9' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 150,000 iters
+mean 32.8559 dB
+teacher 33.3222 (gap -0.466)</title></circle><circle cx='518.5' cy='61.7' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 153,000 iters
+mean 32.8213 dB
+teacher 33.3222 (gap -0.501)</title></circle><circle cx='527.3' cy='61.5' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 156,000 iters
+mean 32.8295 dB
+teacher 33.3222 (gap -0.493)</title></circle><circle cx='536.2' cy='62.5' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 159,000 iters
+mean 32.7850 dB
+teacher 33.3222 (gap -0.537)</title></circle><circle cx='545.0' cy='63.0' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 162,000 iters
+mean 32.7623 dB
+teacher 33.3222 (gap -0.560)</title></circle><circle cx='553.8' cy='61.7' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 165,000 iters
+mean 32.8200 dB
+teacher 33.3222 (gap -0.502)</title></circle><circle cx='562.7' cy='61.8' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 168,000 iters
+mean 32.8158 dB
+teacher 33.3222 (gap -0.506)</title></circle><circle cx='571.5' cy='61.0' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 171,000 iters
+mean 32.8487 dB
+teacher 33.3222 (gap -0.474)</title></circle><circle cx='580.3' cy='61.8' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 174,000 iters
+mean 32.8131 dB
+teacher 33.3222 (gap -0.509)</title></circle><circle cx='589.2' cy='61.7' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 177,000 iters
+mean 32.8208 dB
+teacher 33.3222 (gap -0.501)</title></circle><circle cx='598.0' cy='61.5' r='5' fill='#b5179e' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 180,000 iters
+mean 32.8278 dB
+teacher 33.3222 (gap -0.494)</title></circle><text x='556.0' y='52.5' class='tl' fill='#b5179e'>32.828</text></svg></div></div><div class='lg'><span><i style='background:#b5179e'></i>S30-MAX</span><span><i style='background:#94a3b8'></i>S11-W24-KD (control)</span><span><i style='background:#067647'></i>teacher target</span></div><h2 style='margin-top:22px'>Difference from the control</h2><div class='grid4'><div class='pan'><div class='t'>denoise <span class='good'>+0.062</span></div><svg viewBox='0 0 620 300' role='img'><line x1='68.0' y1='24' x2='68.0' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='68.0' y='278' class='tk' text-anchor='middle'>0</text><line x1='156.3' y1='24' x2='156.3' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='156.3' y='278' class='tk' text-anchor='middle'>30k</text><line x1='244.7' y1='24' x2='244.7' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='244.7' y='278' class='tk' text-anchor='middle'>60k</text><line x1='333.0' y1='24' x2='333.0' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='333.0' y='278' class='tk' text-anchor='middle'>90k</text><line x1='421.3' y1='24' x2='421.3' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='421.3' y='278' class='tk' text-anchor='middle'>120k</text><line x1='509.7' y1='24' x2='509.7' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='509.7' y='278' class='tk' text-anchor='middle'>150k</text><line x1='598.0' y1='24' x2='598.0' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='598.0' y='278' class='tk' text-anchor='middle'>180k</text><line x1='68' y1='258.0' x2='598' y2='258.0' stroke='#e4e7ec' stroke-width='1'/><text x='59' y='262.0' class='tk' text-anchor='end'>-0.52</text><line x1='68' y1='199.5' x2='598' y2='199.5' stroke='#e4e7ec' stroke-width='1'/><text x='59' y='203.5' class='tk' text-anchor='end'>-0.26</text><line x1='68' y1='141.0' x2='598' y2='141.0' stroke='#e4e7ec' stroke-width='1'/><text x='59' y='145.0' class='tk' text-anchor='end'>0.00</text><line x1='68' y1='82.5' x2='598' y2='82.5' stroke='#e4e7ec' stroke-width='1'/><text x='59' y='86.5' class='tk' text-anchor='end'>0.26</text><line x1='68' y1='24.0' x2='598' y2='24.0' stroke='#e4e7ec' stroke-width='1'/><text x='59' y='28.0' class='tk' text-anchor='end'>0.52</text><path d='M76.8 89.7 L85.7 132.4 L94.5 138.9 L103.3 137.6 L112.2 138.6 L121.0 139.0 L129.8 141.0 L138.7 140.2 L147.5 138.9 L156.3 138.4 L165.2 138.0 L174.0 137.6 L182.8 137.9 L191.7 137.9 L200.5 137.9 L209.3 138.1 L218.2 137.8 L227.0 136.5 L235.8 138.0 L244.7 137.9 L253.5 137.3 L262.3 137.3 L271.2 137.0 L280.0 137.1 L288.8 137.1 L297.7 137.7 L306.5 137.5 L315.3 137.2 L324.2 137.1 L333.0 136.8 L333.0 145.2 L324.2 144.9 L315.3 144.8 L306.5 144.5 L297.7 144.3 L288.8 144.9 L280.0 144.9 L271.2 145.0 L262.3 144.7 L253.5 144.7 L244.7 144.1 L235.8 144.0 L227.0 145.5 L218.2 144.2 L209.3 143.9 L200.5 144.1 L191.7 144.1 L182.8 144.1 L174.0 144.4 L165.2 144.0 L156.3 143.6 L147.5 143.1 L138.7 141.8 L129.8 141.0 L121.0 143.0 L112.2 143.4 L103.3 144.4 L94.5 143.1 L85.7 149.6 L76.8 192.3 Z' fill='#f59e0b' opacity='.16'/><line x1='68' y1='141.0' x2='598' y2='141.0' stroke='#475467' stroke-width='1.4'/><path d='M76.8 54.5 L85.7 112.5 L94.5 119.6 L103.3 126.3 L112.2 127.8 L121.0 122.5 L129.8 122.0 L138.7 126.6 L147.5 130.7 L156.3 132.9 L165.2 132.5 L174.0 136.2 L182.8 136.4 L191.7 136.8 L200.5 137.3 L209.3 136.4 L218.2 136.3 L227.0 137.0 L235.8 136.0 L244.7 135.4 L253.5 135.6 L262.3 134.8 L271.2 134.1 L280.0 132.9 L288.8 132.0 L297.7 130.8 L306.5 129.8 L315.3 129.3 L324.2 128.1 L333.0 127.0' fill='none' stroke='#067647' stroke-width='3.2' stroke-linejoin='round' stroke-linecap='round'/><circle cx='76.8' cy='54.5' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 3,000
+denoise delta +0.3851 dB
+OUTSIDE the noise band</title></circle><circle cx='85.7' cy='112.5' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 6,000
+denoise delta +0.1269 dB
+OUTSIDE the noise band</title></circle><circle cx='94.5' cy='119.6' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 9,000
+denoise delta +0.0953 dB
+OUTSIDE the noise band</title></circle><circle cx='103.3' cy='126.3' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 12,000
+denoise delta +0.0656 dB
+OUTSIDE the noise band</title></circle><circle cx='112.2' cy='127.8' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 15,000
+denoise delta +0.0589 dB
+OUTSIDE the noise band</title></circle><circle cx='121.0' cy='122.5' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 18,000
+denoise delta +0.0823 dB
+OUTSIDE the noise band</title></circle><circle cx='129.8' cy='122.0' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 21,000
+denoise delta +0.0846 dB
+OUTSIDE the noise band</title></circle><circle cx='138.7' cy='126.6' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 24,000
+denoise delta +0.0642 dB
+OUTSIDE the noise band</title></circle><circle cx='147.5' cy='130.7' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 27,000
+denoise delta +0.0460 dB
+OUTSIDE the noise band</title></circle><circle cx='156.3' cy='132.9' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 30,000
+denoise delta +0.0359 dB
+OUTSIDE the noise band</title></circle><circle cx='165.2' cy='132.5' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 33,000
+denoise delta +0.0377 dB
+OUTSIDE the noise band</title></circle><circle cx='174.0' cy='136.2' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 36,000
+denoise delta +0.0214 dB
+OUTSIDE the noise band</title></circle><circle cx='182.8' cy='136.4' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 39,000
+denoise delta +0.0206 dB
+OUTSIDE the noise band</title></circle><circle cx='191.7' cy='136.8' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 42,000
+denoise delta +0.0188 dB
+OUTSIDE the noise band</title></circle><circle cx='200.5' cy='137.3' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 45,000
+denoise delta +0.0167 dB
+OUTSIDE the noise band</title></circle><circle cx='209.3' cy='136.4' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 48,000
+denoise delta +0.0203 dB
+OUTSIDE the noise band</title></circle><circle cx='218.2' cy='136.3' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 51,000
+denoise delta +0.0211 dB
+OUTSIDE the noise band</title></circle><circle cx='227.0' cy='137.0' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 54,000
+denoise delta +0.0178 dB
+inside the noise band</title></circle><circle cx='235.8' cy='136.0' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 57,000
+denoise delta +0.0221 dB
+OUTSIDE the noise band</title></circle><circle cx='244.7' cy='135.4' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 60,000
+denoise delta +0.0251 dB
+OUTSIDE the noise band</title></circle><circle cx='253.5' cy='135.6' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 63,000
+denoise delta +0.0242 dB
+OUTSIDE the noise band</title></circle><circle cx='262.3' cy='134.8' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 66,000
+denoise delta +0.0275 dB
+OUTSIDE the noise band</title></circle><circle cx='271.2' cy='134.1' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 69,000
+denoise delta +0.0307 dB
+OUTSIDE the noise band</title></circle><circle cx='280.0' cy='132.9' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 72,000
+denoise delta +0.0360 dB
+OUTSIDE the noise band</title></circle><circle cx='288.8' cy='132.0' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 75,000
+denoise delta +0.0401 dB
+OUTSIDE the noise band</title></circle><circle cx='297.7' cy='130.8' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 78,000
+denoise delta +0.0456 dB
+OUTSIDE the noise band</title></circle><circle cx='306.5' cy='129.8' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 81,000
+denoise delta +0.0500 dB
+OUTSIDE the noise band</title></circle><circle cx='315.3' cy='129.3' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 84,000
+denoise delta +0.0519 dB
+OUTSIDE the noise band</title></circle><circle cx='324.2' cy='128.1' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 87,000
+denoise delta +0.0576 dB
+OUTSIDE the noise band</title></circle><circle cx='333.0' cy='127.0' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 90,000
+denoise delta +0.0624 dB
+OUTSIDE the noise band</title></circle></svg></div><div class='pan'><div class='t'>derain <span class='good'>+0.700</span></div><svg viewBox='0 0 620 300' role='img'><line x1='68.0' y1='24' x2='68.0' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='68.0' y='278' class='tk' text-anchor='middle'>0</text><line x1='156.3' y1='24' x2='156.3' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='156.3' y='278' class='tk' text-anchor='middle'>30k</text><line x1='244.7' y1='24' x2='244.7' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='244.7' y='278' class='tk' text-anchor='middle'>60k</text><line x1='333.0' y1='24' x2='333.0' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='333.0' y='278' class='tk' text-anchor='middle'>90k</text><line x1='421.3' y1='24' x2='421.3' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='421.3' y='278' class='tk' text-anchor='middle'>120k</text><line x1='509.7' y1='24' x2='509.7' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='509.7' y='278' class='tk' text-anchor='middle'>150k</text><line x1='598.0' y1='24' x2='598.0' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='598.0' y='278' class='tk' text-anchor='middle'>180k</text><line x1='68' y1='258.0' x2='598' y2='258.0' stroke='#e4e7ec' stroke-width='1'/><text x='59' y='262.0' class='tk' text-anchor='end'>-1.07</text><line x1='68' y1='199.5' x2='598' y2='199.5' stroke='#e4e7ec' stroke-width='1'/><text x='59' y='203.5' class='tk' text-anchor='end'>-0.53</text><line x1='68' y1='141.0' x2='598' y2='141.0' stroke='#e4e7ec' stroke-width='1'/><text x='59' y='145.0' class='tk' text-anchor='end'>0.00</text><line x1='68' y1='82.5' x2='598' y2='82.5' stroke='#e4e7ec' stroke-width='1'/><text x='59' y='86.5' class='tk' text-anchor='end'>0.53</text><line x1='68' y1='24.0' x2='598' y2='24.0' stroke='#e4e7ec' stroke-width='1'/><text x='59' y='28.0' class='tk' text-anchor='end'>1.07</text><path d='M76.8 112.4 L85.7 133.4 L94.5 140.2 L103.3 132.5 L112.2 131.4 L121.0 122.2 L129.8 127.9 L138.7 138.4 L147.5 139.1 L156.3 136.0 L165.2 136.3 L174.0 129.9 L182.8 132.0 L191.7 129.6 L200.5 124.8 L209.3 122.4 L218.2 128.6 L227.0 126.0 L235.8 125.1 L244.7 125.6 L253.5 124.9 L262.3 127.3 L271.2 126.6 L280.0 122.8 L288.8 123.5 L297.7 122.8 L306.5 122.4 L315.3 123.6 L324.2 123.0 L333.0 123.0 L333.0 159.0 L324.2 159.0 L315.3 158.4 L306.5 159.6 L297.7 159.2 L288.8 158.5 L280.0 159.2 L271.2 155.4 L262.3 154.7 L253.5 157.1 L244.7 156.4 L235.8 156.9 L227.0 156.0 L218.2 153.4 L209.3 159.6 L200.5 157.2 L191.7 152.4 L182.8 150.0 L174.0 152.1 L165.2 145.7 L156.3 146.0 L147.5 142.9 L138.7 143.6 L129.8 154.1 L121.0 159.8 L112.2 150.6 L103.3 149.5 L94.5 141.8 L85.7 148.6 L76.8 169.6 Z' fill='#f59e0b' opacity='.16'/><line x1='68' y1='141.0' x2='598' y2='141.0' stroke='#475467' stroke-width='1.4'/><path d='M76.8 103.6 L85.7 54.4 L94.5 57.3 L103.3 63.2 L112.2 66.7 L121.0 60.5 L129.8 78.4 L138.7 93.0 L147.5 97.3 L156.3 98.3 L165.2 97.6 L174.0 102.1 L182.8 101.4 L191.7 99.7 L200.5 95.5 L209.3 97.2 L218.2 92.3 L227.0 94.0 L235.8 94.9 L244.7 90.2 L253.5 87.6 L262.3 86.0 L271.2 85.4 L280.0 86.6 L288.8 79.7 L297.7 78.3 L306.5 76.5 L315.3 68.0 L324.2 67.8 L333.0 64.4' fill='none' stroke='#067647' stroke-width='3.2' stroke-linejoin='round' stroke-linecap='round'/><circle cx='76.8' cy='103.6' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 3,000
+derain delta +0.3419 dB
+OUTSIDE the noise band</title></circle><circle cx='85.7' cy='54.4' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 6,000
+derain delta +0.7915 dB
+OUTSIDE the noise band</title></circle><circle cx='94.5' cy='57.3' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 9,000
+derain delta +0.7654 dB
+OUTSIDE the noise band</title></circle><circle cx='103.3' cy='63.2' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 12,000
+derain delta +0.7111 dB
+OUTSIDE the noise band</title></circle><circle cx='112.2' cy='66.7' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 15,000
+derain delta +0.6794 dB
+OUTSIDE the noise band</title></circle><circle cx='121.0' cy='60.5' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 18,000
+derain delta +0.7356 dB
+OUTSIDE the noise band</title></circle><circle cx='129.8' cy='78.4' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 21,000
+derain delta +0.5727 dB
+OUTSIDE the noise band</title></circle><circle cx='138.7' cy='93.0' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 24,000
+derain delta +0.4386 dB
+OUTSIDE the noise band</title></circle><circle cx='147.5' cy='97.3' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 27,000
+derain delta +0.3992 dB
+OUTSIDE the noise band</title></circle><circle cx='156.3' cy='98.3' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 30,000
+derain delta +0.3900 dB
+OUTSIDE the noise band</title></circle><circle cx='165.2' cy='97.6' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 33,000
+derain delta +0.3968 dB
+OUTSIDE the noise band</title></circle><circle cx='174.0' cy='102.1' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 36,000
+derain delta +0.3556 dB
+OUTSIDE the noise band</title></circle><circle cx='182.8' cy='101.4' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 39,000
+derain delta +0.3617 dB
+OUTSIDE the noise band</title></circle><circle cx='191.7' cy='99.7' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 42,000
+derain delta +0.3777 dB
+OUTSIDE the noise band</title></circle><circle cx='200.5' cy='95.5' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 45,000
+derain delta +0.4156 dB
+OUTSIDE the noise band</title></circle><circle cx='209.3' cy='97.2' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 48,000
+derain delta +0.4000 dB
+OUTSIDE the noise band</title></circle><circle cx='218.2' cy='92.3' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 51,000
+derain delta +0.4455 dB
+OUTSIDE the noise band</title></circle><circle cx='227.0' cy='94.0' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 54,000
+derain delta +0.4294 dB
+OUTSIDE the noise band</title></circle><circle cx='235.8' cy='94.9' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 57,000
+derain delta +0.4214 dB
+OUTSIDE the noise band</title></circle><circle cx='244.7' cy='90.2' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 60,000
+derain delta +0.4644 dB
+OUTSIDE the noise band</title></circle><circle cx='253.5' cy='87.6' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 63,000
+derain delta +0.4884 dB
+OUTSIDE the noise band</title></circle><circle cx='262.3' cy='86.0' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 66,000
+derain delta +0.5028 dB
+OUTSIDE the noise band</title></circle><circle cx='271.2' cy='85.4' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 69,000
+derain delta +0.5080 dB
+OUTSIDE the noise band</title></circle><circle cx='280.0' cy='86.6' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 72,000
+derain delta +0.4972 dB
+OUTSIDE the noise band</title></circle><circle cx='288.8' cy='79.7' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 75,000
+derain delta +0.5604 dB
+OUTSIDE the noise band</title></circle><circle cx='297.7' cy='78.3' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 78,000
+derain delta +0.5731 dB
+OUTSIDE the noise band</title></circle><circle cx='306.5' cy='76.5' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 81,000
+derain delta +0.5892 dB
+OUTSIDE the noise band</title></circle><circle cx='315.3' cy='68.0' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 84,000
+derain delta +0.6673 dB
+OUTSIDE the noise band</title></circle><circle cx='324.2' cy='67.8' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 87,000
+derain delta +0.6692 dB
+OUTSIDE the noise band</title></circle><circle cx='333.0' cy='64.4' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 90,000
+derain delta +0.7002 dB
+OUTSIDE the noise band</title></circle></svg></div><div class='pan'><div class='t'>dehaze <span class='dim'>-0.164</span></div><svg viewBox='0 0 620 300' role='img'><line x1='68.0' y1='24' x2='68.0' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='68.0' y='278' class='tk' text-anchor='middle'>0</text><line x1='156.3' y1='24' x2='156.3' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='156.3' y='278' class='tk' text-anchor='middle'>30k</text><line x1='244.7' y1='24' x2='244.7' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='244.7' y='278' class='tk' text-anchor='middle'>60k</text><line x1='333.0' y1='24' x2='333.0' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='333.0' y='278' class='tk' text-anchor='middle'>90k</text><line x1='421.3' y1='24' x2='421.3' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='421.3' y='278' class='tk' text-anchor='middle'>120k</text><line x1='509.7' y1='24' x2='509.7' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='509.7' y='278' class='tk' text-anchor='middle'>150k</text><line x1='598.0' y1='24' x2='598.0' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='598.0' y='278' class='tk' text-anchor='middle'>180k</text><line x1='68' y1='258.0' x2='598' y2='258.0' stroke='#e4e7ec' stroke-width='1'/><text x='59' y='262.0' class='tk' text-anchor='end'>-1.39</text><line x1='68' y1='199.5' x2='598' y2='199.5' stroke='#e4e7ec' stroke-width='1'/><text x='59' y='203.5' class='tk' text-anchor='end'>-0.69</text><line x1='68' y1='141.0' x2='598' y2='141.0' stroke='#e4e7ec' stroke-width='1'/><text x='59' y='145.0' class='tk' text-anchor='end'>0.00</text><line x1='68' y1='82.5' x2='598' y2='82.5' stroke='#e4e7ec' stroke-width='1'/><text x='59' y='86.5' class='tk' text-anchor='end'>0.69</text><line x1='68' y1='24.0' x2='598' y2='24.0' stroke='#e4e7ec' stroke-width='1'/><text x='59' y='28.0' class='tk' text-anchor='end'>1.39</text><path d='M76.8 54.4 L85.7 138.3 L94.5 126.1 L103.3 139.5 L112.2 133.3 L121.0 96.6 L129.8 124.7 L138.7 135.3 L147.5 134.3 L156.3 136.1 L165.2 130.8 L174.0 127.9 L182.8 117.5 L191.7 101.9 L200.5 118.5 L209.3 111.1 L218.2 86.2 L227.0 116.5 L235.8 120.2 L244.7 78.2 L253.5 127.0 L262.3 117.2 L271.2 99.9 L280.0 98.8 L288.8 64.6 L297.7 95.9 L306.5 108.0 L315.3 96.6 L324.2 85.8 L333.0 88.6 L333.0 193.4 L324.2 196.2 L315.3 185.4 L306.5 174.0 L297.7 186.1 L288.8 217.4 L280.0 183.2 L271.2 182.1 L262.3 164.8 L253.5 155.0 L244.7 203.8 L235.8 161.8 L227.0 165.5 L218.2 195.8 L209.3 170.9 L200.5 163.5 L191.7 180.1 L182.8 164.5 L174.0 154.1 L165.2 151.2 L156.3 145.9 L147.5 147.7 L138.7 146.7 L129.8 157.3 L121.0 185.4 L112.2 148.7 L103.3 142.5 L94.5 155.9 L85.7 143.7 L76.8 227.6 Z' fill='#f59e0b' opacity='.16'/><line x1='68' y1='141.0' x2='598' y2='141.0' stroke='#475467' stroke-width='1.4'/><path d='M76.8 198.0 L85.7 124.2 L94.5 135.1 L103.3 143.4 L112.2 130.5 L121.0 127.4 L129.8 133.4 L138.7 138.7 L147.5 118.5 L156.3 129.4 L165.2 136.2 L174.0 103.1 L182.8 146.2 L191.7 155.7 L200.5 125.5 L209.3 113.4 L218.2 152.8 L227.0 135.2 L235.8 156.1 L244.7 153.3 L253.5 117.5 L262.3 159.5 L271.2 134.3 L280.0 155.6 L288.8 159.0 L297.7 121.4 L306.5 123.7 L315.3 156.4 L324.2 149.6 L333.0 154.8' fill='none' stroke='#b42318' stroke-width='3.2' stroke-linejoin='round' stroke-linecap='round'/><circle cx='76.8' cy='198.0' r='5' fill='#b42318' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 3,000
+dehaze delta -0.6774 dB
+inside the noise band</title></circle><circle cx='85.7' cy='124.2' r='5' fill='#b42318' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 6,000
+dehaze delta +0.2000 dB
+OUTSIDE the noise band</title></circle><circle cx='94.5' cy='135.1' r='5' fill='#b42318' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 9,000
+dehaze delta +0.0705 dB
+inside the noise band</title></circle><circle cx='103.3' cy='143.4' r='5' fill='#b42318' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 12,000
+dehaze delta -0.0288 dB
+OUTSIDE the noise band</title></circle><circle cx='112.2' cy='130.5' r='5' fill='#b42318' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 15,000
+dehaze delta +0.1252 dB
+OUTSIDE the noise band</title></circle><circle cx='121.0' cy='127.4' r='5' fill='#b42318' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 18,000
+dehaze delta +0.1614 dB
+inside the noise band</title></circle><circle cx='129.8' cy='133.4' r='5' fill='#b42318' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 21,000
+dehaze delta +0.0901 dB
+inside the noise band</title></circle><circle cx='138.7' cy='138.7' r='5' fill='#b42318' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 24,000
+dehaze delta +0.0268 dB
+inside the noise band</title></circle><circle cx='147.5' cy='118.5' r='5' fill='#b42318' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 27,000
+dehaze delta +0.2673 dB
+OUTSIDE the noise band</title></circle><circle cx='156.3' cy='129.4' r='5' fill='#b42318' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 30,000
+dehaze delta +0.1374 dB
+OUTSIDE the noise band</title></circle><circle cx='165.2' cy='136.2' r='5' fill='#b42318' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 33,000
+dehaze delta +0.0573 dB
+inside the noise band</title></circle><circle cx='174.0' cy='103.1' r='5' fill='#b42318' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 36,000
+dehaze delta +0.4505 dB
+OUTSIDE the noise band</title></circle><circle cx='182.8' cy='146.2' r='5' fill='#b42318' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 39,000
+dehaze delta -0.0617 dB
+inside the noise band</title></circle><circle cx='191.7' cy='155.7' r='5' fill='#b42318' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 42,000
+dehaze delta -0.1744 dB
+inside the noise band</title></circle><circle cx='200.5' cy='125.5' r='5' fill='#b42318' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 45,000
+dehaze delta +0.1840 dB
+inside the noise band</title></circle><circle cx='209.3' cy='113.4' r='5' fill='#b42318' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 48,000
+dehaze delta +0.3281 dB
+inside the noise band</title></circle><circle cx='218.2' cy='152.8' r='5' fill='#b42318' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 51,000
+dehaze delta -0.1407 dB
+inside the noise band</title></circle><circle cx='227.0' cy='135.2' r='5' fill='#b42318' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 54,000
+dehaze delta +0.0693 dB
+inside the noise band</title></circle><circle cx='235.8' cy='156.1' r='5' fill='#b42318' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 57,000
+dehaze delta -0.1791 dB
+inside the noise band</title></circle><circle cx='244.7' cy='153.3' r='5' fill='#b42318' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 60,000
+dehaze delta -0.1458 dB
+inside the noise band</title></circle><circle cx='253.5' cy='117.5' r='5' fill='#b42318' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 63,000
+dehaze delta +0.2791 dB
+OUTSIDE the noise band</title></circle><circle cx='262.3' cy='159.5' r='5' fill='#b42318' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 66,000
+dehaze delta -0.2202 dB
+inside the noise band</title></circle><circle cx='271.2' cy='134.3' r='5' fill='#b42318' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 69,000
+dehaze delta +0.0794 dB
+inside the noise band</title></circle><circle cx='280.0' cy='155.6' r='5' fill='#b42318' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 72,000
+dehaze delta -0.1737 dB
+inside the noise band</title></circle><circle cx='288.8' cy='159.0' r='5' fill='#b42318' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 75,000
+dehaze delta -0.2135 dB
+inside the noise band</title></circle><circle cx='297.7' cy='121.4' r='5' fill='#b42318' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 78,000
+dehaze delta +0.2326 dB
+inside the noise band</title></circle><circle cx='306.5' cy='123.7' r='5' fill='#b42318' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 81,000
+dehaze delta +0.2051 dB
+inside the noise band</title></circle><circle cx='315.3' cy='156.4' r='5' fill='#b42318' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 84,000
+dehaze delta -0.1832 dB
+inside the noise band</title></circle><circle cx='324.2' cy='149.6' r='5' fill='#b42318' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 87,000
+dehaze delta -0.1017 dB
+inside the noise band</title></circle><circle cx='333.0' cy='154.8' r='5' fill='#b42318' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 90,000
+dehaze delta -0.1641 dB
+inside the noise band</title></circle></svg></div><div class='pan'><div class='t'>mean <span class='dim'>+0.199</span></div><svg viewBox='0 0 620 300' role='img'><line x1='68.0' y1='24' x2='68.0' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='68.0' y='278' class='tk' text-anchor='middle'>0</text><line x1='156.3' y1='24' x2='156.3' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='156.3' y='278' class='tk' text-anchor='middle'>30k</text><line x1='244.7' y1='24' x2='244.7' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='244.7' y='278' class='tk' text-anchor='middle'>60k</text><line x1='333.0' y1='24' x2='333.0' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='333.0' y='278' class='tk' text-anchor='middle'>90k</text><line x1='421.3' y1='24' x2='421.3' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='421.3' y='278' class='tk' text-anchor='middle'>120k</text><line x1='509.7' y1='24' x2='509.7' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='509.7' y='278' class='tk' text-anchor='middle'>150k</text><line x1='598.0' y1='24' x2='598.0' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='598.0' y='278' class='tk' text-anchor='middle'>180k</text><line x1='68' y1='258.0' x2='598' y2='258.0' stroke='#e4e7ec' stroke-width='1'/><text x='59' y='262.0' class='tk' text-anchor='end'>-0.68</text><line x1='68' y1='199.5' x2='598' y2='199.5' stroke='#e4e7ec' stroke-width='1'/><text x='59' y='203.5' class='tk' text-anchor='end'>-0.34</text><line x1='68' y1='141.0' x2='598' y2='141.0' stroke='#e4e7ec' stroke-width='1'/><text x='59' y='145.0' class='tk' text-anchor='end'>0.00</text><line x1='68' y1='82.5' x2='598' y2='82.5' stroke='#e4e7ec' stroke-width='1'/><text x='59' y='86.5' class='tk' text-anchor='end'>0.34</text><line x1='68' y1='24.0' x2='598' y2='24.0' stroke='#e4e7ec' stroke-width='1'/><text x='59' y='28.0' class='tk' text-anchor='end'>0.68</text><path d='M76.8 54.5 L85.7 133.0 L94.5 129.9 L103.3 134.7 L112.2 130.2 L121.0 100.6 L129.8 123.1 L138.7 135.6 L147.5 135.0 L156.3 134.4 L165.2 130.9 L174.0 125.5 L182.8 119.7 L191.7 107.8 L200.5 116.6 L209.3 110.3 L218.2 96.6 L227.0 115.4 L235.8 117.9 L244.7 89.7 L253.5 122.2 L262.3 116.8 L271.2 104.7 L280.0 102.0 L288.8 79.2 L297.7 100.2 L306.5 108.1 L315.3 100.9 L324.2 93.2 L333.0 95.1 L333.0 186.9 L324.2 188.8 L315.3 181.1 L306.5 173.9 L297.7 181.8 L288.8 202.8 L280.0 180.0 L271.2 177.3 L262.3 165.2 L253.5 159.8 L244.7 192.3 L235.8 164.1 L227.0 166.6 L218.2 185.4 L209.3 171.7 L200.5 165.4 L191.7 174.2 L182.8 162.3 L174.0 156.5 L165.2 151.1 L156.3 147.6 L147.5 147.0 L138.7 146.4 L129.8 158.9 L121.0 181.4 L112.2 151.8 L103.3 147.3 L94.5 152.1 L85.7 149.0 L76.8 227.5 Z' fill='#f59e0b' opacity='.16'/><line x1='68' y1='141.0' x2='598' y2='141.0' stroke='#475467' stroke-width='1.4'/><path d='M76.8 138.2 L85.7 77.3 L94.5 87.9 L103.3 98.4 L112.2 91.8 L121.0 85.2 L129.8 98.4 L138.7 110.8 L147.5 100.4 L156.3 108.9 L165.2 113.0 L174.0 93.8 L182.8 122.7 L191.7 128.4 L200.5 105.9 L209.3 98.4 L218.2 122.4 L227.0 111.6 L235.8 125.9 L244.7 121.4 L253.5 95.9 L262.3 123.3 L271.2 105.8 L280.0 120.5 L288.8 118.9 L297.7 92.5 L306.5 92.9 L315.3 110.5 L324.2 105.4 L333.0 106.9' fill='none' stroke='#067647' stroke-width='3.2' stroke-linejoin='round' stroke-linecap='round'/><circle cx='76.8' cy='138.2' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 3,000
+mean delta +0.0165 dB
+inside the noise band</title></circle><circle cx='85.7' cy='77.3' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 6,000
+mean delta +0.3728 dB
+OUTSIDE the noise band</title></circle><circle cx='94.5' cy='87.9' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 9,000
+mean delta +0.3104 dB
+OUTSIDE the noise band</title></circle><circle cx='103.3' cy='98.4' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 12,000
+mean delta +0.2493 dB
+OUTSIDE the noise band</title></circle><circle cx='112.2' cy='91.8' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 15,000
+mean delta +0.2878 dB
+OUTSIDE the noise band</title></circle><circle cx='121.0' cy='85.2' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 18,000
+mean delta +0.3265 dB
+OUTSIDE the noise band</title></circle><circle cx='129.8' cy='98.4' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 21,000
+mean delta +0.2491 dB
+OUTSIDE the noise band</title></circle><circle cx='138.7' cy='110.8' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 24,000
+mean delta +0.1765 dB
+OUTSIDE the noise band</title></circle><circle cx='147.5' cy='100.4' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 27,000
+mean delta +0.2375 dB
+OUTSIDE the noise band</title></circle><circle cx='156.3' cy='108.9' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 30,000
+mean delta +0.1878 dB
+OUTSIDE the noise band</title></circle><circle cx='165.2' cy='113.0' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 33,000
+mean delta +0.1639 dB
+OUTSIDE the noise band</title></circle><circle cx='174.0' cy='93.8' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 36,000
+mean delta +0.2758 dB
+OUTSIDE the noise band</title></circle><circle cx='182.8' cy='122.7' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 39,000
+mean delta +0.1069 dB
+inside the noise band</title></circle><circle cx='191.7' cy='128.4' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 42,000
+mean delta +0.0740 dB
+inside the noise band</title></circle><circle cx='200.5' cy='105.9' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 45,000
+mean delta +0.2054 dB
+OUTSIDE the noise band</title></circle><circle cx='209.3' cy='98.4' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 48,000
+mean delta +0.2495 dB
+OUTSIDE the noise band</title></circle><circle cx='218.2' cy='122.4' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 51,000
+mean delta +0.1086 dB
+inside the noise band</title></circle><circle cx='227.0' cy='111.6' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 54,000
+mean delta +0.1721 dB
+OUTSIDE the noise band</title></circle><circle cx='235.8' cy='125.9' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 57,000
+mean delta +0.0881 dB
+inside the noise band</title></circle><circle cx='244.7' cy='121.4' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 60,000
+mean delta +0.1146 dB
+inside the noise band</title></circle><circle cx='253.5' cy='95.9' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 63,000
+mean delta +0.2639 dB
+OUTSIDE the noise band</title></circle><circle cx='262.3' cy='123.3' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 66,000
+mean delta +0.1034 dB
+inside the noise band</title></circle><circle cx='271.2' cy='105.8' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 69,000
+mean delta +0.2060 dB
+inside the noise band</title></circle><circle cx='280.0' cy='120.5' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 72,000
+mean delta +0.1199 dB
+inside the noise band</title></circle><circle cx='288.8' cy='118.9' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 75,000
+mean delta +0.1290 dB
+inside the noise band</title></circle><circle cx='297.7' cy='92.5' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 78,000
+mean delta +0.2838 dB
+OUTSIDE the noise band</title></circle><circle cx='306.5' cy='92.9' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 81,000
+mean delta +0.2815 dB
+OUTSIDE the noise band</title></circle><circle cx='315.3' cy='110.5' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 84,000
+mean delta +0.1787 dB
+inside the noise band</title></circle><circle cx='324.2' cy='105.4' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 87,000
+mean delta +0.2084 dB
+inside the noise band</title></circle><circle cx='333.0' cy='106.9' r='5' fill='#067647' stroke='#ffffff' stroke-width='2'><title>S30-MAX @ 90,000
+mean delta +0.1995 dB
+inside the noise band</title></circle></svg></div></div><div class='lg'><span><i style='background:#067647'></i>delta</span><span><i style='background:#f59e0b;opacity:.35'></i>control's own seed-to-seed disagreement &mdash; inside it means no effect</span></div><table><tr><th>@ 180,000 iters</th><th>PSNR</th><th>vs control</th><th>noise band</th><th>verdict</th><th>gap to teacher</th></tr><tr><td>denoise</td><td>31.0837</td><td class='good'>+0.0624</td><td class='dim'>&plusmn;0.0186</td><td><b class='good'>outside</b></td><td class='bad'>-0.1697</td></tr><tr><td>derain</td><td>37.1563</td><td class='good'>+0.7002</td><td class='dim'>&plusmn;0.1647</td><td><b class='good'>outside</b></td><td class='bad'>-1.4849</td></tr><tr><td>dehaze</td><td>30.2433</td><td class='dim'>-0.1641</td><td class='dim'>&plusmn;0.6220</td><td><span class='dim'>inside</span></td><td class='good'>+0.1714</td></tr><tr><td>mean</td><td>32.8278</td><td class='dim'>+0.1995</td><td class='dim'>&plusmn;0.2684</td><td><span class='dim'>inside</span></td><td class='bad'>-0.4944</td></tr></table></div><div class='card'><div class='armhd'><h3>S22-DR1T-W24</h3><span class='chip' style='background:#0d948822;color:#0d9488'>vs S11-W24-KD</span></div><p class='note'>LIVE. Single-task DERAIN at width 24 -- derain_only_kd.yaml with ONE line changed, width 16 -&gt; 24. Every single-task derain arm in this project is w16, so the 1.967 dB interference figure that motivates S21-DLW, and the framing of the whole problem, rest on transferring a w16 number to a w24 model. This measures it. NOT a treatment, so no PSNR bar -- the READ is pre-registered instead: land near 37.1 and interference at w24 is ~0.9 dB with a ~1.5 dB specialist gap, both real and worth chasing; land near 36.2 and there is NO interference at w24, meaning every interference-based intervention we have run or planned was aimed at nothing and the target becomes data and schedule. Report BOTH the 27,000 peak -- where both w16 seeds peaked, to the iteration, before declining -- and the 90k final. Expect overfitting: 200 unique images, 16/16 batch slots, ~14,400 passes by 90k.</p><h2 style='margin-top:16px'>PSNR against the teacher target</h2><div class='grid4'><div class='pan'><div class='t'>denoise</div><svg viewBox='0 0 620 300' role='img'><defs><linearGradient id='gS22DR1TW240' x1='0' y1='0' x2='0' y2='1'><stop offset='0%' stop-color='#0d9488' stop-opacity='.26'/><stop offset='100%' stop-color='#0d9488' stop-opacity='0'/></linearGradient></defs><line x1='68.0' y1='24' x2='68.0' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='68.0' y='278' class='tk' text-anchor='middle'>0</text><line x1='156.3' y1='24' x2='156.3' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='156.3' y='278' class='tk' text-anchor='middle'>15k</text><line x1='244.7' y1='24' x2='244.7' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='244.7' y='278' class='tk' text-anchor='middle'>30k</text><line x1='333.0' y1='24' x2='333.0' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='333.0' y='278' class='tk' text-anchor='middle'>45k</text><line x1='421.3' y1='24' x2='421.3' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='421.3' y='278' class='tk' text-anchor='middle'>60k</text><line x1='509.7' y1='24' x2='509.7' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='509.7' y='278' class='tk' text-anchor='middle'>75k</text><line x1='598.0' y1='24' x2='598.0' y2='258' stroke='#e4e7ec' stroke-width='1'/><text x='598.0' y='278' class='tk' text-anchor='middle'>90k</text><line x1='68' y1='258.0' x2='598' y2='258.0' stroke='#e4e7ec' stroke-width='1'/><text x='59' y='262.0' class='tk' text-anchor='end'>15.01</text><line x1='68' y1='199.5' x2='598' y2='199.5' stroke='#e4e7ec' stroke-width='1'/><text x='59' y='203.5' class='tk' text-anchor='end'>19.58</text><line x1='68' y1='141.0' x2='598' y2='141.0' stroke='#e4e7ec' stroke-width='1'/><text x='59' y='145.0' class='tk' text-anchor='end'>24.15</text><line x1='68' y1='82.5' x2='598' y2='82.5' stroke='#e4e7ec' stroke-width='1'/><text x='59' y='86.5' class='tk' text-anchor='end'>28.72</text><line x1='68' y1='24.0' x2='598' y2='24.0' stroke='#e4e7ec' stroke-width='1'/><text x='59' y='28.0' class='tk' text-anchor='end'>33.29</text><line x1='68' y1='50.1' x2='598' y2='50.1' stroke='#067647' stroke-width='1.5' stroke-dasharray='5 4' opacity='.85'/><text x='590' y='43.1' class='tl' fill='#067647' text-anchor='end'>teacher</text><path d='M85.7 116.7 L103.3 71.9 L121.0 65.0 L138.7 62.4 L156.3 60.5 L174.0 59.4 L191.7 58.5 L209.3 57.7 L227.0 57.1 L244.7 56.5 L262.3 56.2 L280.0 55.8 L297.7 55.5 L315.3 55.2 L333.0 55.0 L350.7 54.8 L368.3 54.7 L386.0 54.5 L403.7 54.4 L421.3 54.3 L439.0 54.2 L456.7 54.1 L474.3 54.0 L492.0 54.0 L509.7 53.9 L527.3 53.9 L545.0 53.9 L562.7 53.9 L580.3 53.9 L598.0 53.9' fill='none' stroke='#94a3b8' stroke-width='2' opacity='.85'/><path d='M85.7 191.3 L103.3 191.2 L121.0 191.8 L138.7 192.6 L156.3 193.1 L174.0 193.6 L191.7 194.1 L209.3 194.5 L227.0 195.3 L244.7 195.6 L262.3 197.3 L280.0 198.1 L297.7 198.7 L315.3 200.0 L333.0 201.4 L350.7 203.8 L368.3 206.8 L386.0 211.0 L403.7 214.4 L421.3 217.1 L439.0 220.9 L456.7 225.7 L474.3 229.2 L492.0 231.9 L492.0 258 L85.7 258 Z' fill='url(#gS22DR1TW240)'/><path d='M85.7 191.3 L103.3 191.2 L121.0 191.8 L138.7 192.6 L156.3 193.1 L174.0 193.6 L191.7 194.1 L209.3 194.5 L227.0 195.3 L244.7 195.6 L262.3 197.3 L280.0 198.1 L297.7 198.7 L315.3 200.0 L333.0 201.4 L350.7 203.8 L368.3 206.8 L386.0 211.0 L403.7 214.4 L421.3 217.1 L439.0 220.9 L456.7 225.7 L474.3 229.2 L492.0 231.9' fill='none' stroke='#0d9488' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><circle cx='85.7' cy='191.3' r='5' fill='#0d9488' stroke='#ffffff' stroke-width='2'><title>S22-DR1T-W24 @ 3,000 iters
 denoise 20.2165 dB
 teacher 31.2534 (gap -11.037)</title></circle><circle cx='103.3' cy='191.2' r='5' fill='#0d9488' stroke='#ffffff' stroke-width='2'><title>S22-DR1T-W24 @ 6,000 iters
 denoise 20.2260 dB

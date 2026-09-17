@@ -1,0 +1,539 @@
+{
+ "measurement": {
+  "size": 256,
+  "realisations": 64,
+  "radial_bins": 64,
+  "seed": 1234,
+  "estimator": "H = E[Y X*]/E[|X|^2], re-derived, not imported from their transfer.py"
+ },
+ "pyramid_levels": {
+  "level_0": {
+   "circular": {
+    "fitted_sigma": 0.7775,
+    "gauss_fit_rms_residual": 0.031219,
+    "dc_gain": 0.999799,
+    "cutoff_3db_cpp": 0.183417,
+    "cutoff_6db_cpp": 0.253337,
+    "incoherent_power_frac": 0.0,
+    "anisotropy_weighted": 0.022055,
+    "anisotropy_max_in_passband": 0.400215,
+    "n_live_rings": 58
+   },
+   "replicate": {
+    "fitted_sigma": 0.7745,
+    "gauss_fit_rms_residual": 0.030251,
+    "dc_gain": 0.999753,
+    "cutoff_3db_cpp": 0.183822,
+    "cutoff_6db_cpp": 0.253983,
+    "incoherent_power_frac": 0.005091,
+    "anisotropy_weighted": 0.021871,
+    "anisotropy_max_in_passband": 0.368246,
+    "n_live_rings": 58
+   }
+  },
+  "level_1": {
+   "circular": {
+    "fitted_sigma": 1.9454,
+    "gauss_fit_rms_residual": 0.005797,
+    "dc_gain": 0.998584,
+    "cutoff_3db_cpp": 0.070584,
+    "cutoff_6db_cpp": 0.098832,
+    "incoherent_power_frac": 0.003142,
+    "anisotropy_weighted": 0.027811,
+    "anisotropy_max_in_passband": 0.161535,
+    "n_live_rings": 25
+   },
+   "replicate": {
+    "fitted_sigma": 1.9348,
+    "gauss_fit_rms_residual": 0.005606,
+    "dc_gain": 0.998356,
+    "cutoff_3db_cpp": 0.070833,
+    "cutoff_6db_cpp": 0.099183,
+    "incoherent_power_frac": 0.018574,
+    "anisotropy_weighted": 0.029835,
+    "anisotropy_max_in_passband": 0.154134,
+    "n_live_rings": 25
+   }
+  },
+  "level_2": {
+   "circular": {
+    "fitted_sigma": 3.9469,
+    "gauss_fit_rms_residual": 0.002694,
+    "dc_gain": 0.994203,
+    "cutoff_3db_cpp": 0.035202,
+    "cutoff_6db_cpp": 0.049095,
+    "incoherent_power_frac": 0.004744,
+    "anisotropy_weighted": 0.049506,
+    "anisotropy_max_in_passband": 0.166426,
+    "n_live_rings": 12
+   },
+   "replicate": {
+    "fitted_sigma": 3.9071,
+    "gauss_fit_rms_residual": 0.002666,
+    "dc_gain": 0.993506,
+    "cutoff_3db_cpp": 0.035517,
+    "cutoff_6db_cpp": 0.049462,
+    "incoherent_power_frac": 0.035439,
+    "anisotropy_weighted": 0.053563,
+    "anisotropy_max_in_passband": 0.168613,
+    "n_live_rings": 12
+   }
+  },
+  "level_3": {
+   "circular": {
+    "fitted_sigma": 7.9176,
+    "gauss_fit_rms_residual": 0.001331,
+    "dc_gain": 0.976871,
+    "cutoff_3db_cpp": 0.017921,
+    "cutoff_6db_cpp": 0.024944,
+    "incoherent_power_frac": 0.006625,
+    "anisotropy_weighted": 0.092001,
+    "anisotropy_max_in_passband": 0.266015,
+    "n_live_rings": 6
+   },
+   "replicate": {
+    "fitted_sigma": 7.7515,
+    "gauss_fit_rms_residual": 0.001433,
+    "dc_gain": 0.975684,
+    "cutoff_3db_cpp": 0.018243,
+    "cutoff_6db_cpp": 0.025326,
+    "incoherent_power_frac": 0.066591,
+    "anisotropy_weighted": 0.098765,
+    "anisotropy_max_in_passband": 0.259999,
+    "n_live_rings": 6
+   }
+  },
+  "level_4": {
+   "circular": {
+    "fitted_sigma": 15.8354,
+    "gauss_fit_rms_residual": 0.000683,
+    "dc_gain": 0.91125,
+    "cutoff_3db_cpp": 0.009714,
+    "cutoff_6db_cpp": 0.01368,
+    "incoherent_power_frac": 0.01006,
+    "anisotropy_weighted": 0.167543,
+    "anisotropy_max_in_passband": 0.459247,
+    "n_live_rings": 3
+   },
+   "replicate": {
+    "fitted_sigma": 15.2162,
+    "gauss_fit_rms_residual": 0.000842,
+    "dc_gain": 0.911516,
+    "cutoff_3db_cpp": 0.010025,
+    "cutoff_6db_cpp": 0.014089,
+    "incoherent_power_frac": 0.123174,
+    "anisotropy_weighted": 0.174718,
+    "anisotropy_max_in_passband": 0.408563,
+    "n_live_rings": 3
+   }
+  }
+ },
+ "true_gaussian_control_circular": {
+  "2.0": {
+   "fitted_sigma": 1.9979,
+   "gauss_fit_rms_residual": 0.000386,
+   "dc_gain": 0.998415,
+   "cutoff_3db_cpp": 0.0669,
+   "cutoff_6db_cpp": 0.094276,
+   "incoherent_power_frac": 0.0,
+   "anisotropy_weighted": 0.022928,
+   "anisotropy_max_in_passband": 0.06791,
+   "n_live_rings": 25
+  },
+  "4.0": {
+   "fitted_sigma": 3.9927,
+   "gauss_fit_rms_residual": 0.000333,
+   "dc_gain": 0.993718,
+   "cutoff_3db_cpp": 0.03395,
+   "cutoff_6db_cpp": 0.047748,
+   "incoherent_power_frac": 0.0,
+   "anisotropy_weighted": 0.045639,
+   "anisotropy_max_in_passband": 0.13906,
+   "n_live_rings": 13
+  },
+  "8.0": {
+   "fitted_sigma": 7.9815,
+   "gauss_fit_rms_residual": 0.00021,
+   "dc_gain": 0.975253,
+   "cutoff_3db_cpp": 0.017432,
+   "cutoff_6db_cpp": 0.024411,
+   "incoherent_power_frac": 0.0,
+   "anisotropy_weighted": 0.088518,
+   "anisotropy_max_in_passband": 0.230771,
+   "n_live_rings": 6
+  },
+  "16.0": {
+   "fitted_sigma": 15.9586,
+   "gauss_fit_rms_residual": 0.000118,
+   "dc_gain": 0.905544,
+   "cutoff_3db_cpp": 0.009508,
+   "cutoff_6db_cpp": 0.013465,
+   "incoherent_power_frac": 0.0,
+   "anisotropy_weighted": 0.165537,
+   "anisotropy_max_in_passband": 0.436885,
+   "n_live_rings": 3
+  }
+ },
+ "pooling_bank": {
+  "num_branches": 8,
+  "order": "identity, fine1, fine2, pool2, pool4, pool8, pool16, global",
+  "branches": {
+   "branch_0": {
+    "fitted_sigma": 0.05,
+    "gauss_fit_rms_residual": 0.009666,
+    "dc_gain": 1.0,
+    "cutoff_3db_cpp": NaN,
+    "cutoff_6db_cpp": NaN,
+    "incoherent_power_frac": 0.0,
+    "anisotropy_weighted": 0.0,
+    "anisotropy_max_in_passband": 0.0,
+    "n_live_rings": 64
+   },
+   "branch_1": {
+    "fitted_sigma": 0.7775,
+    "gauss_fit_rms_residual": 0.031219,
+    "dc_gain": 0.999799,
+    "cutoff_3db_cpp": 0.183417,
+    "cutoff_6db_cpp": 0.253337,
+    "incoherent_power_frac": 0.0,
+    "anisotropy_weighted": 0.022055,
+    "anisotropy_max_in_passband": 0.400215,
+    "n_live_rings": 58
+   },
+   "branch_2": {
+    "fitted_sigma": 1.0495,
+    "gauss_fit_rms_residual": 0.012044,
+    "dc_gain": 0.999598,
+    "cutoff_3db_cpp": 0.131171,
+    "cutoff_6db_cpp": 0.183431,
+    "incoherent_power_frac": 0.0,
+    "anisotropy_weighted": 0.017708,
+    "anisotropy_max_in_passband": 0.15285,
+    "n_live_rings": 45
+   },
+   "branch_3": {
+    "fitted_sigma": 1.9454,
+    "gauss_fit_rms_residual": 0.005797,
+    "dc_gain": 0.998584,
+    "cutoff_3db_cpp": 0.070584,
+    "cutoff_6db_cpp": 0.098832,
+    "incoherent_power_frac": 0.003142,
+    "anisotropy_weighted": 0.027811,
+    "anisotropy_max_in_passband": 0.161535,
+    "n_live_rings": 25
+   },
+   "branch_4": {
+    "fitted_sigma": 4.1811,
+    "gauss_fit_rms_residual": 0.002039,
+    "dc_gain": 0.993407,
+    "cutoff_3db_cpp": 0.033008,
+    "cutoff_6db_cpp": 0.046315,
+    "incoherent_power_frac": 0.003433,
+    "anisotropy_weighted": 0.050655,
+    "anisotropy_max_in_passband": 0.180872,
+    "n_live_rings": 12
+   },
+   "branch_5": {
+    "fitted_sigma": 8.4971,
+    "gauss_fit_rms_residual": 0.000949,
+    "dc_gain": 0.97298,
+    "cutoff_3db_cpp": 0.016681,
+    "cutoff_6db_cpp": 0.023288,
+    "incoherent_power_frac": 0.004896,
+    "anisotropy_weighted": 0.096712,
+    "anisotropy_max_in_passband": 0.302557,
+    "n_live_rings": 6
+   },
+   "branch_6": {
+    "fitted_sigma": 17.0474,
+    "gauss_fit_rms_residual": 0.000481,
+    "dc_gain": 0.896384,
+    "cutoff_3db_cpp": 0.00908,
+    "cutoff_6db_cpp": 0.012802,
+    "incoherent_power_frac": 0.007763,
+    "anisotropy_weighted": 0.177907,
+    "anisotropy_max_in_passband": 0.526242,
+    "n_live_rings": 3
+   },
+   "branch_7": {
+    "fitted_sigma": 39.95,
+    "gauss_fit_rms_residual": 0.005883,
+    "dc_gain": 0.111111,
+    "cutoff_3db_cpp": 0.006188,
+    "cutoff_6db_cpp": 0.007803,
+    "incoherent_power_frac": 0.0,
+    "anisotropy_weighted": 2.828427,
+    "anisotropy_max_in_passband": 2.828427,
+    "n_live_rings": 1
+   }
+  }
+ },
+ "sweep_pooling": {
+  "0.00": {
+   "fitted_sigma": 0.105,
+   "gauss_fit_rms_residual": 0.01285,
+   "dc_gain": 0.999989,
+   "cutoff_3db_cpp": NaN,
+   "cutoff_6db_cpp": NaN,
+   "incoherent_power_frac": 0.0,
+   "anisotropy_weighted": 0.000632,
+   "anisotropy_max_in_passband": 0.001301,
+   "n_live_rings": 64
+  },
+  "0.50": {
+   "fitted_sigma": 0.3864,
+   "gauss_fit_rms_residual": 0.077813,
+   "dc_gain": 0.999899,
+   "cutoff_3db_cpp": 0.281613,
+   "cutoff_6db_cpp": NaN,
+   "incoherent_power_frac": 0.0,
+   "anisotropy_weighted": 0.00749,
+   "anisotropy_max_in_passband": 0.021007,
+   "n_live_rings": 64
+  },
+  "1.00": {
+   "fitted_sigma": 0.7384,
+   "gauss_fit_rms_residual": 0.020042,
+   "dc_gain": 0.999799,
+   "cutoff_3db_cpp": 0.185033,
+   "cutoff_6db_cpp": 0.257874,
+   "incoherent_power_frac": 0.0,
+   "anisotropy_weighted": 0.019757,
+   "anisotropy_max_in_passband": 0.218638,
+   "n_live_rings": 64
+  },
+  "1.50": {
+   "fitted_sigma": 0.8891,
+   "gauss_fit_rms_residual": 0.012835,
+   "dc_gain": 0.999698,
+   "cutoff_3db_cpp": 0.152233,
+   "cutoff_6db_cpp": 0.214035,
+   "incoherent_power_frac": 0.0,
+   "anisotropy_weighted": 0.020125,
+   "anisotropy_max_in_passband": 0.248139,
+   "n_live_rings": 54
+  },
+  "2.00": {
+   "fitted_sigma": 1.0516,
+   "gauss_fit_rms_residual": 0.007941,
+   "dc_gain": 0.999557,
+   "cutoff_3db_cpp": 0.12725,
+   "cutoff_6db_cpp": 0.180366,
+   "incoherent_power_frac": 2e-06,
+   "anisotropy_weighted": 0.018145,
+   "anisotropy_max_in_passband": 0.155508,
+   "n_live_rings": 46
+  },
+  "2.50": {
+   "fitted_sigma": 1.3532,
+   "gauss_fit_rms_residual": 0.01731,
+   "dc_gain": 0.999083,
+   "cutoff_3db_cpp": 0.090099,
+   "cutoff_6db_cpp": 0.130069,
+   "incoherent_power_frac": 0.000417,
+   "anisotropy_weighted": 0.019706,
+   "anisotropy_max_in_passband": 0.080244,
+   "n_live_rings": 41
+  },
+  "3.00": {
+   "fitted_sigma": 1.9165,
+   "gauss_fit_rms_residual": 0.003927,
+   "dc_gain": 0.998369,
+   "cutoff_3db_cpp": 0.068215,
+   "cutoff_6db_cpp": 0.097708,
+   "incoherent_power_frac": 0.002577,
+   "anisotropy_weighted": 0.026127,
+   "anisotropy_max_in_passband": 0.128913,
+   "n_live_rings": 26
+  },
+  "3.50": {
+   "fitted_sigma": 2.6196,
+   "gauss_fit_rms_residual": 0.014475,
+   "dc_gain": 0.995964,
+   "cutoff_3db_cpp": 0.043988,
+   "cutoff_6db_cpp": 0.06432,
+   "incoherent_power_frac": 0.002232,
+   "anisotropy_weighted": 0.033754,
+   "anisotropy_max_in_passband": 0.089311,
+   "n_live_rings": 22
+  },
+  "4.00": {
+   "fitted_sigma": 4.0832,
+   "gauss_fit_rms_residual": 0.002862,
+   "dc_gain": 0.99262,
+   "cutoff_3db_cpp": 0.032175,
+   "cutoff_6db_cpp": 0.046052,
+   "incoherent_power_frac": 0.002917,
+   "anisotropy_weighted": 0.047767,
+   "anisotropy_max_in_passband": 0.13761,
+   "n_live_rings": 13
+  },
+  "4.50": {
+   "fitted_sigma": 5.5519,
+   "gauss_fit_rms_residual": 0.006072,
+   "dc_gain": 0.983076,
+   "cutoff_3db_cpp": 0.021722,
+   "cutoff_6db_cpp": 0.031665,
+   "incoherent_power_frac": 0.002697,
+   "anisotropy_weighted": 0.064324,
+   "anisotropy_max_in_passband": 0.124447,
+   "n_live_rings": 10
+  },
+  "5.00": {
+   "fitted_sigma": 8.3245,
+   "gauss_fit_rms_residual": 0.001206,
+   "dc_gain": 0.970078,
+   "cutoff_3db_cpp": 0.016404,
+   "cutoff_6db_cpp": 0.02322,
+   "incoherent_power_frac": 0.004218,
+   "anisotropy_weighted": 0.09267,
+   "anisotropy_max_in_passband": 0.228164,
+   "n_live_rings": 6
+  },
+  "5.50": {
+   "fitted_sigma": 11.2468,
+   "gauss_fit_rms_residual": 0.002911,
+   "dc_gain": 0.933425,
+   "cutoff_3db_cpp": 0.011945,
+   "cutoff_6db_cpp": 0.016896,
+   "incoherent_power_frac": 0.004201,
+   "anisotropy_weighted": 0.12199,
+   "anisotropy_max_in_passband": 0.232394,
+   "n_live_rings": 5
+  },
+  "6.00": {
+   "fitted_sigma": 16.7774,
+   "gauss_fit_rms_residual": 0.000769,
+   "dc_gain": 0.859877,
+   "cutoff_3db_cpp": 0.009249,
+   "cutoff_6db_cpp": 0.013107,
+   "incoherent_power_frac": 0.006837,
+   "anisotropy_weighted": 0.175852,
+   "anisotropy_max_in_passband": 0.439734,
+   "n_live_rings": 3
+  },
+  "6.50": {
+   "fitted_sigma": 26.095,
+   "gauss_fit_rms_residual": 0.004181,
+   "dc_gain": 0.50452,
+   "cutoff_3db_cpp": 0.008456,
+   "cutoff_6db_cpp": 0.011677,
+   "incoherent_power_frac": 0.00662,
+   "anisotropy_weighted": 0.347072,
+   "anisotropy_max_in_passband": 0.520022,
+   "n_live_rings": 3
+  },
+  "7.00": {
+   "fitted_sigma": 39.95,
+   "gauss_fit_rms_residual": 0.005274,
+   "dc_gain": 0.15377,
+   "cutoff_3db_cpp": 0.006679,
+   "cutoff_6db_cpp": 0.008642,
+   "incoherent_power_frac": 0.000396,
+   "anisotropy_weighted": 1.64842,
+   "anisotropy_max_in_passband": 1.945716,
+   "n_live_rings": 1
+  }
+ },
+ "sweep_pyramid": {
+  "0.00": {
+   "fitted_sigma": 0.8227,
+   "gauss_fit_rms_residual": 0.020101,
+   "dc_gain": 0.999653,
+   "cutoff_3db_cpp": 0.155658,
+   "cutoff_6db_cpp": 0.231239,
+   "incoherent_power_frac": 8e-06,
+   "anisotropy_weighted": 0.022096,
+   "anisotropy_max_in_passband": 0.352633,
+   "n_live_rings": 57
+  },
+  "0.50": {
+   "fitted_sigma": 1.0816,
+   "gauss_fit_rms_residual": 0.045127,
+   "dc_gain": 0.999146,
+   "cutoff_3db_cpp": 0.096777,
+   "cutoff_6db_cpp": 0.146056,
+   "incoherent_power_frac": 0.000289,
+   "anisotropy_weighted": 0.022521,
+   "anisotropy_max_in_passband": 0.206467,
+   "n_live_rings": 53
+  },
+  "1.00": {
+   "fitted_sigma": 1.8089,
+   "gauss_fit_rms_residual": 0.021284,
+   "dc_gain": 0.998241,
+   "cutoff_3db_cpp": 0.066863,
+   "cutoff_6db_cpp": 0.097907,
+   "incoherent_power_frac": 0.0019,
+   "anisotropy_weighted": 0.024805,
+   "anisotropy_max_in_passband": 0.066846,
+   "n_live_rings": 34
+  },
+  "1.50": {
+   "fitted_sigma": 2.5617,
+   "gauss_fit_rms_residual": 0.013968,
+   "dc_gain": 0.996248,
+   "cutoff_3db_cpp": 0.045693,
+   "cutoff_6db_cpp": 0.066595,
+   "incoherent_power_frac": 0.002295,
+   "anisotropy_weighted": 0.032264,
+   "anisotropy_max_in_passband": 0.088792,
+   "n_live_rings": 23
+  },
+  "2.00": {
+   "fitted_sigma": 3.7722,
+   "gauss_fit_rms_residual": 0.00618,
+   "dc_gain": 0.992804,
+   "cutoff_3db_cpp": 0.033234,
+   "cutoff_6db_cpp": 0.048347,
+   "incoherent_power_frac": 0.003333,
+   "anisotropy_weighted": 0.044421,
+   "anisotropy_max_in_passband": 0.105711,
+   "n_live_rings": 14
+  },
+  "2.50": {
+   "fitted_sigma": 5.1916,
+   "gauss_fit_rms_residual": 0.006587,
+   "dc_gain": 0.984986,
+   "cutoff_3db_cpp": 0.023115,
+   "cutoff_6db_cpp": 0.033707,
+   "incoherent_power_frac": 0.003517,
+   "anisotropy_weighted": 0.060844,
+   "anisotropy_max_in_passband": 0.127822,
+   "n_live_rings": 11
+  },
+  "3.00": {
+   "fitted_sigma": 7.5778,
+   "gauss_fit_rms_residual": 0.002992,
+   "dc_gain": 0.971735,
+   "cutoff_3db_cpp": 0.017193,
+   "cutoff_6db_cpp": 0.024735,
+   "incoherent_power_frac": 0.004821,
+   "anisotropy_weighted": 0.084306,
+   "anisotropy_max_in_passband": 0.186082,
+   "n_live_rings": 7
+  },
+  "3.50": {
+   "fitted_sigma": 10.3561,
+   "gauss_fit_rms_residual": 0.003196,
+   "dc_gain": 0.944515,
+   "cutoff_3db_cpp": 0.012791,
+   "cutoff_6db_cpp": 0.017931,
+   "incoherent_power_frac": 0.005358,
+   "anisotropy_weighted": 0.113233,
+   "anisotropy_max_in_passband": 0.244726,
+   "n_live_rings": 6
+  },
+  "4.00": {
+   "fitted_sigma": 14.3768,
+   "gauss_fit_rms_residual": 0.001214,
+   "dc_gain": 0.919094,
+   "cutoff_3db_cpp": 0.010279,
+   "cutoff_6db_cpp": 0.014495,
+   "incoherent_power_frac": 0.007749,
+   "anisotropy_weighted": 0.148767,
+   "anisotropy_max_in_passband": 0.33749,
+   "n_live_rings": 4
+  }
+ }
+}

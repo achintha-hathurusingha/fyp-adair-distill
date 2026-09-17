@@ -672,6 +672,42 @@ ARMS: dict[str, dict] = {
                  "deep_clamp_bound": 32.0},
               "config": "configs/train/s30_max.yaml",
               "desc": "S3.0: w32 + MDTA at the measured stages + 180k; beat-the-teacher arm"},
+    # The collaborator's PAFB as designed. NOT export-legal (Softmax FORBIDDEN
+    # + 4 UNKNOWN ops); run as a science arm, precedent S30-MAX. Bar: derain
+    # >= 36.44 against the S11-W24-KD 3-seed mean of 36.1428.
+    "S31-PAFB": {"norm": {"arch": "student_v3", "width": 24,
+                 "pafb_spatial": False,
+                 "enc_blk_nums": [2, 2, 4, 8], "middle_blk_num": 12,
+                 "dec_blk_nums": [2, 2, 2, 2],
+                 "use_dcp_prior": True, "use_strip_pool": True,
+                 "use_oriented_streak": True,
+                 "pafb_stages": ["dec1", "dec2", "dec3"],
+                 "pafb_para1_init": 1.0e-3,
+                 "pafb_feat_sizes": {"dec1": 32, "dec2": 64, "dec3": 128},
+                 "norm_type": "layernorm2d",
+                 "full_res_norm_type": "affine_clamp",
+                 "clamp_bound": 8.0, "enc_clamp_stages": [3],
+                 "deep_clamp_bound": 32.0},
+              "config": "configs/train/s31_pafb.yaml",
+              "desc": "S3.1: collaborator PAFB, scalar cutoff, as designed"},
+    # Same block, per-pixel cutoff map. OUR DEVIATION -- the source design
+    # rules per-pixel cutoffs out on scope grounds. Verified to differ from
+    # S31 in exactly one property (bitwise identical with a constant map).
+    "S32-PAFB-SP": {"norm": {"arch": "student_v3", "width": 24,
+                 "pafb_spatial": True,
+                 "enc_blk_nums": [2, 2, 4, 8], "middle_blk_num": 12,
+                 "dec_blk_nums": [2, 2, 2, 2],
+                 "use_dcp_prior": True, "use_strip_pool": True,
+                 "use_oriented_streak": True,
+                 "pafb_stages": ["dec1", "dec2", "dec3"],
+                 "pafb_para1_init": 1.0e-3,
+                 "pafb_feat_sizes": {"dec1": 32, "dec2": 64, "dec3": 128},
+                 "norm_type": "layernorm2d",
+                 "full_res_norm_type": "affine_clamp",
+                 "clamp_bound": 8.0, "enc_clamp_stages": [3],
+                 "deep_clamp_bound": 32.0},
+              "config": "configs/train/s32_pafb_sp.yaml",
+              "desc": "S3.2: PAFB with a per-pixel cutoff map; control S31-PAFB"},
     # The single-task derain control at our REAL width. Every single-task
     # derain arm in this project is w16 (7,447,331 params), so the 1.967 dB
     # interference figure motivating S21-DLW is a w16 number applied to a w24

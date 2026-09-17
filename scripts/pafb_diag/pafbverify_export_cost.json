@@ -1,0 +1,173 @@
+{
+ "baseline": {
+  "params": 16632387,
+  "arch_width": 24,
+  "hist": {
+   "Identity": 206,
+   "Constant": 643,
+   "Mod": 4,
+   "Sub": 73,
+   "Unsqueeze": 4,
+   "Concat": 6,
+   "Shape": 73,
+   "Gather": 73,
+   "Cast": 2,
+   "ConstantOfShape": 1,
+   "Reshape": 2,
+   "Slice": 147,
+   "Transpose": 1,
+   "Pad": 1,
+   "Split": 1,
+   "Relu": 4,
+   "MaxPool": 1,
+   "Conv": 250,
+   "Mul": 398,
+   "Add": 291,
+   "Clip": 24,
+   "Div": 136,
+   "GlobalAveragePool": 38,
+   "ReduceMean": 132,
+   "Pow": 64,
+   "Sqrt": 64,
+   "DepthToSpace": 4,
+   "Sigmoid": 2
+  },
+  "n_op_types": 28,
+  "cache_matches_fresh_export": true,
+  "cache_diff": {}
+ },
+ "pafb_standalone": {
+  "pooling": {
+   "hist": {
+    "Shape": 8,
+    "Constant": 136,
+    "Slice": 22,
+    "Concat": 21,
+    "Resize": 5,
+    "Conv": 19,
+    "GlobalAveragePool": 2,
+    "Relu": 3,
+    "Softmax": 1,
+    "Gather": 2,
+    "ConstantOfShape": 10,
+    "Reshape": 19,
+    "Transpose": 9,
+    "Cast": 13,
+    "Pad": 9,
+    "AveragePool": 4,
+    "Unsqueeze": 10,
+    "Mul": 13,
+    "Equal": 1,
+    "Where": 1,
+    "Expand": 1,
+    "Add": 10,
+    "Sub": 1,
+    "ReduceMax": 2,
+    "ReduceMean": 1,
+    "Sigmoid": 2
+   },
+   "op_types_NOT_in_w24_baseline": [
+    "AveragePool",
+    "Equal",
+    "Expand",
+    "ReduceMax",
+    "Resize",
+    "Softmax",
+    "Where"
+   ],
+   "Softmax_count": 1,
+   "Div_count": 0,
+   "baseline_Div_count": 136,
+   "Resize_count": 5,
+   "baseline_Resize_count": 0
+  },
+  "pyramid": {
+   "hist": {
+    "Shape": 8,
+    "Constant": 91,
+    "Slice": 16,
+    "Concat": 18,
+    "Resize": 6,
+    "Conv": 15,
+    "GlobalAveragePool": 2,
+    "Relu": 3,
+    "Softmax": 1,
+    "Gather": 2,
+    "ConstantOfShape": 5,
+    "Reshape": 10,
+    "Transpose": 5,
+    "Cast": 10,
+    "Pad": 5,
+    "AveragePool": 4,
+    "Unsqueeze": 10,
+    "Mul": 9,
+    "Add": 7,
+    "Sub": 1,
+    "ReduceMax": 2,
+    "ReduceMean": 1,
+    "Sigmoid": 2
+   },
+   "op_types_NOT_in_w24_baseline": [
+    "AveragePool",
+    "ReduceMax",
+    "Resize",
+    "Softmax"
+   ],
+   "Softmax_count": 1,
+   "Div_count": 0,
+   "baseline_Div_count": 136,
+   "Resize_count": 6,
+   "baseline_Resize_count": 0
+  }
+ },
+ "cost": {
+  "pooling_dim24_128": {
+   "params": 2690,
+   "flops_fwd": 106974592,
+   "macs": 53487296,
+   "macs_per_px_per_ch": 136.03
+  },
+  "pooling_dim24_256": {
+   "params": 2690,
+   "flops_fwd": 427897216,
+   "macs": 213948608,
+   "macs_per_px_per_ch": 136.02
+  },
+  "pooling_dim48_128": {
+   "params": 9074,
+   "flops_fwd": 323985184,
+   "macs": 161992592,
+   "macs_per_px_per_ch": 205.98
+  },
+  "pooling_dim48_256": {
+   "params": 9074,
+   "flops_fwd": 1295935264,
+   "macs": 647967632,
+   "macs_per_px_per_ch": 205.98
+  },
+  "pyramid_dim24_128": {
+   "params": 2681,
+   "flops_fwd": 90496366,
+   "macs": 45248183,
+   "macs_per_px_per_ch": 115.07
+  },
+  "pyramid_dim24_256": {
+   "params": 2681,
+   "flops_fwd": 361984366,
+   "macs": 180992183,
+   "macs_per_px_per_ch": 115.07
+  },
+  "pyramid_dim48_128": {
+   "params": 9056,
+   "flops_fwd": 291028732,
+   "macs": 145514366,
+   "macs_per_px_per_ch": 185.03
+  },
+  "pyramid_dim48_256": {
+   "params": 9056,
+   "flops_fwd": 1164109564,
+   "macs": 582054782,
+   "macs_per_px_per_ch": 185.03
+  }
+ }
+}

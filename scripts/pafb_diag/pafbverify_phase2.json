@@ -1,0 +1,136 @@
+{
+ "AC1_AC2_AC5c_vendor_identity": {
+  "pyramid_max_abs_diff": 0.0,
+  "poolbank_pure_max_abs_diff": 0.0,
+  "poolbank_blur_max_abs_diff": 0.0,
+  "poolbank_blur2_max_abs_diff": 0.0,
+  "blur_kernel_max_abs_diff_vs_binomial": 0.0,
+  "blur_kernel_is_buffer_not_param": true,
+  "blur_kernel_requires_grad": false
+ },
+ "AC10_determinism_same_mode": {
+  "keys_differ": false,
+  "n_tensors": 12,
+  "max_abs_diff": 0.0,
+  "worst_key": null
+ },
+ "AC6b_state_dict_scalar_vs_spatial": {
+  "keys_differ": false,
+  "n_tensors": 12,
+  "max_abs_diff": 0.0,
+  "worst_key": null
+ },
+ "AC6b_param_counts": {
+  "scalar": 9074,
+  "spatial": 9074
+ },
+ "AC6_mode_separation": {
+  "A_random_input_modes_differ_maxabs": 0.0,
+  "B_flip_flag_on_spatial_equals_scalar_maxabs": 0.0,
+  "C_constant_cutoff_map_modes_agree_maxabs": 0.0,
+  "C_spatial_weightmap_shape": [
+   2,
+   8,
+   64,
+   64
+  ],
+  "C_spatial_weightmap_spatial_std": 0.0,
+  "D_zero_input_modes_agree_maxabs": 0.0,
+  "E_scalar_weight_shape": [
+   2,
+   8,
+   1,
+   1
+  ],
+  "E_spatial_weight_shape": [
+   2,
+   8,
+   64,
+   64
+  ],
+  "E_weights_sum_to_one_scalar_maxdev": 1.1920928955078125e-07,
+  "E_weights_sum_to_one_spatial_maxdev": 2.384185791015625e-07
+ },
+ "AC4_AC5_identity_and_gradients": {
+  "scalar": {
+   "identity_at_init_maxabs_out_minus_y": 0.0,
+   "init_zero_grad_params": [
+    "block.mining.proj.weight",
+    "block.mining.rate.0.weight",
+    "block.mining.rate.2.weight",
+    "block.spatial_gate.spatial.weight",
+    "block.channel_gate.mlp.0.weight",
+    "block.channel_gate.mlp.2.weight",
+    "block.proj.weight",
+    "block.proj.bias",
+    "block.fuse.weight"
+   ],
+   "init_live_grad_params": [
+    "block.para1",
+    "block.para2"
+   ],
+   "para1_nonzero_n_params": 11,
+   "para1_nonzero_DEAD_params": [],
+   "para1_nonzero_min_grad": 4.522414734364766e-11,
+   "para1_absmax_after_1_step": 0.0009999978356063366,
+   "dead_params_after_1_step": []
+  },
+  "spatial": {
+   "identity_at_init_maxabs_out_minus_y": 0.0,
+   "init_zero_grad_params": [
+    "block.mining.proj.weight",
+    "block.mining.rate.0.weight",
+    "block.mining.rate.2.weight",
+    "block.spatial_gate.spatial.weight",
+    "block.channel_gate.mlp.0.weight",
+    "block.channel_gate.mlp.2.weight",
+    "block.proj.weight",
+    "block.proj.bias",
+    "block.fuse.weight"
+   ],
+   "init_live_grad_params": [
+    "block.para1",
+    "block.para2"
+   ],
+   "para1_nonzero_n_params": 11,
+   "para1_nonzero_DEAD_params": [],
+   "para1_nonzero_min_grad": 6.6918444119323794e-09,
+   "para1_absmax_after_1_step": 0.0009999979520216584,
+   "dead_params_after_1_step": []
+  }
+ },
+ "AC3_dc_gain": {
+  "scalar_softmax": {
+   "low_minus_feat_maxabs_on_constant": 1.1920928955078125e-07,
+   "high_maxabs_on_constant": 1.1920928955078125e-07,
+   "weights_sum_maxdev": 1.1920928955078125e-07
+  },
+  "scalar_expdiv": {
+   "low_minus_feat_maxabs_on_constant": 1.1920928955078125e-07,
+   "high_maxabs_on_constant": 1.1920928955078125e-07,
+   "weights_sum_maxdev": 1.1920928955078125e-07
+  },
+  "spatial_softmax": {
+   "low_minus_feat_maxabs_on_constant": 1.1920928955078125e-07,
+   "high_maxabs_on_constant": 1.1920928955078125e-07,
+   "weights_sum_maxdev": 1.1920928955078125e-07
+  },
+  "spatial_expdiv": {
+   "low_minus_feat_maxabs_on_constant": 1.1920928955078125e-07,
+   "high_maxabs_on_constant": 1.1920928955078125e-07,
+   "weights_sum_maxdev": 1.1920928955078125e-07
+  }
+ },
+ "weight_norm_softmax_vs_expdiv": {
+  "max_abs_diff": 5.960464477539063e-08,
+  "max_abs_diff_extreme_logits": 5.960464477539063e-08
+ },
+ "feat_size_small_map_behaviour": {
+  "16x16_no_feat_size": "OK",
+  "16x16_with_feat_size": "OK",
+  "17x9_no_feat_size": "RAISED: RuntimeError: Given input size: (48x2x1). Calculated output size: (48x1x0). Output size is too small",
+  "17x9_with_feat_size": "OK",
+  "8x8_no_feat_size": "RAISED: RuntimeError: Given input size: (48x1x1). Calculated output size: (48x0x0). Output size is too small",
+  "8x8_with_feat_size": "OK"
+ }
+}

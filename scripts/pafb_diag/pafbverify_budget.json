@@ -1,0 +1,112 @@
+{
+ "baseline": {
+  "params": 16632387,
+  "macs_256": 9327500000.0,
+  "budget_params_pct": 2.0,
+  "budget_macs_pct": 8.0
+ },
+ "per_insertion_point": {
+  "dec0": {
+   "scalar": {
+    "dim": 192,
+    "size": 32,
+    "params": 125858,
+    "macs": 125145536,
+    "pct_params": 0.7567,
+    "pct_macs": 1.3417
+   },
+   "spatial_rate_head": {
+    "params": 125858,
+    "macs": 130055936,
+    "pct_params": 0.7567,
+    "pct_macs": 1.3943,
+    "macs_delta_vs_scalar": 4910400,
+    "macs_ratio_vs_scalar": 1.0392
+   }
+  },
+  "dec1": {
+   "scalar": {
+    "dim": 96,
+    "size": 64,
+    "params": 33026,
+    "macs": 137221088,
+    "pct_params": 0.1986,
+    "pct_macs": 1.4711
+   },
+   "spatial_rate_head": {
+    "params": 33026,
+    "macs": 142331648,
+    "pct_params": 0.1986,
+    "pct_macs": 1.5259,
+    "macs_delta_vs_scalar": 5110560,
+    "macs_ratio_vs_scalar": 1.0372
+   }
+  },
+  "dec2": {
+   "scalar": {
+    "dim": 48,
+    "size": 128,
+    "params": 9074,
+    "macs": 161992592,
+    "pct_params": 0.0546,
+    "pct_macs": 1.7367
+   },
+   "spatial_rate_head": {
+    "params": 9074,
+    "macs": 167497280,
+    "pct_params": 0.0546,
+    "pct_macs": 1.7957,
+    "macs_delta_vs_scalar": 5504688,
+    "macs_ratio_vs_scalar": 1.034
+   }
+  },
+  "dec3": {
+   "scalar": {
+    "dim": 24,
+    "size": 256,
+    "params": 2690,
+    "macs": 213948608,
+    "pct_params": 0.0162,
+    "pct_macs": 2.2937
+   },
+   "spatial_rate_head": {
+    "params": 2690,
+    "macs": 220239968,
+    "pct_params": 0.0162,
+    "pct_macs": 2.3612,
+    "macs_delta_vs_scalar": 6291360,
+    "macs_ratio_vs_scalar": 1.0294
+   }
+  }
+ },
+ "totals": {
+  "adair_3x_dec0_1_2_scalar": {
+   "params": 167958,
+   "macs": 424359216,
+   "pct_params": 1.0098,
+   "pct_macs": 4.5495,
+   "within_budget": true
+  },
+  "adair_3x_dec0_1_2_spatial_rate_head": {
+   "params": 167958,
+   "macs": 439884864,
+   "pct_params": 1.0098,
+   "pct_macs": 4.716,
+   "within_budget": true
+  },
+  "all_4_scalar": {
+   "params": 170648,
+   "macs": 638307824,
+   "pct_params": 1.026,
+   "pct_macs": 6.8433,
+   "within_budget": true
+  },
+  "all_4_spatial_rate_head": {
+   "params": 170648,
+   "macs": 660124832,
+   "pct_params": 1.026,
+   "pct_macs": 7.0772,
+   "within_budget": true
+  }
+ }
+}

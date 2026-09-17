@@ -1,0 +1,348 @@
+{
+ "AC6_mode_separation_para1_LIVE": {
+  "A_random_input_modes_DIFFER_maxabs": 0.0056343674659729,
+  "A_relative_rms": 0.0002588939678389579,
+  "B_flip_one_flag_equals_scalar_maxabs": 0.0,
+  "C_constant_cutoff_map_modes_AGREE_maxabs": 0.0,
+  "C_spatial_weightmap_spatial_std": 0.0,
+  "D_zero_input_modes_agree_maxabs": 0.0,
+  "E_spatial_weightmap_std_over_space": 0.011609062552452087,
+  "E_spatial_weightmap_mean_range": [
+   0.06093234568834305,
+   0.2498088777065277
+  ],
+  "F_scalar_recon_low_plus_high_minus_feat_maxabs": 2.384185791015625e-07,
+  "F_spatial_recon_low_plus_high_minus_feat_maxabs": 2.384185791015625e-07
+ },
+ "smallest_gradients": {
+  "scalar": {
+   "block.mining.rate.2.weight": 4.522414734364766e-11,
+   "block.mining.rate.0.weight": 5.46218105468288e-11,
+   "block.channel_gate.mlp.2.weight": 1.519984849096545e-08,
+   "block.channel_gate.mlp.0.weight": 2.4604920767501426e-08
+  },
+  "spatial": {
+   "block.mining.rate.2.weight": 6.6918444119323794e-09,
+   "block.mining.rate.0.weight": 9.493550834349662e-09,
+   "block.channel_gate.mlp.2.weight": 1.577151209630756e-08,
+   "block.channel_gate.mlp.0.weight": 2.4358410399827335e-08
+  }
+ },
+ "onnx": {
+  "scalar_softmax": {
+   "hist": {
+    "Shape": 8,
+    "Constant": 136,
+    "Slice": 22,
+    "Concat": 21,
+    "Resize": 5,
+    "Conv": 19,
+    "GlobalAveragePool": 2,
+    "Relu": 3,
+    "Softmax": 1,
+    "Gather": 2,
+    "ConstantOfShape": 10,
+    "Reshape": 19,
+    "Transpose": 9,
+    "Cast": 13,
+    "Pad": 9,
+    "AveragePool": 4,
+    "Unsqueeze": 10,
+    "Mul": 13,
+    "Equal": 1,
+    "Where": 1,
+    "Expand": 1,
+    "Add": 10,
+    "Sub": 1,
+    "ReduceMax": 2,
+    "ReduceMean": 1,
+    "Sigmoid": 2
+   },
+   "new_op_types": [
+    "AveragePool",
+    "Equal",
+    "Expand",
+    "ReduceMax",
+    "Resize",
+    "Softmax",
+    "Where"
+   ],
+   "classification": {
+    "AveragePool": "SUPPORTED",
+    "Equal": "UNKNOWN",
+    "Expand": "UNKNOWN",
+    "ReduceMax": "UNKNOWN",
+    "Resize": "SUPPORTED",
+    "Softmax": "FORBIDDEN",
+    "Where": "UNKNOWN"
+   },
+   "n_FORBIDDEN": 1,
+   "n_UNKNOWN": 4,
+   "gate_verdict": "FAIL",
+   "int8_caution_growth": {
+    "ReduceMean": [
+     132,
+     1
+    ],
+    "Slice": [
+     147,
+     22
+    ]
+   }
+  },
+  "scalar_expdiv": {
+   "hist": {
+    "Shape": 8,
+    "Constant": 137,
+    "Slice": 22,
+    "Concat": 21,
+    "Resize": 5,
+    "Conv": 19,
+    "GlobalAveragePool": 2,
+    "Relu": 3,
+    "ReduceMax": 3,
+    "Sub": 2,
+    "Exp": 1,
+    "ReduceSum": 1,
+    "Div": 1,
+    "Gather": 2,
+    "ConstantOfShape": 10,
+    "Reshape": 19,
+    "Transpose": 9,
+    "Cast": 13,
+    "Pad": 9,
+    "AveragePool": 4,
+    "Unsqueeze": 10,
+    "Mul": 13,
+    "Equal": 1,
+    "Where": 1,
+    "Expand": 1,
+    "Add": 10,
+    "ReduceMean": 1,
+    "Sigmoid": 2
+   },
+   "new_op_types": [
+    "AveragePool",
+    "Equal",
+    "Exp",
+    "Expand",
+    "ReduceMax",
+    "ReduceSum",
+    "Resize",
+    "Where"
+   ],
+   "classification": {
+    "AveragePool": "SUPPORTED",
+    "Equal": "UNKNOWN",
+    "Exp": "UNKNOWN",
+    "Expand": "UNKNOWN",
+    "ReduceMax": "UNKNOWN",
+    "ReduceSum": "UNKNOWN",
+    "Resize": "SUPPORTED",
+    "Where": "UNKNOWN"
+   },
+   "n_FORBIDDEN": 0,
+   "n_UNKNOWN": 6,
+   "gate_verdict": "FAIL",
+   "int8_caution_growth": {
+    "Div": [
+     136,
+     1
+    ],
+    "ReduceMean": [
+     132,
+     1
+    ],
+    "Slice": [
+     147,
+     22
+    ]
+   }
+  },
+  "spatial_softmax": {
+   "hist": {
+    "Shape": 8,
+    "Constant": 136,
+    "Slice": 22,
+    "Concat": 21,
+    "Resize": 5,
+    "Conv": 19,
+    "Relu": 3,
+    "Softmax": 1,
+    "Gather": 2,
+    "ConstantOfShape": 10,
+    "Reshape": 19,
+    "Transpose": 9,
+    "Cast": 13,
+    "Pad": 9,
+    "AveragePool": 4,
+    "Unsqueeze": 10,
+    "GlobalAveragePool": 2,
+    "Mul": 13,
+    "Equal": 1,
+    "Where": 1,
+    "Expand": 1,
+    "Add": 10,
+    "Sub": 1,
+    "ReduceMax": 2,
+    "ReduceMean": 1,
+    "Sigmoid": 2
+   },
+   "new_op_types": [
+    "AveragePool",
+    "Equal",
+    "Expand",
+    "ReduceMax",
+    "Resize",
+    "Softmax",
+    "Where"
+   ],
+   "classification": {
+    "AveragePool": "SUPPORTED",
+    "Equal": "UNKNOWN",
+    "Expand": "UNKNOWN",
+    "ReduceMax": "UNKNOWN",
+    "Resize": "SUPPORTED",
+    "Softmax": "FORBIDDEN",
+    "Where": "UNKNOWN"
+   },
+   "n_FORBIDDEN": 1,
+   "n_UNKNOWN": 4,
+   "gate_verdict": "FAIL",
+   "int8_caution_growth": {
+    "ReduceMean": [
+     132,
+     1
+    ],
+    "Slice": [
+     147,
+     22
+    ]
+   }
+  },
+  "spatial_expdiv": {
+   "hist": {
+    "Shape": 8,
+    "Constant": 137,
+    "Slice": 22,
+    "Concat": 21,
+    "Resize": 5,
+    "Conv": 19,
+    "Relu": 3,
+    "ReduceMax": 3,
+    "Sub": 2,
+    "Exp": 1,
+    "ReduceSum": 1,
+    "Div": 1,
+    "Gather": 2,
+    "ConstantOfShape": 10,
+    "Reshape": 19,
+    "Transpose": 9,
+    "Cast": 13,
+    "Pad": 9,
+    "AveragePool": 4,
+    "Unsqueeze": 10,
+    "GlobalAveragePool": 2,
+    "Mul": 13,
+    "Equal": 1,
+    "Where": 1,
+    "Expand": 1,
+    "Add": 10,
+    "ReduceMean": 1,
+    "Sigmoid": 2
+   },
+   "new_op_types": [
+    "AveragePool",
+    "Equal",
+    "Exp",
+    "Expand",
+    "ReduceMax",
+    "ReduceSum",
+    "Resize",
+    "Where"
+   ],
+   "classification": {
+    "AveragePool": "SUPPORTED",
+    "Equal": "UNKNOWN",
+    "Exp": "UNKNOWN",
+    "Expand": "UNKNOWN",
+    "ReduceMax": "UNKNOWN",
+    "ReduceSum": "UNKNOWN",
+    "Resize": "SUPPORTED",
+    "Where": "UNKNOWN"
+   },
+   "n_FORBIDDEN": 0,
+   "n_UNKNOWN": 6,
+   "gate_verdict": "FAIL",
+   "int8_caution_growth": {
+    "Div": [
+     136,
+     1
+    ],
+    "ReduceMean": [
+     132,
+     1
+    ],
+    "Slice": [
+     147,
+     22
+    ]
+   }
+  },
+  "AC6c_optype_set_equal_softmax": {
+   "equal": true,
+   "only_scalar": [],
+   "only_spatial": []
+  },
+  "AC6c_optype_set_equal_expdiv": {
+   "equal": true,
+   "only_scalar": [],
+   "only_spatial": []
+  }
+ },
+ "cost": {
+  "scalar": {
+   "per_point": {
+    "dec0": {
+     "params": 125858,
+     "macs": 125145536
+    },
+    "dec1": {
+     "params": 33026,
+     "macs": 137221088
+    },
+    "dec2": {
+     "params": 9074,
+     "macs": 161992592
+    }
+   },
+   "total_params": 167958,
+   "total_macs": 424359216,
+   "pct_params": 1.0098,
+   "pct_macs": 4.5495,
+   "within_budget_2pct_8pct": true
+  },
+  "spatial": {
+   "per_point": {
+    "dec0": {
+     "params": 125858,
+     "macs": 130055936
+    },
+    "dec1": {
+     "params": 33026,
+     "macs": 142331648
+    },
+    "dec2": {
+     "params": 9074,
+     "macs": 167497280
+    }
+   },
+   "total_params": 167958,
+   "total_macs": 439884864,
+   "pct_params": 1.0098,
+   "pct_macs": 4.716,
+   "within_budget_2pct_8pct": true
+  },
+  "macs_ratio_spatial_over_scalar": 1.0366
+ }
+}

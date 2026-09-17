@@ -51,6 +51,37 @@ CONTROL_SEED1 = "runs/s11_w24_kd_s1/*/*/history.json"
 
 #: the live experiment only. Retired arms are deliberately absent.
 ARMS = [
+    ("S31-PAFB", "#0d9488",
+     "the collaborator's pyramid block, as designed",
+     "LIVE on qbits. Minura/Spatial-Lowpass-Filter's Pyramid Adaptive Frequency Block, "
+     "ported BIT-IDENTICALLY (max abs output difference 0.0 against the original) and "
+     "wired at the three decoder sites AdaIR-style. It replaces AdaIR's FFT-based FMiM "
+     "with a pyramid low-pass built only from a fixed depthwise Gaussian, AvgPool2d and "
+     "static bilinear interpolation. Independent characterisation confirms the primitive: "
+     "level-to-sigma holds to 1.1% (measured 1.945/3.947/7.918/15.835 vs a claimed "
+     "2/4/8/16), DC gain is exactly 1.0 to 1.19e-7 (the INT8-overflow guarantee), and "
+     "under deployment padding it is 5.7x MORE shift-invariant than an exact Gaussian. "
+     "Legalised from FAIL to CONDITIONAL: new ONNX op types 7 -> 2, with Softmax, "
+     "ReduceMax, Equal, Expand and Where all eliminated -- two of the three substitutions "
+     "BITWISE EXACT. +0.897% params. HONEST EXPECTATION, recorded first: five frequency "
+     "blocks here have all returned null, and AdaIR's own FMiM -- the module this "
+     "reimplements -- measures +0.056 dB against its paper's claimed +1.58. This is a fair "
+     "test of a careful implementation, not a prediction. BAR: derain >= 36.44.", 90000),
+    ("S32-PAFB-SP", "#b5179e",
+     "same block, per-pixel cutoff map",
+     "LIVE on qbits. Byte-identical to S31 except one line: the cutoff head's global "
+     "average pool is removed, so the cutoff becomes a per-pixel H x W map instead of one "
+     "scalar per image. Same convolutions, same parameter count (16,781,583 both), same "
+     "normalisation, same branch bank. The one-variable property is independently "
+     "verified, not asserted: flipping the flag reproduces the other mode BITWISE, and a "
+     "spatially-CONSTANT cutoff map makes the modes agree BITWISE. THIS IS OUR DEVIATION "
+     "-- the source design rules per-pixel cutoffs out explicitly on scope grounds, so "
+     "credit and blame differ from S31. Why test it anyway: our oracle puts per-patch "
+     "SPATIAL adaptation at 2.24 of 3.48 dB on derain against a band-gate ceiling of 0.87, "
+     "and a per-pixel cutoff is the closest thing in this block to that operator. RISK, "
+     "recorded before the run: the two arms start 2.6e-4 apart in relative RMS, so any "
+     "difference must be LEARNED, and against a single-draw SE of 0.284 dB they may return "
+     "a sub-floor difference. Its control is S31-PAFB, not the baseline.", 90000),
     ("S30-MAX", "#b5179e",
      "beat the teacher -- NPU legality set aside",
      "LIVE on qbits. The composition arm. Every path to closing our 2.418 dB derain deficit "

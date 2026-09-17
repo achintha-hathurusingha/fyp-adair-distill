@@ -54,6 +54,16 @@ ARMS = {
              "interference-based intervention was aimed at nothing."),
         test=lambda g: None),
     # STOPPED at 48,000, negative. total lowered so the watcher writes its note.
+    "S31-PAFB": dict(
+        glob="runs/s31_pafb/*/*", host="qbits", total=90000,
+        bar=("PER-TASK bars against the S11-W24-KD 3-seed control (denoise 30.9449, derain 36.1428, dehaze 29.9958). PRIMARY derain >= 36.44 (+0.30, 3.2 SE). GUARD denoise >= 30.93. GUARD dehaze >= 29.70 (inside its 0.622 floor). NOT export-legal in the strict sense -- the gate returns CONDITIONAL, not PASS, on AveragePool/Resize plus a MAC overshoot that is a 256-vs-128 export-resolution artefact. The SCALAR-cutoff arm: the collaborator's PAFB as designed."),
+        test=lambda g: g["dr"] >= 36.44 and g["dn"] >= 30.93 and g["dh"] >= 29.70),
+    "S32-PAFB-SP": dict(
+        glob="runs/s32_pafb_sp/*/*", host="qbits", total=90000,
+        bar=("PER-TASK bars against the S11-W24-KD 3-seed control (denoise 30.9449, derain 36.1428, dehaze 29.9958). PRIMARY derain >= 36.44 (+0.30, 3.2 SE). GUARD denoise >= 30.93. GUARD dehaze >= 29.70 (inside its 0.622 floor). NOT export-legal in the strict sense -- the gate returns CONDITIONAL, not PASS, on AveragePool/Resize plus a MAC overshoot that is a 256-vs-128 export-resolution artefact. The PER-PIXEL cutoff arm, OUR deviation -- the source design "
+             "rules per-pixel cutoffs out on scope grounds. Its control is "
+             "S31-PAFB, not the baseline."),
+        test=lambda g: g["dr"] >= 36.44 and g["dn"] >= 30.93 and g["dh"] >= 29.70),
     "S30-MAX": dict(
         glob="runs/s30_max/*/*", host="qbits", total=180000,
         bar=("PER-TASK bars, deliberately not a mean-gap bar -- the 3-task mean "

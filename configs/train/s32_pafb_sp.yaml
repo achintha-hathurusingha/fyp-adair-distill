@@ -1,0 +1,198 @@
+# ############################################################################
+# S32-PAFB-SP -- the same block with a PER-PIXEL cutoff map. OUR DEVIATION.
+#
+# Byte-identical to S31 in every respect except one line: the cutoff head's
+# global average pool is removed, so `rate(feat)` returns (B,L,H,W) instead of
+# (B,L,1,1). Same convolutions, same parameter tensors and counts, same
+# normalisation, same branch bank, same `high = feat - low`.
+#
+# The one-variable claim is independently verified, not asserted: flipping the
+# flag reproduces the other mode BITWISE (0.0); a spatially-CONSTANT cutoff map
+# makes the two modes agree BITWISE; state_dicts are bitwise equal; parameter
+# counts are identical at 9,074. A trap worth recording -- run that check at
+# upstream's para1_init=0.0 and the block is an exact identity, so both modes
+# return the input and every comparison passes VACUOUSLY. It was confirmed at
+# para1=1.0, where the modes genuinely differ by 5.63e-3 max abs.
+#
+# THIS IS A DEVIATION FROM THE SOURCE DESIGN, and must be reported as ours. The
+# author ruled per-pixel cutoffs out explicitly in research/design-audit.md
+# Part 3: "Per-pixel cutoffs would EXCEED the module being replaced ... do not
+# build it into this block." That is a scope decision, not a finding that it
+# fails, so testing it is legitimate -- but the credit and the blame differ.
+#
+# WHY IT IS WORTH TESTING. Our oracle measurements put per-patch SPATIAL
+# adaptation at 2.24 of 3.48 dB on derain against a band-gate ceiling of 0.87.
+# A per-pixel cutoff is the closest thing in this block to that operator.
+#
+# TWO RISKS, both recorded before the run. The modes start almost identical --
+# 2.59e-4 relative RMS at init -- so any difference must be LEARNED, and against
+# a single-draw SE of 0.284 dB two arms this close may return a sub-floor
+# difference. And the spatial cutoff head receives a ~150x STRONGER gradient
+# than the scalar one (6.7e-9 vs 4.5e-11), which is a difference between the
+# arms other than the one the experiment intends to isolate.
+#
+# NOT EXPORT-LEGAL, deliberately and with precedent. scripts/block_export_gate.py
+# returns FAIL in all four of the block's configurations: with softmax it adds
+# 1 FORBIDDEN op (Softmax) and 4 UNKNOWN (ReduceMax, Equal, Expand, Where); with
+# expdiv it trades the forbidden one for two further unknowns. S30-MAX set the
+# precedent -- MDTA emits Softmax AND MatMul and was run with legality set aside.
+# These arms answer a SCIENCE question, separable from whether the block ships.
+# Three of the five illegal ops have a cheap local fix with precedent in this
+# repo (drop the global branch's .expand(), which this repo already records as
+# an unsupported lowering; and use mean-only gates, as separable_band_gate.py
+# already does to avoid ReduceMax). Softmax is the one genuinely open op. None
+# of that is applied here, because this arm tests the design AS WRITTEN.
+#
+# COST at these three insertion points, independently measured: +167,958 params
+# (+1.010%) and +424 M MACs (+4.550%) -- inside the 2% / 8% budget. The MAC
+# number UNDERCOUNTS: the counter sees conv/matmul only, and this block is
+# dominated by 8 branches of pool/resize/elementwise that report zero. MDTA went
+# +0.60% params -> +20.7% MACs -> +56% wall-clock. Treat 4.55% as a floor.
+#
+# feat_size is REQUIRED and is set from the TRAIN crop of 128 px, giving decoder
+# features of 32/64/128. Without it the pooled ladder AvgPools to 0x0 and raises;
+# at 128 px the shallowest site survives by exactly one level. para1_init=1e-3
+# rather than upstream's 0.0: at 0.0 the block is an exact identity and 9 of 11
+# parameters get EXACTLY zero gradient on the first backward -- survivable, but
+# it is the DFMG signature.
+#
+# PRE-REGISTERED BARS, per task (the 3-task mean has produced three misleading
+# verdicts here because dehaze's cross-seed SD of 0.3232 dwarfs derain's 0.0819):
+#     PRIMARY  derain  >= 36.44   (+0.30 over the 3-seed control mean 36.1428)
+#     GUARD    denoise >= 30.93
+#     GUARD    dehaze  >= 29.70   (inside its 0.622 dB single-draw floor)
+# ############################################################################
+
+# ############################################################################
+# S11-W24-KD -- the w24 student with distillation re-attached. Built 2026-09-01.
+#
+# WHAT THIS IS. configs/train/s11_w24.yaml with ONE block added: the distill
+# block, copied verbatim from b0v3_kd_feat.yaml. Nothing else changes.
+#
+# s11_w24 ALREADY carries every degradation-matched operator the current w16
+# arms have -- use_dcp_prior, use_strip_pool, use_oriented_streak -- plus
+# identical norm_type, full_res_norm_type, clamp_bound, enc_clamp_stages and
+# deep_clamp_bound. The only thing it lacked was KD. So this is the whole of
+# "re-attach the current arms extra parts".
+#
+# WHY IT IS WORTH A CARD. It is S1.2 -- "does KD value change as the student
+# grows?" -- which has never been run. KD currently HURTS derain by 0.388 dB at
+# w16 multi-task and HELPS it by 0.225 dB at w16 single-task. If that reversal
+# is capacity contention, KD should hurt LESS at w24. If it hurts the same, the
+# cause is task interference and capacity is not the lever.
+#
+# ITS CONTROL ALREADY EXISTS. s11_w24 is GT-only, clean-eval, same 90k cosine,
+# same seed, and ran to 24k. So this arm forms a matched KD-vs-GT pair at w24
+# without spending anything on a control -- and a cleaner pair than the w16 one,
+# whose members were both scored on leaked sets and needed re-scoring.
+#
+# Student params 16,632,387 (KD adds none -- the teacher is frozen).
+# ############################################################################
+
+# S1.1 scaling arm, generated by scripts/make_s11_arms.py.
+# S1.1 scaling: w24, GT-only  (16,632,387 params)
+# Identical to b0v3.yaml except width/depth -- GT-only, same data,
+# same 90k cosine schedule, same seed.
+# B0V3 -- Student v3, GT-only. See reports/student_v3/design.md.
+#
+# Degradation-matched operators placed only where the current student
+# MEASURABLY fails its own GT-only baseline (cond_regression.md):
+#   denoise  ties      -> nothing added
+#   derain   -0.76dB   -> OrientedStreakGate at the 2 highest-res decoder stages
+#   dehaze   -0.55dB   -> dark_channel_prior at the stem + StripPoolingGate
+#                          at bottleneck and first decoder stage
+#
+# GT-ONLY ON PURPOSE. Feature-KD was measured NOT to help on this protocol
+# (kd_feature_multitask: ties on denoise, behind on derain/dehaze; and
+# teacher-experiments/test07_b reproduced the KD NO-GO with BOTH the
+# released and the frequency-fixed teacher, -0.79dB and -0.64dB vs the
+# no-KD baseline respectively). Adding KD here would confound an
+# architecture result with a distillation term that has never yet helped.
+# The comparison this arm is built for is B0V3 vs the B0V2 GT-only
+# baseline, single-variable: architecture.
+
+experiment: b0v3
+model: configs/model/nafnet_locked.yaml
+
+arch:
+  arch: student_v3          # routes build_model() to StudentV3
+  width: 24
+  enc_blk_nums: [2, 2, 4, 8]
+  middle_blk_num: 12
+  dec_blk_nums: [2, 2, 2, 2]
+  # Normalisation is IDENTICAL to the locked NAFNet config so it is not a
+  # confound. The remaining deep-stage LayerNorm2d is the largest NPU lever
+  # left (~394 CAUTION ops, findings F1) but changing it is a training-
+  # stability experiment of its own (F6), not part of this one.
+  norm_type: layernorm2d
+  full_res_norm_type: affine_clamp
+  clamp_bound: 8.0
+  enc_clamp_stages: [3]
+  deep_clamp_bound: 32.0
+  # degradation-matched operators (all three ablatable independently)
+  use_dcp_prior: true
+  use_strip_pool: true
+  use_oriented_streak: true
+  # Ported from Minura/Spatial-Lowpass-Filter. NOT export-legal -- see header.
+  pafb_stages: [dec1, dec2, dec3]
+  pafb_spatial: true
+  pafb_para1_init: 1.0e-3
+  # From the 128 px TRAIN crop: decoder features are 32 / 64 / 128.
+  pafb_feat_sizes: {dec1: 32, dec2: 64, dec3: 128}
+
+data:
+  patch_size: 128
+  batch_size: 16
+  sigmas: [15, 25, 50]
+  mixed_task: true
+  tasks:
+    denoise: Train/Denoise
+    derain:  Train/Derain
+    dehaze:
+      input:  Train/Dehaze/synthetic
+      target: Train/Dehaze/clear
+  num_workers: 6
+  cache_budget_gb: 0.75
+
+optim:
+  name: adamw
+  lr: 1.0e-3
+  weight_decay: 1.0e-4
+  betas: [0.9, 0.9]
+  grad_clip: 1.0
+
+schedule:
+  name: cosine
+  total_iters: 90000    # matches B0V2-KD-FEAT exactly, for a like-for-like curve
+  warmup_iters: 3000
+  min_lr: 1.0e-6
+
+train:
+  accum_steps: 2
+  ema_decay: 0.999
+  amp: true
+  val_every: 3000
+  ckpt_every: 3000
+  seeds: [0]
+  track_clamp_engagement: true
+
+loss:
+  name: charbonnier
+  eps: 1.0e-3
+
+distill:
+  teacher_task: all_in_one
+  weight: 1.0
+  feat_weight: 0.01
+
+eval:
+  harness: src/eval/evaluate.py
+  val_tasks:
+    # Leak-free sets. The former test/{derain,dehaze}/demo sets were carved out
+    # of the TRAINING corpora and multi-task runs never excluded them -- see
+    # scripts/fix_val_tasks.py. Training data is unchanged and still matches the
+    # published protocol (BSD400+WED / Rain100L-200 / OTS-72135).
+    denoise: test/denoise/bsd68      # 68 imgs; verified disjoint from BSD400+WED
+    derain:  test/derain/rain100L    # Rain100L TEST, 100 pairs; 0/200 content overlap
+    dehaze:  test/dehaze/sots_clean  # SOTS-outdoor minus the 75 scenes RESIDE leaks into OTS
+  test_sets: [bsd68, rain100L, sots_clean]

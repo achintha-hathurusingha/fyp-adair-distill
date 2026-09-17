@@ -173,6 +173,10 @@ class StudentV3(nn.Module):
         use_task_film: bool = False,
         task_routing_sites: list[str] | None = None,
         mdta_stages: list[str] | None = None,
+        pafb_stages: list[str] | None = None,
+        pafb_spatial: bool = False,
+        pafb_feat_sizes: dict | None = None,
+        pafb_para1_init: float = 1.0e-3,
         use_separable_band_gate: bool = False,
         sbg_levels: int = 3,
         sbg_kernel: int = 5,
@@ -219,6 +223,12 @@ class StudentV3(nn.Module):
         if isinstance(mdta_stages, str):
             mdta_stages = [s.strip() for s in mdta_stages.split(",") if s.strip()]
         self._mdta_stages = set(mdta_stages or [])
+        if isinstance(pafb_stages, str):
+            pafb_stages = [s.strip() for s in pafb_stages.split(",") if s.strip()]
+        self._pafb_stages = list(pafb_stages or [])
+        self._pafb_spatial = bool(pafb_spatial)
+        self._pafb_feat_sizes = dict(pafb_feat_sizes or {})
+        self._pafb_para1_init = float(pafb_para1_init)
         self.use_oriented_streak = use_oriented_streak
         self.use_reparam_oriented = use_reparam_oriented
         self.enc_clamp_stages = tuple(enc_clamp_stages or (3,))
@@ -408,6 +418,30 @@ class StudentV3(nn.Module):
                         "task_routing_sites entries must be enc<i>/dec<i>, got %r" % s)
             self.task_routing = nn.ModuleDict(gates)
 
+        # Pyramid Adaptive Frequency Block, ported from the collaborator repo
+        # Minura/Spatial-Lowpass-Filter. NOT export-legal -- see the arm config.
+        # feat_size is REQUIRED at every site: without it the pooled ladder
+        # AvgPools a small decoder feature to 0x0 and raises.
+        self.pafb = None
+        if self._pafb_stages:
+            from src.models.pafb import PAFB
+            _g = {}
+            for s in self._pafb_stages:
+                if not s.startswith("dec"):
+                    raise ValueError(
+                        "pafb_stages entries must be dec<i>, got %r" % s)
+                _i = int(s[3:])
+                _fs = self._pafb_feat_sizes.get(s)
+                if _fs is None:
+                    raise ValueError(
+                        "pafb_feat_sizes must give a size for %r -- the pooled "
+                        "ladder is built at construction time and will raise on "
+                        "a feature map smaller than it expects" % s)
+                _g[s] = PAFB(decoder_channels[_i], feat_size=_fs,
+                             mode="spatial" if self._pafb_spatial else "scalar",
+                             para1_init=self._pafb_para1_init)
+            self.pafb = nn.ModuleDict(_g)
+
         self.use_task_film = use_task_film
         # always present: the trainer reads this attribute whenever
         # distill.aux_weight > 0, and an AttributeError there would be a
@@ -499,6 +533,8 @@ class StudentV3(nn.Module):
                 x = self.reparam_blocks[str(i)](x)
             if self.task_routing is not None and ("dec%d" % i) in self.task_routing:
                 x = self.task_routing["dec%d" % i](x)
+            if self.pafb is not None and ("dec%d" % i) in self.pafb:
+                x = self.pafb["dec%d" % i](x)
 
         x = self.ending(x)
         x = x + inp
@@ -533,6 +569,10 @@ def build_student_v3(cfg: dict, **overrides) -> StudentV3:
         use_task_film=cfg.get("use_task_film", False),
         task_routing_sites=cfg.get("task_routing_sites", None),
         mdta_stages=cfg.get("mdta_stages", None),
+        pafb_stages=cfg.get("pafb_stages", None),
+        pafb_spatial=cfg.get("pafb_spatial", False),
+        pafb_feat_sizes=cfg.get("pafb_feat_sizes", None),
+        pafb_para1_init=cfg.get("pafb_para1_init", 1.0e-3),
         use_separable_band_gate=cfg.get("use_separable_band_gate", False),
         sbg_levels=cfg.get("sbg_levels", 3),
         sbg_kernel=cfg.get("sbg_kernel", 5),

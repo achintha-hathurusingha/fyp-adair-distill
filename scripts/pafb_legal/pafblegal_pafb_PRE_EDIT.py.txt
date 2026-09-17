@@ -1,0 +1,268 @@
+"""PAFB -- Pyramid Adaptive Frequency Block, wired for this repo's student.
+
+WHAT THIS FILE IS. A thin, auditable adapter around the vendored
+`src/models/spatial_lowpass/` package (a byte-for-byte copy of
+`/home/minura/FYP/Workspace/Minura/Spatial-Lowpass-Filter/spatial_lowpass/`).
+The filter design, its branch bank, its weight head and its gating stage are all
+upstream's and are NOT re-implemented here. This file adds exactly three things:
+
+  1. a single-argument `forward(x) -> x`-shaped interface, so the block can drop
+     into a decoder stage the way every other block in `src/models/` does;
+  2. a `mode` switch, `"scalar"` vs `"spatial"`, described below;
+  3. a `weight_norm` switch, `"softmax"` vs `"expdiv"`, which are the same
+     function lowered to two different ONNX op sets -- see OP LEGALITY.
+
+THE TWO MODES, AND THE ONE PROPERTY THAT DIFFERS
+------------------------------------------------
+Upstream's stage 1 predicts the blend weights from a GLOBALLY POOLED descriptor:
+
+    logits  = rate(GAP(feat))          -> (B, L, 1, 1)
+    weights = softmax(logits, dim=1)
+    low     = sum_k weights[:, k] * branch_k
+
+so the cutoff is one number per image per branch, applied identically at every
+pixel. Composed with a fixed branch bank, stage 1 is therefore a LINEAR,
+SPATIALLY STATIONARY filter whose coefficients happen to be image-dependent.
+That is `mode="scalar"`, and it is upstream's design unchanged.
+
+`mode="spatial"` deletes the `GAP` and nothing else:
+
+    logits  = rate(feat)               -> (B, L, H, W)
+
+The same two 1x1 convolutions, the same ReLU, the same parameter tensors of the
+same shapes, the same softmax over dim=1, the same branch bank, the same
+`high = feat - low`, the same stage 2. Every branch is already a
+full-resolution (B, C, H, W) tensor, so a per-pixel weight map blends with the
+identical `Mul` + `Add` the scalar path uses -- the scalar path just happens to
+broadcast a 1x1 map. The two modes are parameter-identical: build them under the
+same seed and their `state_dict()`s match bitwise.
+
+So the pair isolates ONE property: whether the frequency cutoff is allowed to
+vary across the image. That is deliberate and it is the point. Our own oracle
+says a spatially STATIONARY linear frequency filter ceilings at +0.87 dB on
+derain, while PER-PATCH spatial adaptation reaches 2.24 of 3.48 dB. `"scalar"`
+is by construction the first case.
+
+  CAVEAT, and it is not small. Only STAGE 1 is stationary in `"scalar"` mode.
+  Upstream's stage 2 (`SpatialGate`) already multiplies the low band by a
+  per-pixel sigmoid map derived from the high band, so the FULL block is
+  spatially varying in both modes. The scalar/spatial contrast measures the
+  granularity of the CUTOFF, not the stationarity of the block. Reading a
+  scalar-mode result as "the +0.87 dB stationary-filter oracle" would be wrong.
+
+  UPSTREAM DELIBERATELY DID NOT BUILD THIS. `research/design-audit.md` Part 3
+  rules per-pixel cutoffs out of scope -- "Per-pixel cutoffs would EXCEED the
+  module being replaced ... do not build it into this block" -- on the grounds
+  that AdaIR's own adaptivity is one cutoff per image. `mode="spatial"` is
+  therefore a deviation from the upstream design, added for this repo's
+  experiment, not a feature ported from it.
+
+IDENTITY AT INIT, AND THE GRADIENT TRAP
+---------------------------------------
+Upstream initialises `para1 = 0`, `para2 = 1`, so `out = fuse(...) * 0 + y * 1`
+is an EXACT identity on `y` at step 0. Measured max|out - y| = 0.0.
+
+That is a LayerScale-style zero gate, and it has the same step-0 signature as
+this project's DFMG failure: at initialisation `d out / d fuse_out = para1 = 0`,
+so every parameter upstream of `para1` -- `fuse`, `proj`, both gates and the
+whole mining stage -- receives EXACTLY zero gradient on the first backward.
+The difference from DFMG, and the reason this is survivable, is that `para1`
+ITSELF has a large gradient (`d out / d para1 = fuse_out != 0`), so the gate
+leaves zero on the first optimizer step and the entire block becomes live from
+step 1 onward. DFMG's zero-init had no such escape and trained a frozen random
+kernel for 90k iterations.
+
+`para1_init` exists so this does not have to be taken on trust. Leave it at
+`0.0` for upstream's exact identity; set it to a small value (1e-3) for a
+near-identity whose upstream gradients are nonzero at step 0 as well. Both are
+verified in the port's check script.
+
+OP LEGALITY -- read this before wiring it in
+--------------------------------------------
+Against this repo's cached s11_w24 baseline ONNX histogram, PAFB adds NEW op
+types. It is not a zero-diff block and cannot pass `scripts/block_export_gate.py`
+on the zero-new-op-types clause. The new types, and their status in that
+script's curated table:
+
+    AveragePool   SUPPORTED     (in ALLOWED; simply absent from our baseline)
+    Resize        SUPPORTED     (in ALLOWED; absent from our baseline)
+    ReduceMax     UNKNOWN       (in NEITHER list) -- from `SpatialGate`'s channel
+                                max and `ChannelGate`'s `amax`. Note that this
+                                repo's own SBG dropped exactly these for exactly
+                                this reason: "ReduceMax/ReduceMin are absent from
+                                all three curated backend tables".
+    Softmax       FORBIDDEN     (in the FORBIDDEN map, category "Softmax") --
+                                from the blend-weight normalisation.
+
+`weight_norm="expdiv"` rewrites the softmax as `exp(l - max l) / sum exp(...)`,
+which is the same function to floating-point precision. It does NOT make the
+block legal; it trades one flagged op for two:
+
+    softmax  ->  Softmax                       (1 new type, FORBIDDEN)
+    expdiv   ->  Exp + ReduceSum               (2 new types, both UNKNOWN;
+                 Div and ReduceMax are already emitted elsewhere in the graph)
+
+Neither is a clean answer and this file does not pretend otherwise. The choice
+is the coordinator's; the numbers are measured, not assumed.
+"""
+from __future__ import annotations
+
+import torch
+import torch.nn.functional as F
+from torch import nn
+
+from .spatial_lowpass.adaptive import (
+    PoolingBranchMining,
+    PyramidAdaptiveFrequencyBlock,
+    SpatialPyramidMining,
+)
+
+__all__ = ["PAFB", "blend_weights"]
+
+
+def blend_weights(logits: torch.Tensor, norm: str = "softmax") -> torch.Tensor:
+    """Normalise branch logits over dim=1 so the branch weights sum to 1.
+
+    Two lowerings of the same function. `"softmax"` is upstream's, and emits an
+    ONNX `Softmax`. `"expdiv"` emits `ReduceMax` + `Sub` + `Exp` + `ReduceSum` +
+    `Div`; the max subtraction is the usual overflow guard and cancels exactly.
+    They agree to floating-point precision -- the port's check script measures
+    the max absolute difference rather than asserting it.
+    """
+    if norm == "softmax":
+        return torch.softmax(logits, dim=1)
+    if norm == "expdiv":
+        e = torch.exp(logits - logits.amax(dim=1, keepdim=True))
+        return e / e.sum(dim=1, keepdim=True)
+    raise ValueError(f"weight_norm must be 'softmax' or 'expdiv', got {norm!r}")
+
+
+def _mining_forward(self, x: torch.Tensor):
+    """Upstream's stage-1 forward with ONE substitution, and it is visible here.
+
+    Upstream (`PoolingBranchMining.forward`, `SpatialPyramidMining.forward`):
+
+        weights = softmax(self.rate(F.adaptive_avg_pool2d(feat, 1)), dim=1)
+
+    Here the descriptor fed to `self.rate` is `feat` itself when
+    `self.pafb_spatial` is True, and `GAP(feat)` when it is False. Everything
+    else -- `self.proj`, `self.rate`, the branch bank, the dim=1 normalisation,
+    `high = feat - low` -- is untouched, which is what makes the scalar/spatial
+    pair a one-variable comparison.
+    """
+    feat = self.proj(x)
+    descriptor = feat if self.pafb_spatial else F.adaptive_avg_pool2d(feat, 1)
+    weights = blend_weights(self.rate(descriptor), self.pafb_weight_norm)
+    branches = (self.branches(feat) if hasattr(self, "branches")
+                else self.pyramid(feat))
+    low = sum(weights[:, k:k + 1] * branches[k] for k in range(self.num_levels))
+    return low, feat - low, weights
+
+
+class _PoolingMining(PoolingBranchMining):
+    """`PoolingBranchMining`, weights optionally per-pixel. No new parameters."""
+
+    forward = _mining_forward
+
+
+class _PyramidMining(SpatialPyramidMining):
+    """`SpatialPyramidMining`, weights optionally per-pixel. No new parameters."""
+
+    forward = _mining_forward
+
+
+class PAFB(nn.Module):
+    """Pyramid Adaptive Frequency Block as a decoder-stage drop-in.
+
+    Args:
+        dim: channel count of the feature this block refines. `forward` returns
+            a tensor of exactly this shape.
+        mode: ``"scalar"`` for upstream's one-cutoff-per-image head,
+            ``"spatial"`` for a per-pixel H x W cutoff map. See the module
+            docstring -- this is the only property that differs.
+        mining: ``"pooling"`` (upstream's default and measured best: identity +
+            2 fine blurs + pooled ladder + global average) or ``"pyramid"``
+            (the L blurred pyramid levels).
+        num_levels: upstream's level count. With ``mining="pooling"`` the pooled
+            ladder is one shorter, so 5 gives pool2/4/8/16 plus identity, two
+            fine blurs and the global branch.
+        in_dim: channels of the tensor the bands are mined FROM. Defaults to
+            `dim`, i.e. the block mines from the feature it is refining, which
+            is what a single-argument decoder drop-in requires. Pass `in_dim=3`
+            and call `forward(feat, ref=degraded_rgb)` to reproduce AdaIR's
+            "always re-mine from the raw input" behaviour instead.
+        feat_size: spatial size of the feature at this decoder stage, as an int
+            or an (H, W) pair (the smaller side is used). Supplying it drops
+            pooled branches that would decimate to 1x1 and duplicate the global
+            branch (upstream `pool_levels_for`).
+
+            NOT OPTIONAL BELOW 16 PX, and this is a hard failure, not a
+            degradation. With the default `num_levels=5` the pooled ladder is
+            four deep, so a feature map whose shorter side is under 16 px
+            decimates to 0 and `AvgPool2d` raises
+            "Given input size: (Cx2x1). Calculated output size: (Cx1x0)".
+            Measured: 16x16 is fine, 17x9 raises. Upstream never hit this
+            because it only ever built the block at 16x16 and above. Pass
+            `feat_size` and the ladder is capped for you.
+        para1_init: the LayerScale residual gate. 0.0 is upstream's exact
+            identity at init; a small nonzero value gives a near-identity whose
+            upstream parameters have nonzero gradient at step 0.
+        weight_norm: ``"softmax"`` or ``"expdiv"``. Same function, different
+            ONNX op set. See the module docstring.
+
+    Shape:
+        ``forward(x)``            -> same shape as ``x``, (B, dim, H, W).
+        ``forward(x, ref)``       -> same, with the bands mined from ``ref``
+                                     (bilinearly resized to ``x``'s H, W by
+                                     upstream's own forward).
+    """
+
+    def __init__(self, dim: int, mode: str = "spatial", mining: str = "pooling",
+                 num_levels: int = 5, in_dim: int | None = None,
+                 reduction: int = 8,
+                 feat_size: int | tuple[int, int] | None = None,
+                 para1_init: float = 0.0, weight_norm: str = "softmax") -> None:
+        super().__init__()
+        if mode not in ("scalar", "spatial"):
+            raise ValueError(f"mode must be 'scalar' or 'spatial', got {mode!r}")
+        if weight_norm not in ("softmax", "expdiv"):
+            raise ValueError(
+                f"weight_norm must be 'softmax' or 'expdiv', got {weight_norm!r}")
+        self.dim = dim
+        self.mode = mode
+        self.mining_kind = mining
+        self.weight_norm = weight_norm
+        self.in_dim = dim if in_dim is None else in_dim
+        # Upstream's `pool_levels_for` takes one int; a non-square feature map
+        # is capped by its shorter side, which is the side that runs out first.
+        if isinstance(feat_size, (tuple, list)):
+            feat_size = int(min(feat_size))
+
+        # Upstream's block, built exactly as upstream builds it. Constructing it
+        # first and then retyping `.mining` keeps the parameter-creation order
+        # -- and therefore the RNG draw -- identical between the two modes, so
+        # scalar and spatial start from bitwise-identical weights.
+        self.block = PyramidAdaptiveFrequencyBlock(
+            dim=dim, num_levels=num_levels, in_dim=self.in_dim,
+            reduction=reduction, mining=mining, feat_size=feat_size)
+
+        m = self.block.mining
+        m.__class__ = _PoolingMining if mining == "pooling" else _PyramidMining
+        m.pafb_spatial = (mode == "spatial")
+        m.pafb_weight_norm = weight_norm
+
+        if para1_init != 0.0:
+            nn.init.constant_(self.block.para1, para1_init)
+
+    @property
+    def num_branches(self) -> int:
+        return int(self.block.mining.num_levels)
+
+    def forward(self, x: torch.Tensor, ref: torch.Tensor | None = None,
+                return_bands: bool = False):
+        return self.block(x if ref is None else ref, x, return_bands=return_bands)
+
+    def extra_repr(self) -> str:
+        return (f"dim={self.dim}, mode={self.mode}, mining={self.mining_kind}, "
+                f"branches={self.num_branches}, in_dim={self.in_dim}, "
+                f"weight_norm={self.weight_norm}")
