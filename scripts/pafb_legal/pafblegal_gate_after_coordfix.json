@@ -1,0 +1,220 @@
+{
+ "baseline": {
+  "params": 16632387,
+  "macs": 9327471264,
+  "hist": {
+   "Identity": 206,
+   "Constant": 643,
+   "Mod": 4,
+   "Sub": 73,
+   "Unsqueeze": 4,
+   "Concat": 6,
+   "Shape": 73,
+   "Gather": 73,
+   "Cast": 2,
+   "ConstantOfShape": 1,
+   "Reshape": 2,
+   "Slice": 147,
+   "Transpose": 1,
+   "Pad": 1,
+   "Split": 1,
+   "Relu": 4,
+   "MaxPool": 1,
+   "Conv": 250,
+   "Mul": 398,
+   "Add": 291,
+   "Clip": 24,
+   "Div": 136,
+   "GlobalAveragePool": 38,
+   "ReduceMean": 132,
+   "Pow": 64,
+   "Sqrt": 64,
+   "DepthToSpace": 4,
+   "Sigmoid": 2
+  },
+  "n_op_types": 28,
+  "n_nodes": 2645,
+  "hist_verification": {
+   "checked": false,
+   "note": "cache reused unverified; pass --verify-baseline-hist"
+  }
+ },
+ "export_shape": [
+  1,
+  3,
+  256,
+  256
+ ],
+ "opset": 17,
+ "torch": "2.5.1+cu124",
+ "cases": {
+  "pafb_scalar_AFTER_coordfix": {
+   "name": "pafb_scalar_AFTER_coordfix",
+   "overrides": {
+    "pafb_stages": [
+     "dec1",
+     "dec2",
+     "dec3"
+    ],
+    "pafb_spatial": false,
+    "pafb_para1_init": 0.001,
+    "pafb_feat_sizes": {
+     "dec1": 32,
+     "dec2": 64,
+     "dec3": 128
+    }
+   },
+   "verdict": "CONDITIONAL",
+   "fails": [],
+   "conditionals": [
+    "NEW_OP_TYPES:AveragePool,Resize",
+    "INT8_CAUTION_GROWTH:Div+24,ReduceMean+3,Slice+42",
+    "MAC_BUDGET>8.0%"
+   ],
+   "C1_budget": {
+    "params": 16781583,
+    "d_params": 149196,
+    "d_params_pct": 0.8970209748005503,
+    "training_only_params": 0,
+    "deployed_params": 16781583,
+    "d_deployed_params": 149196,
+    "d_deployed_params_pct": 0.8970209748005503,
+    "macs": 10785531632,
+    "gmacs": 10.785531632,
+    "d_macs": 1458060368,
+    "d_macs_pct": 15.631893433191069,
+    "claim_impact": ">= 75x survives (+15.63% MACs vs 29.89% headroom); tiers above 75x are NOT safe -- re-profile before quoting any Nx or ms figure"
+   },
+   "onnx": "/tmp/block_export_gate/pafb_scalar_AFTER_coordfix.onnx",
+   "C2_op_diff": {
+    "new_types": [
+     "AveragePool",
+     "Resize"
+    ],
+    "removed_types": [],
+    "count_deltas": {
+     "Add": 51,
+     "AveragePool": 12,
+     "Cast": 42,
+     "Clip": 3,
+     "Concat": 63,
+     "Constant": 315,
+     "ConstantOfShape": 27,
+     "Conv": 57,
+     "Div": 24,
+     "Gather": 12,
+     "GlobalAveragePool": 6,
+     "Identity": 2,
+     "MaxPool": 6,
+     "Mul": 36,
+     "Pad": 27,
+     "ReduceMean": 3,
+     "Relu": 9,
+     "Reshape": 60,
+     "Resize": 15,
+     "Shape": 27,
+     "Sigmoid": 9,
+     "Slice": 42,
+     "Split": 3,
+     "Sub": 3,
+     "Transpose": 27,
+     "Unsqueeze": 30
+    },
+    "n_nodes_base": 2645,
+    "n_nodes_cand": 3556,
+    "export_ok": true,
+    "n_op_types": 30,
+    "large_count_changes": {
+     "AveragePool": "0 -> 12 (+12, new)",
+     "Cast": "2 -> 44 (+42, +2100.0%)",
+     "Concat": "6 -> 69 (+63, +1050.0%)",
+     "Constant": "643 -> 958 (+315, +49.0%)",
+     "ConstantOfShape": "1 -> 28 (+27, +2700.0%)",
+     "Conv": "250 -> 307 (+57, +22.8%)",
+     "Pad": "1 -> 28 (+27, +2700.0%)",
+     "Relu": "4 -> 13 (+9, +225.0%)",
+     "Reshape": "2 -> 62 (+60, +3000.0%)",
+     "Resize": "0 -> 15 (+15, new)",
+     "Shape": "73 -> 100 (+27, +37.0%)",
+     "Sigmoid": "2 -> 11 (+9, +450.0%)",
+     "Slice": "147 -> 189 (+42, +28.6%)",
+     "Transpose": "1 -> 28 (+27, +2700.0%)",
+     "Unsqueeze": "4 -> 34 (+30, +750.0%)"
+    },
+    "int8_caution_growth": {
+     "Div": 24,
+     "ReduceMean": 3,
+     "Slice": 42
+    },
+    "histogram": {
+     "Identity": 208,
+     "Constant": 958,
+     "Mod": 4,
+     "Sub": 76,
+     "Unsqueeze": 34,
+     "Concat": 69,
+     "Shape": 100,
+     "Gather": 85,
+     "Cast": 44,
+     "ConstantOfShape": 28,
+     "Reshape": 62,
+     "Slice": 189,
+     "Transpose": 28,
+     "Pad": 28,
+     "Split": 4,
+     "Relu": 13,
+     "MaxPool": 7,
+     "Conv": 307,
+     "Mul": 434,
+     "Add": 342,
+     "Clip": 27,
+     "Div": 160,
+     "GlobalAveragePool": 44,
+     "ReduceMean": 135,
+     "Pow": 64,
+     "Sqrt": 64,
+     "DepthToSpace": 4,
+     "Resize": 15,
+     "Sigmoid": 11,
+     "AveragePool": 12
+    }
+   },
+   "C3_backend": {
+    "new_op_verdicts": {
+     "AveragePool": {
+      "verdict": "SUPPORTED",
+      "reason": "curated backend table"
+     },
+     "Resize": {
+      "verdict": "SUPPORTED",
+      "reason": "curated backend table"
+     }
+    },
+    "forbidden": [],
+    "unknown": [],
+    "value_dependent_baseline": [],
+    "value_dependent_candidate": [],
+    "new_value_dependent": []
+   },
+   "C4_leak": {
+    "eval_dead_params": [],
+    "n_eval_dead": 0,
+    "n_initializers": 522,
+    "leaks": [],
+    "known_training_only": [],
+    "detector_found_known_training_only": true,
+    "block_liveness": {
+     "streak_gates": {
+      "n_params": 16,
+      "n_live": 16,
+      "n_dead": 0
+     }
+    }
+   },
+   "C5_merge_model": {
+    "applicable": false,
+    "note": "no reparameterisable bank in this arch (the free-weight bank is already a single Conv); the algebra is still gated by merge_selftest"
+   }
+  }
+ }
+}

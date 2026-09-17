@@ -424,10 +424,50 @@ class Trainer:
             adapter_group = {"params": self.adapter.parameters(), "weight_decay": wd}
             params = (params + [adapter_group]) if isinstance(params, list) \
                 else [{"params": params, "weight_decay": wd}, adapter_group]
+        # The PAFB cutoff heads get their own, far smaller epsilon. Their
+        # gradients measure 1e-12..1e-9 because the block is gated by
+        # para1_init=1e-3, and AdamW's default eps=1e-8 then dominates
+        # sqrt(v): the update degenerates to lr*m/eps and the head learns up
+        # to 10,000x slower than the rest of the network. Measured, not
+        # inferred -- see the header of scripts (fix_adam_eps) and
+        # reports/pafb_legalisation.md. This changes no parameter and no
+        # initialisation; it only stops the optimiser from suppressing the one
+        # head both PAFB arms exist to train. Matches nothing in any other arm.
+        _eps = float(opt_cfg.get("eps", 1e-8))
+        _rate_named = [(n, p) for n, p in self.model.named_parameters()
+                       if p.requires_grad and "pafb" in n and ".rate." in n]
+        if _rate_named:
+            # `params` may ALREADY be a list of groups here -- feature KD
+            # appends an adapter group above -- so pull the rate tensors OUT of
+            # whatever groups exist rather than assuming a single blob. The
+            # first version guarded on `not isinstance(params, list)` and was
+            # therefore a silent no-op on exactly the arms it was written for,
+            # because both PAFB arms run feature KD.
+            _rate_ids = {id(p) for _, p in _rate_named}
+            if isinstance(params, list):
+                _groups = []
+                for _g in params:
+                    _kept = [p for p in _g["params"] if id(p) not in _rate_ids]
+                    if _kept:
+                        _ng = dict(_g); _ng["params"] = _kept
+                        _ng.setdefault("eps", _eps); _groups.append(_ng)
+            else:
+                _groups = [{"params": [p for p in params
+                                       if id(p) not in _rate_ids],
+                            "weight_decay": wd, "eps": _eps}]
+            _groups.append({"params": [p for _, p in _rate_named],
+                            "weight_decay": wd, "eps": 1e-16})
+            params = _groups
+            self.log.info(
+                "PAFB cutoff heads: %d params in their own AdamW group with "
+                "eps=1e-16 (default %g would suppress gradients of 1e-12..1e-9 "
+                "by up to 10,000x)", len(_rate_named), _eps)
+
         self.optimizer = torch.optim.AdamW(
             params,
             lr=opt_cfg.get("lr", 1e-3),
             weight_decay=wd,
+            eps=_eps,
             betas=tuple(opt_cfg.get("betas", (0.9, 0.9))))
         self.grad_clip = opt_cfg.get("grad_clip")
 

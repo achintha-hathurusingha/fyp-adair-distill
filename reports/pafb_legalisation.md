@@ -460,3 +460,56 @@ bit-identity result still holds.
    place. The shift-invariance loss is a genuine change to the landscape.
 7. **The MAC overshoot.** +15.6% at 256² exceeds the gate's 8% budget. It is
    unchanged by my edits and I did not try to reduce it.
+
+---
+
+## ADDENDUM — 2026-09-17 22:10, after a second writer edited `pafb.py`
+
+**`src/models/pafb.py` was edited by another session at 20:14**, nine minutes
+after this report landed at 20:05. The edit applies §6 recommendations 1 and 2
+together: `mining.rate` is rebuilt as `hidden = max(4, dim // reduction)` with
+`bias=True` on both convs, output bias zeroed (so `logits == 0` at init, i.e. the
+same uniform blend as upstream) and input bias set to +0.1 (so every hidden unit
+starts on the live side of the ReLU). Its comment records that bias alone was not
+enough — a dead unit blocks its own `rate[0].bias` — which matches the mechanism
+in §6.
+
+That change is **not mine**, and two claims above are now stale. Re-measured
+against the file as it now stands:
+
+| | as I shipped it (20:05) | current file (20:14) |
+|---|---:|---:|
+| hidden units dec1 / dec2 / dec3 | 12 / 6 / **3** | 12 / 6 / **4** |
+| `rate` bias | none | present |
+| PAFB params dec1 / dec2 / dec3 | 113,378 / 28,514 / 7,226 | 113,398 / 28,528 / **7,270** |
+| whole model params | 16,781,505 (+0.8966%) | **16,781,583 (+0.8970%)** |
+| ONNX nodes | 3554 | 3556 |
+| **gate verdict (scalar)** | CONDITIONAL | **CONDITIONAL** |
+| NEW op types | AveragePool, Resize | **AveragePool, Resize** |
+| seeds with all dec3 hidden units dead, random init | **2/12** | **0/12** |
+| …trained backbone | **1/12** | **0/12** |
+| seeds with grad exactly 0.0, any site | 2/12 | **0/12** |
+| seeds whose fp32 rate grad is below the fp16 subnormal floor | 12/12 | **12/12** |
+
+So: **§7's "parameter count unchanged" no longer holds** — it is +78 parameters
+over the three sites, +0.0004 percentage points of budget, and the legality
+result is untouched (same two new op types, same CONDITIONAL, same three
+CONDITIONAL reasons). **§6's dead-ReLU failure is fixed**; 0/12 seeds dead on
+both random init and the trained backbone.
+
+**What is NOT fixed, and I want this on the record:** the fp16 problem in §6 is
+unchanged at **12/12 seeds**. Widening the head does nothing for it, because the
+gradient is small for a different reason (`para1_init=1e-3` scales it linearly).
+At the arm's `amp: true` the cutoff head's gradient is still at or below the
+representable floor of the fp16 backward. That is recommendation 4
+(`para1_init` ≈ 0.1), and it has not been applied.
+
+Raw output of the re-run: `scripts/pafb_legal/pafblegal_gate_after_coordfix.{txt,json}`;
+the dead-ReLU sweep was re-run in place and
+`scripts/pafb_legal/pafblegal_deadrelu.json` now holds the post-fix numbers (the
+pre-fix numbers are the ones quoted in §6 above).
+
+I did not re-measure §2–§4 (the substitution diffs) against the edited file. The
+edit touches only `mining.rate`, which is upstream of all three substitutions and
+common to both modes, so it should not move them — but that is reasoning, not a
+measurement, and it is listed here rather than assumed silently.

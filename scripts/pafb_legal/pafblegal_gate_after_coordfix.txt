@@ -1,0 +1,64 @@
+/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/src/models/pafb.py:299: TracerWarning: Converting a tensor to a Python integer might cause the trace to be incorrect. We can't record the data flow of Python values, so this value will be treated as a constant in the future. This means that the trace might not generalize to other inputs!
+  b, c, h, w = (int(v) for v in x.shape)
+/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/src/models/pafb.py:322: TracerWarning: Converting a tensor to a Python integer might cause the trace to be incorrect. We can't record the data flow of Python values, so this value will be treated as a constant in the future. This means that the trace might not generalize to other inputs!
+  x, kernel_size=(int(x.shape[-2]), int(x.shape[-1]))))
+/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/onnx/_internal/jit_utils.py:308: UserWarning: Constant folding - Only steps=1 can be constant folded for opset >= 10 onnx::Slice op. Constant folding not applied. (Triggered internally at ../torch/csrc/jit/passes/onnx/constant_fold.cpp:178.)
+  _C._jit_pass_onnx_node_shape_type_inference(node, params_dict, opset_version)
+/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/onnx/utils.py:663: UserWarning: Constant folding - Only steps=1 can be constant folded for opset >= 10 onnx::Slice op. Constant folding not applied. (Triggered internally at ../torch/csrc/jit/passes/onnx/constant_fold.cpp:178.)
+  _C._jit_pass_onnx_graph_shape_type_inference(
+/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/onnx/utils.py:1186: UserWarning: Constant folding - Only steps=1 can be constant folded for opset >= 10 onnx::Slice op. Constant folding not applied. (Triggered internally at ../torch/csrc/jit/passes/onnx/constant_fold.cpp:178.)
+  _C._jit_pass_onnx_graph_shape_type_inference(
+
+block_export_gate  |  baseline arch: configs/train/s11_w24_kd.yaml
+                   |  export (1, 3, 256, 256) opset 17, torch 2.5.1+cu124
+                   |  device numbers: ours 4.835 ms INT8, 1347/1347 on NPU; PromptIR 471.018 ms
+
+BASELINE   params 16,632,387, MACs 9.3275 G, 28 op types, 2645 nodes
+           baseline histogram: cache reused unverified; pass --verify-baseline-hist
+
+==============================================================================
+CASE  pafb_scalar_AFTER_coordfix    overrides: {'pafb_stages': ['dec1', 'dec2', 'dec3'], 'pafb_spatial': False, 'pafb_para1_init': 0.001, 'pafb_feat_sizes': {'dec1': 32, 'dec2': 64, 'dec3': 128}}
+==============================================================================
+  C1 BUDGET   params 16,781,583  (+149,196 = +0.8970% vs baseline 16,632,387)
+              MACs   10.7855 G (+1,458,060,368 = +15.6319% vs 9.3275 G)   @256x256
+              claim impact: >= 75x survives (+15.63% MACs vs 29.89% headroom); tiers above 75x are NOT safe -- re-profile before quoting any Nx or ms figure
+  C2 OP DIFF  30 op types (baseline 28), 3556 nodes (baseline 2645)
+              NEW op types    : ['AveragePool', 'Resize']
+              large count changes:
+                  AveragePool          0 -> 12 (+12, new)
+                  Cast                 2 -> 44 (+42, +2100.0%)
+                  Concat               6 -> 69 (+63, +1050.0%)
+                  Constant             643 -> 958 (+315, +49.0%)
+                  ConstantOfShape      1 -> 28 (+27, +2700.0%)
+                  Conv                 250 -> 307 (+57, +22.8%)
+                  Pad                  1 -> 28 (+27, +2700.0%)
+                  Relu                 4 -> 13 (+9, +225.0%)
+                  Reshape              2 -> 62 (+60, +3000.0%)
+                  Resize               0 -> 15 (+15, new)
+                  Shape                73 -> 100 (+27, +37.0%)
+                  Sigmoid              2 -> 11 (+9, +450.0%)
+                  Slice                147 -> 189 (+42, +28.6%)
+                  Transpose            1 -> 28 (+27, +2700.0%)
+                  Unsqueeze            4 -> 34 (+30, +750.0%)
+              INT8-caution ops GREW: Div+24, ReduceMean+3, Slice+42
+  C3 BACKEND  verdict per NEW op type:
+                  AveragePool          SUPPORTED            curated backend table
+                  Resize               SUPPORTED            curated backend table
+              value-dependent shape/index signatures: candidate 0, baseline 0, NEW NONE
+  C4 LEAK     eval-dead params 0 (known training-only: 0, detector found them: True)
+              leaks into exported graph: NONE  <- clean  (522 initializers scanned)
+              block 'streak_gates': 16/16 params eval-live, 0 eval-dead
+  C5 MERGE    n/a for this arch -- no reparameterisable bank in this arch (the free-weight bank is already a single Conv); the algebra is still gated by merge_selftest
+
+  VERDICT: CONDITIONAL
+      CONDITIONAL NEW_OP_TYPES:AveragePool,Resize
+      CONDITIONAL INT8_CAUTION_GROWTH:Div+24,ReduceMean+3,Slice+42
+      CONDITIONAL MAC_BUDGET>8.0%
+      -> NOT cleared to train. Submit the real AI Hub INT8 job (reports/block_budget.md) and record latency + layers-on-NPU.
+
+==============================================================================
+SUMMARY
+==============================================================================
+  pafb_scalar_AFTER_coordfix CONDITIONAL  NEW_OP_TYPES:AveragePool,Resize, INT8_CAUTION_GROWTH:Div+24,ReduceMean+3,Slice+42, MAC_BUDGET>8.0%
+
+  wrote /home/minura/fyp-adair-distill/scripts/pafb_legal/pafblegal_gate_after_coordfix.json
