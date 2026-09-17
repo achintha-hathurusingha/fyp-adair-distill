@@ -2157,3 +2157,18 @@ Written automatically by `scripts/overnight_watch.py` under the CLAUDE.md standi
 - **Verdict: DOES NOT CLEAR THE BAR**
 - Numbers above are the run's own validation records. The authoritative figures are the clean re-score in `reports/arm_rescores.json` (refreshed above).
 - **Still owed by a human/interactive session:** regenerate `all_models_vs_teacher.pdf` from the LaTeX source (MiKTeX, two passes, no hyperref) -- this script cannot run MiKTeX.
+
+
+---
+
+## 2026-09-17 -- S11-W24-KD-LONG COMPLETE (2026-09-17 20:42:24)
+
+Written automatically by `scripts/overnight_watch.py` under the CLAUDE.md standing rule.
+
+- **Final iteration:** 180000 of 180000
+- **Clean PSNR (in-training validation):** denoise 31.0252 / derain 36.6649 / dehaze 30.2305, mean3 32.6402
+- **Gap to teacher:** -0.2282 / -1.9763 / +0.1586, mean -0.6820
+- **Pre-registered bar:** mean gap must beat S11-W24-KD's -0.8046 by > 0.402 dB. Compare FINAL vs FINAL -- this is a fresh 180k cosine, not a resume, so its reading at 90k is NOT comparable to the control at 90k
+- **Verdict: DOES NOT CLEAR THE BAR**
+- Numbers above are the run's own validation records. The authoritative figures are the clean re-score in `reports/arm_rescores.json` -- NOT yet refreshed for this arm.
+- **Still owed by a human/interactive session:** regenerate `all_models_vs_teacher.pdf` from the LaTeX source (MiKTeX, two passes, no hyperref) -- this script cannot run MiKTeX.
