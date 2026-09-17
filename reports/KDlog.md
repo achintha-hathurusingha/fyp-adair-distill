@@ -1,6 +1,6 @@
 # KD checkpoint index
 
-Generated 2026-09-17 22:34 by `scripts/make_kdlog.py`. Every path below was resolved
+Generated 2026-09-17 22:39 by `scripts/make_kdlog.py`. Every path below was resolved
 on disk and confirmed to exist at generation time.
 
 **Why this file exists.** Checkpoints have been lost twice here. The
@@ -15,6 +15,7 @@ dehaze **30.0719**, mean **33.3222**.
 | host | arm | iter | last.pth | MB | denoise | derain | dehaze | mean | vs teacher |
 |---|---|---:|---|---:|---:|---:|---:|---:|---:|
 | qbits | **S30-MAX** | 180000 | `runs/s30_max/S30-MAX/S30-MAX_seed0_20260912_235505/last.pth` | 455 | 31.083 | 37.156 | 30.252 | **32.830** | -0.492 |
+| qbits | **S11-W24-KD-LONG** | 180000 | `runs/s11_w24_kd_long/S11-W24-KD-LONG/S11-W24-KD-LONG_seed0_20260908_140220/last.pth` | 256 | 31.025 | 36.665 | 30.253 | **32.648** | -0.675 |
 | devon | **S11-W24-KD** | 90000 | `runs/s11_w24_kd/S11-W24-KD/S11-W24-KD_seed0_20260904_010017/last.pth` | 256 | 30.959 | 36.222 | 30.372 | **32.518** | -0.805 |
 | devon | **S13-DW** | 90000 | `runs/s13_dw/S13-DW/S13-DW_seed0_20260905_155340/last.pth` | 256 | 30.924 | 36.569 | 29.564 | **32.352** | -0.970 |
 | devon | **S11-W24-KD** | 90000 | `runs/s11_w24_kd_s2/S11-W24-KD/S11-W24-KD_seed2_20260906_072533/last.pth` | 256 | 30.937 | 36.142 | 29.813 | **32.297** | -1.025 |
@@ -63,7 +64,6 @@ dehaze **30.0719**, mean **33.3222**.
 | qbits | B0V3-DFMG | 33000 | `runs/b0v3_dfmg/B0V3-DFMG/B0V3-DFMG_seed0_20260903_031753/last.pth` | 115 | — | — | — | — | *not re-scored* |
 | qbits | B0V3-DFMG | 6000 | `runs/b0v3_dfmg_s1/B0V3-DFMG/B0V3-DFMG_seed1_20260903_235431/last.pth` | 115 | — | — | — | — | *not re-scored* |
 | qbits | S11-W24-KD | 45000 | `runs/s11_w24_kd/S11-W24-KD/S11-W24-KD_seed0_20260904_010017/last.pth` | 256 | — | — | — | — | *not re-scored* |
-| qbits | S11-W24-KD-LONG | 180000 | `runs/s11_w24_kd_long/S11-W24-KD-LONG/S11-W24-KD-LONG_seed0_20260908_140220/last.pth` | 256 | — | — | — | — | *not re-scored* |
 | qbits | S13-DW | 27000 | `runs/s13_dw_s1/S13-DW/S13-DW_seed1_20260907_155447/last.pth` | 256 | — | — | — | — | *not re-scored* |
 | qbits | S14-DWF | 15000 | `runs/s14_dwf/S14-DWF/S14-DWF_seed0_20260905_181502/last.pth` | 256 | — | — | — | — | *not re-scored* |
 | qbits | S14-DWF | 9000 | `runs/s14_dwf_noaux_abandoned/S14-DWF/S14-DWF_seed0_20260905_155344/last.pth` | 256 | — | — | — | — | *not re-scored* |
@@ -82,29 +82,6 @@ dehaze **30.0719**, mean **33.3222**.
 * Every run also keeps `best.pth`, `config.yaml`, `history.json`, `seed.txt`
   and `train.log` in the same directory.
 * Rescued orphans live in `artifacts/s11_orphans/` on devon.
-
-## A hazard this index exposed: the same path holds different weights on the two hosts
-
-Several run directories exist on BOTH machines at the identical relative path,
-with DIFFERENT iteration counts. Reading `runs/<x>/...` without naming the host
-is therefore ambiguous:
-
-| path | devon | qbits |
-|---|---:|---:|
-| `runs/b0v3_dfmg_fresh/...` | 51,000 | 90,000 |
-| `runs/b0v3_dfmg/...` | 90,000 | 33,000 |
-| `runs/s11_w24_kd/...` | 90,000 | 45,000 |
-| `runs/1p5b/M-DEHAZE-KD-FEAT/...20260828_021810` | 60,000 | 34,000 |
-
-`s11_w24_kd` is the benign case and is already documented: that arm ran 0-45k on
-qbits and 48k-90k on devon, so the qbits copy is the first leg of the same run.
-The others are not that — they are separate executions of the same arm that were
-never reconciled, and the qbits `b0v3_dfmg_fresh` is 39,000 iterations FURTHER
-along than the devon one carrying the same name.
-
-**Always cite host + path + iteration together.** This is the same class of
-failure as the `/tmp` orphans: a number that cannot be traced to specific bytes
-on a specific machine is not reproducible, and two of this projects retracted
 
 ## A hazard this index exposed: the same path holds different weights on the two hosts
 
