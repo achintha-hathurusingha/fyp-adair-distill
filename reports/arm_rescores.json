@@ -378,5 +378,25 @@
       "psnr": 31.614256509858347,
       "ssim": 0.935420133047968
     }
+  },
+  "S31-PAFB": {
+    "ckpt": "runs/s31_pafb/S31-PAFB/S31-PAFB_seed0_20260917_235326/last.pth",
+    "iteration": 90000,
+    "clean": {
+      "psnr_denoise_s15": 33.8012146709998,
+      "ssim_denoise_s15": 0.9316140824784902,
+      "psnr_denoise_s25": 31.17176870705216,
+      "ssim_denoise_s25": 0.8866617863476528,
+      "psnr_denoise_s50": 27.941238039512296,
+      "ssim_denoise_s50": 0.7952260736841927,
+      "psnr_denoise": 30.971407139188088,
+      "ssim_denoise": 0.871167314170112,
+      "psnr_derain": 36.28907702258721,
+      "ssim_derain": 0.9730774067124615,
+      "psnr_dehaze": 29.5312179988028,
+      "ssim_dehaze": 0.9712398116684803,
+      "psnr": 32.2639007201927,
+      "ssim": 0.9384948441836846
+    }
   }
 }
