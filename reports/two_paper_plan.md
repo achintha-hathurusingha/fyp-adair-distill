@@ -2247,3 +2247,18 @@ Written automatically by `scripts/overnight_watch.py` under the CLAUDE.md standi
 - **Verdict: DOES NOT CLEAR THE BAR**
 - Numbers above are the run's own validation records. The authoritative figures are the clean re-score in `reports/arm_rescores.json` (refreshed above).
 - **Still owed by a human/interactive session:** regenerate `all_models_vs_teacher.pdf` from the LaTeX source (MiKTeX, two passes, no hyperref) -- this script cannot run MiKTeX.
+
+
+---
+
+## 2026-09-18 -- S32-PAFB-SP COMPLETE (2026-09-18 23:25:11)
+
+Written automatically by `scripts/overnight_watch.py` under the CLAUDE.md standing rule.
+
+- **Final iteration:** 90000 of 90000
+- **Clean PSNR (in-training validation):** denoise 30.9521 / derain 36.0789 / dehaze 29.4040, mean3 32.1450
+- **Gap to teacher:** -0.3013 / -2.5623 / -0.6679, mean -1.1772
+- **Pre-registered bar:** PER-TASK bars against the S11-W24-KD 3-seed control (denoise 30.9449, derain 36.1428, dehaze 29.9958). PRIMARY derain >= 36.44 (+0.30, 3.2 SE). GUARD denoise >= 30.93. GUARD dehaze >= 29.70 (inside its 0.622 floor). NOT export-legal in the strict sense -- the gate returns CONDITIONAL, not PASS, on AveragePool/Resize plus a MAC overshoot that is a 256-vs-128 export-resolution artefact. The PER-PIXEL cutoff arm, OUR deviation -- the source design rules per-pixel cutoffs out on scope grounds. Its control is S31-PAFB, not the baseline.
+- **Verdict: DOES NOT CLEAR THE BAR**
+- Numbers above are the run's own validation records. The authoritative figures are the clean re-score in `reports/arm_rescores.json` -- NOT yet refreshed for this arm.
+- **Still owed by a human/interactive session:** regenerate `all_models_vs_teacher.pdf` from the LaTeX source (MiKTeX, two passes, no hyperref) -- this script cannot run MiKTeX.
