@@ -85,6 +85,30 @@ loss:
 distill:
   teacher_task: all_in_one
   weight: 1.0
+  # ####################################################################
+  # DO NOT LAUNCH AS-IS -- 2026-09-01. The rationale below is WITHDRAWN.
+  # Every number it rests on was retracted on the same night:
+  #   * gaps 0.567 / 2.897 / 2.283 are LEAKED pre-correction values.
+  #     Corrected: dehaze 0.328, denoise 0.459, derain 3.482.
+  #   * +1.238 / -2.591 / -1.027 come from TEST07-B, which is NAFNet on
+  #     synthetically-degraded DIV2K (20 val images/task) -- a different
+  #     architecture, corpus and degradation synthesis. It is not on this
+  #     axis, so it neither supports nor contradicts.
+  #   * r = -0.987 / -0.9999 and "two independent experiments" are both
+  #     withdrawn. n = 3: minimum attainable two-tailed p is 0.333.
+  #
+  # DECISIVE: this arm withholds KD from dehaze because it recorded -1.027.
+  # The corrected matched-90k effect for dehaze is +0.577. The SIGN IS
+  # REVERSED -- the task it deliberately excludes is the one KD helps MOST.
+  #
+  # Corrected effects (B0V3-KD-FEAT - B0V3, matched 90k, leak-free):
+  #     dehaze +0.577   denoise +0.144   derain -0.388
+  # So the arm this file MEANT to be is kd_tasks: [denoise, dehaze].
+  # Left unchanged deliberately: that is a design call for the researcher.
+  # This arm has already been attempted 4x (all dead, no checkpoint).
+  # ####################################################################
+  #
+  # ORIGINAL RATIONALE, RETAINED AS THE RECORD OF WHY IT WAS WRONG:
   # TASK-SELECTIVE KD -- the one prediction that falls directly out of
   # reports/kd_lit_review/review.md. KD's measured effect is ordered by the
   # per-task teacher-student gap (r = -0.987 / -0.9999, same ordering in two

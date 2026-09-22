@@ -21,6 +21,39 @@
 # architecture result with a distillation term that has never yet helped.
 # The comparison this arm is built for is B0V3 vs the B0V2 GT-only
 # baseline, single-variable: architecture.
+# ############################################################################
+# PRE-REGISTERED READING BANDS -- fixed 2026-09-01, BEFORE this arm was run.
+#
+# Read on DERAIN at 90k against the B0V3 control (35.547). One seed each, so the
+# 95% band on the difference is +/-0.265 dB, from the two B0V3 seeds over the
+# late window this arm is read at (51k-69k, derain E|d| = 0.108; sigma = E/1.1284,
+# band = 1.96*sqrt(2)*sigma).
+#
+#   >= +1.00        dilution is a MAJOR cause. Task-conditioning / task-specific
+#                   heads become the lever, not more parameters.
+#   +0.27 .. +1.00  dilution is REAL but MINOR. Worth conditioning; do NOT
+#                   redirect the project on this alone.
+#   -0.27 .. +0.27  UNRESOLVED. This band is INSIDE one-seed noise and cannot
+#                   distinguish "no dilution effect" from "effect present but
+#                   small" from "dilution and lost cross-task regularisation
+#                   cancelling". Needs a SECOND SEED, not a longer run.
+#   <= -0.27        specialist is WORSE. Check train/val divergence in
+#                   history.json to separate overfitting-to-200-images from a
+#                   genuine cost of dropping the other two tasks.
+#
+# These SUPERSEDE the ">= +1.0 / +0.1..+0.9 / within 0.07 / << control" bands in
+# scripts/make_derain_arm.py, which were set before a one-seed noise estimate
+# existed:
+#   * "within 0.07" is WHOLLY inside +/-0.265 -- that outcome cannot be read at
+#     all from one seed, yet the docstring treats it as an informative null.
+#   * "+0.1 .. +0.9" STRADDLES the band: its lower half (0.1-0.27) is
+#     unresolvable while its upper half is real. So a +0.15 result would have
+#     been reported as "dilution real but minor" and believed, with nothing in
+#     the result itself to reveal the error.
+#
+# Fixed now, deliberately: choosing a threshold after seeing the result is how a
+# null becomes a finding.
+# ############################################################################
 
 experiment: b0v3
 model: configs/model/nafnet_locked.yaml

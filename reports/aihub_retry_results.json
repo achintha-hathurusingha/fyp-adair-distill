@@ -1,0 +1,26 @@
+{
+  "DFPIR/tflite": {
+    "terminal": true,
+    "status": "SUCCESS",
+    "message": "",
+    "job": "jgj7x8rvg",
+    "profile_job": "j5w7orl3g",
+    "latency_ms": 299862.154,
+    "npu_layers": "3178/3178"
+  },
+  "DFPIR/qnn": {
+    "terminal": true,
+    "status": "SUCCESS",
+    "message": "",
+    "job": "jpvd3nlkp",
+    "profile_job": "j574z8ev5",
+    "latency_ms": 290658.143,
+    "npu_layers": "1974/1974"
+  },
+  "HOGformer/tflite": {
+    "terminal": true,
+    "status": "FAILED",
+    "message": "Must use --truncate_64bit_tensors when intermediate tensors have type int64.",
+    "job": "jgzme0lop"
+  }
+}

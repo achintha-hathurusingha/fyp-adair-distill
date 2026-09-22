@@ -155,56 +155,59 @@ def fig_ondevice():
     print("  fig_ondevice.png")
 
 
+NL = chr(10)   # a real newline: matplotlib breaks lines on it
+
+
 def fig_competitors():
     """The deployability comparison -- the table a PSNR leaderboard cannot produce."""
     lat = load("reports/npu_compare_latency.json")
     ours = load("reports/npu_bench_s11.json")
     if not lat or not ours:
         print("  competitors: missing data"); return
-    rows = [("S11-W24-KD
-(ours, 16.63M)", ours["latency_ms"], 100.0, True)]
-    names = {"nafnet": "NAFNet
-(29.16M)", "promptir": "PromptIR
-(35.59M)",
-             "restormer": "Restormer
-(26.13M)"}
-    for k, n in names.items():
+    rows = [("S11-W24-KD" + NL + "(ours, 16.63M)", ours["latency_ms"], 100.0, True)]
+    names = [("nafnet", "NAFNet" + NL + "(29.16M)"),
+             ("promptir", "PromptIR" + NL + "(35.59M)"),
+             ("restormer", "Restormer" + NL + "(26.13M)")]
+    for k, n in names:
         if lat.get(k, {}).get("latency_ms"):
             rows.append((n, lat[k]["latency_ms"], lat[k].get("npu_pct", 0), False))
     rows.sort(key=lambda r: r[1])
-    fig, (ax, ax2) = plt.subplots(1, 2, figsize=(13.5, 4.6),
+
+    fig, (ax, ax2) = plt.subplots(1, 2, figsize=(13.5, 4.8),
                                   gridspec_kw={"width_ratios": [2, 1]})
     cols = [C["dh"] if r[3] else C["dr"] for r in rows]
-    b = ax.bar(range(len(rows)), [r[1] for r in rows], color=cols, width=.6)
+    ax.bar(range(len(rows)), [r[1] for r in rows], color=cols, width=.6)
     ax.set_yscale("log")
-    ax.set_xticks(range(len(rows))); ax.set_xticklabels([r[0] for r in rows], fontsize=9)
+    ax.set_xticks(range(len(rows)))
+    ax.set_xticklabels([r[0] for r in rows], fontsize=9)
     ax.set_ylabel("latency, 256x256 INT8 (ms, log scale)", fontsize=10)
     ax.set_title("On-device latency, Samsung Galaxy S24 NPU", fontsize=11.5, weight="bold")
+    base = rows[0][1]
     for i, r in enumerate(rows):
-        ax.annotate("%.3f ms
-%.0f%% NPU" % (r[1], r[2]), (i, r[1]), ha="center",
-                    fontsize=8.5, weight="bold", xytext=(0, 5), textcoords="offset points")
+        lab = "%.3f ms" % r[1] + NL + "%.0f%% NPU" % r[2]
+        if not r[3]:
+            lab += NL + "%.0fx slower" % (r[1] / base)
+        ax.annotate(lab, (i, r[1]), ha="center", fontsize=8.5, weight="bold",
+                    xytext=(0, 5), textcoords="offset points")
     ax.grid(axis="y", alpha=.3, which="both")
-    ax2.axis("off")
-    ax2.text(.0, .97, "CANNOT EXPORT AT ALL", fontsize=12.5, weight="bold", color=C["warn"],
-             va="top")
-    ax2.text(.0, .80, "AdaIR  (28.78M)
-  value-dependent slice in
-  FreModule, then
-"
-                      "  aten::fft_fft2 -- no ONNX
-  representation at any opset
 
-"
-                      "AirNet  (7.6M)
-  mmcv modulated_deform_conv2d
-  CUDA-only, no ONNX symbolic",
-             fontsize=9.5, family="monospace", va="top")
-    ax2.text(.0, .17, "Not slower. Unreachable.
-A PSNR table cannot
-express this.",
-             fontsize=10.5, style="italic", color=C["warn"], va="top", weight="bold")
-    fig.tight_layout(); fig.savefig(f"{OUT}/fig_competitors.png", dpi=125, bbox_inches="tight")
+    ax2.axis("off")
+    ax2.text(.0, .99, "CANNOT EXPORT AT ALL", fontsize=12.5, weight="bold",
+             color=C["warn"], va="top")
+    body = ("AdaIR  (28.78M)" + NL
+            + "  value-dependent slice in" + NL
+            + "  FreModule, then" + NL
+            + "  aten::fft_fft2 -- no ONNX" + NL
+            + "  representation at any opset" + NL + NL
+            + "AirNet  (7.6M)" + NL
+            + "  mmcv modulated_deform_conv2d" + NL
+            + "  CUDA-only, no ONNX symbolic")
+    ax2.text(.0, .84, body, fontsize=9.5, family="monospace", va="top")
+    ax2.text(.0, .22, "Not slower. Unreachable." + NL + "A PSNR table cannot" + NL
+             + "express this.", fontsize=10.5, style="italic", color=C["warn"],
+             va="top", weight="bold")
+    fig.tight_layout()
+    fig.savefig(OUT + "/fig_competitors.png", dpi=125, bbox_inches="tight")
     print("  fig_competitors.png")
 
 

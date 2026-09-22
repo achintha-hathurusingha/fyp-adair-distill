@@ -5,6 +5,7 @@
   },
   "HOGformer": {
     "qnn": "jpez9n7op",
-    "tflite": "jgzme0lop"
+    "tflite": "jgzme0lop",
+    "tflite_trunc": "jpyxeykl5"
   }
 }
