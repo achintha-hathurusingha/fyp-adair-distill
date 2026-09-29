@@ -134,6 +134,68 @@ if len(_kd) >= 2:
     add("S11-W24-KD MEAN of %d seeds" % len(_kd), "16.63M", "in-training (clean)",
         "final @90k", _m[0], _m[1], _m[2], sum(_m) / 3.0)
 
+# --- 6. every other run, discovered automatically (added 2026-09-29) ----------
+# Local (devon) runs, Nuwan's S36 checkout, and the qbits run directories: one row per
+# arm/seed not already listed above, from its LAST in-training evaluation. When an arm
+# exists on both hosts (S43 moved devon -> qbits) the most recently written copy wins.
+# Runs started before 2026-08-31 validated on the LEAKED demo derain/dehaze sets
+# (reports/two_paper_plan.md "eval-leak signature") -> listed separately, never ranked.
+import re as _re, subprocess as _sp
+_have = {r[0] for r in rows}
+_have_base = {n.split(" ")[0].split("(")[0] for n in _have}
+CLEAN_FROM = "20260831"
+def _arm_name(d):
+    b = os.path.basename(d); base, _, rest = b.partition("_seed")
+    sd = rest.split("_")[0] if rest else "0"
+    return base if sd in ("", "0") else f"{base} seed{sd}"
+def _listed(n):
+    return n in _have if " seed" in n else n in _have_base
+_cand = {}   # name -> (mtime, host, run_dir_basename, history, alive)
+def _offer(n, mt, host, d, h, alive):
+    if "smoke" in d or _listed(n):
+        return
+    if n not in _cand or _cand[n][0] < mt:
+        _cand[n] = (mt, host, os.path.basename(d), h, alive)
+_local_alive = _sp.run("ps -eo cmd", shell=True, capture_output=True, text=True).stdout
+for _f in glob.glob("runs/*/*/*/history.json") + glob.glob("/home/minura/FYP/Workspace/Nuwan/s36-energy/runs/*/*/*/history.json"):
+    _d = os.path.dirname(_f); _n = _arm_name(_d)
+    try:
+        _offer(_n, os.path.getmtime(_f), "devon", _d, json.load(open(_f)), f"--arm {_n.split(' ')[0]}" in _local_alive)
+    except Exception:
+        pass
+_remote = """
+import json,glob,os,subprocess
+alive=subprocess.run('ps -eo cmd',shell=True,capture_output=True,text=True).stdout
+out=[]
+for f in glob.glob('/var/tmp/minura/*/runs/*/*/*/history.json')+glob.glob('/home/minura/fyp-adair-distill/runs/*/*/*/history.json'):
+    d=os.path.dirname(f); base=os.path.basename(d).partition('_seed')[0]
+    try: out.append([d,os.path.getmtime(f),json.load(open(f)),('--arm '+base) in alive])
+    except Exception: pass
+print(json.dumps(out))
+"""
+try:
+    import base64 as _b64
+    _cmd = 'python3 -c "import base64;exec(base64.b64decode(\'%s\'))"' % _b64.b64encode(_remote.encode()).decode()
+    _o = _sp.run(["ssh", "-i", os.path.expanduser("~/.ssh/devon2qbits"), "-o", "ConnectTimeout=10",
+                  "minura@192.248.10.67", _cmd], capture_output=True, text=True, timeout=90, stdin=_sp.DEVNULL).stdout
+    for _d, _mt, _h, _al in json.loads(_o.strip().splitlines()[-1]):
+        _offer(_arm_name(_d), _mt, "qbits", _d, _h, _al)
+except Exception as _e:
+    print("(qbits runs unavailable:", _e, ")")
+leaked = []
+for _n, (_mt, _host, _rd, _h, _alive) in _cand.items():
+    _h = sorted([e for e in _h if e.get("psnr_dehaze") is not None], key=lambda e: e["iteration"])
+    if not _h:
+        continue
+    e = _h[-1]; it = e["iteration"]
+    st = ("final @%dk" % (it // 1000)) if it >= 89000 or ("CONT" in _n and it >= 29000) \
+        else ("RUNNING @%dk" % (it // 1000) if _alive else "stopped @%dk" % (it // 1000))
+    vals = (e.get("psnr_denoise"), e.get("psnr_derain"), e.get("psnr_dehaze"))
+    _dt = _re.search(r"_(\d{8})_\d{6}$", _rd)
+    if _dt and _dt.group(1) < CLEAN_FROM:
+        leaked.append((_n, _host, st, vals)); continue
+    add(_n, "  --  ", "in-training (clean) [%s]" % _host, st, *vals, sum(vals) / 3.0)
+
 # --- print -----------------------------------------------------------------
 def f(x):
     return "  --  " if x is None else "%6.3f" % x
@@ -217,3 +279,13 @@ if _ssim:
     print("      0.50 dB        11        3         1")
     print("      1.00 dB         3        1         1")
     print("A single-seed dehaze delta below ~1 dB is NOT a result. Say so.")
+
+
+if leaked:
+    print()
+    print("=" * 118)
+    print("NOT RANKED -- runs started before 2026-08-31 validated on the LEAKED demo derain/dehaze sets")
+    print("=" * 118)
+    for n, host, st, (dn, dr, dh) in sorted(leaked):
+        f = lambda v: "     -- " if v is None else f"{v:8.3f}"
+        print(f"{n:42s} {f(dn)} {f(dr)} {f(dh)}   [{host}] {st}")

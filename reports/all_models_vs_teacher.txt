@@ -6,27 +6,47 @@ model                                      params  denoise  derain  dehaze    me
 ----------------------------------------------------------------------------------------------------------------------
 >> AdaIR TEACHER (adair3d, 28.78M)         28.78M   31.253  38.641  30.072  33.322   reference
 ----------------------------------------------------------------------------------------------------------------------
+S30-MAX                                      --     31.084  37.156  30.243  32.828   in-training (clean) [qbits] | final @180k
+S41-KD-DEHAZESPEC                            --     30.976  36.263  30.908  32.716   in-training (clean) [devon] | final @90k
+S11-W24-KD-LONG                              --     31.025  36.665  30.231  32.640   in-training (clean) [qbits] | final @180k
+S43-CONT-BASE                                --     30.969  36.299  30.596  32.621   in-training (clean) [qbits] | RUNNING @27k
+S47-WAVSUB seed0                            7.45M   30.954  37.241  29.513  32.569   clean re-score | final @90000
 S11-W24-KD seed0                           16.63M   30.958  36.224  30.424  32.535   in-training (clean) | final @90k
 S11-W24-KD                                 16.63M   30.959  36.222  30.372  32.518   clean re-score | final @90000
+S48-ENCKD                                    --     30.855  37.000  29.484  32.446   in-training (clean) [devon] | stopped @39k
+S40-KD-TEACHERCTRL                           --     30.957  36.140  30.192  32.430   in-training (clean) [devon] | final @90k
+S35-KD-FREQTEACHER                           --     30.953  36.150  30.039  32.381   in-training (clean) [devon] | final @90k
+S39-FOCALFREQ                                --     30.960  36.152  30.013  32.375   in-training (clean) [devon] | final @90k
 S11-W24-KD MEAN of 3 seeds                 16.63M   30.945  36.143  30.006  32.365   in-training (clean) | final @90k
 S13-DW (derain weight 2.0)                  7.45M   30.924  36.569  29.564  32.352   clean re-score | final @90000
+S21-DLW                                      --     30.955  36.674  29.405  32.345   in-training (clean) [devon] | stopped @72k
+S36-ENERGY-PAFB                              --     30.958  36.189  29.797  32.315   in-training (clean) [devon] | final @90k
+S34-PAFB-V2                                  --     30.962  36.121  29.819  32.301   in-training (clean) [devon] | final @90k
 S11-W24-KD seed2                           16.63M   30.937  36.142  29.813  32.297   clean re-score | final @90000
 S11-W24-KD seed2                           16.63M   30.937  36.146  29.793  32.292   in-training (clean) | final @90k
 S11-W24-KD seed1                           16.63M   30.940  36.058  29.811  32.270   clean re-score | final @90000
 S11-W24-KD seed1                           16.63M   30.940  36.059  29.802  32.267   in-training (clean) | final @90k
 S31-PAFB                                    7.45M   30.971  36.289  29.531  32.264   clean re-score | final @90000
+S15-NOSTRIP                                  --     30.959  36.153  29.653  32.255   in-training (clean) [qbits] | stopped @84k
 S11-W32-KD                                 29.46M   30.971  36.425  29.241  32.212   clean re-score | final @78000
 S17-W24-DFMG seed0                         16.63M   30.943  36.030  29.568  32.180   clean re-score | final @90000
+S32-PAFB-SP                                  --     30.952  36.079  29.404  32.145   in-training (clean) [qbits] | final @90k
+S42-MDTA-DEC1                                --     30.941  36.004  29.051  31.998   in-training (clean) [devon] | final @90k
+S47-WAVSUB seed1                             --     30.751  36.667  28.514  31.978   in-training (clean) [qbits] | stopped @30k
 S12-SBG                                     7.47M   30.813  35.268  29.830  31.970   clean re-score | final @90000
 S11 w24 16.63M GT-only                     16.63M   30.732  35.896  29.239  31.956   test-set eval | final @63000
 S11-W24 (GT-only, w24)                     16.63M   30.738  35.928  29.047  31.904   clean re-score | final @90000
 B0V3-KD-FEAT                                7.45M   30.794  35.159  29.744  31.899   clean re-score | final @90000
+S11-W32                                      --     30.795  36.234  28.614  31.881   in-training (clean) [qbits] | stopped @63k
 S11 w32 29.46M GT-only                     29.46M   30.755  36.082  28.766  31.867   test-set eval | final @63000
+S19-LFW                                      --     30.813  35.636  29.148  31.866   in-training (clean) [qbits] | stopped @42k
 B0V3  [seed1 - WITHDRAWN outlier, not a control]  7.45M   30.649  35.547  29.167  31.788   clean re-score | final @90000
 S11 b0v3 7.45M GT-only                      7.45M   30.649  35.547  29.167  31.788   test-set eval | final @90000
 B0V3-KD-FEAT-LN (w16+KD, LayerNorm)         7.45M   30.756  35.179  29.278  31.738   clean re-score | final @90000
 B0V2-KD-FEAT                                7.45M   30.693  35.133  29.171  31.666   clean re-score | final @90000
+S11-W16-DEEP                                 --     30.645  35.714  28.502  31.620   in-training (clean) [devon] | final @90k
 S27-TGR                                     7.45M   30.845  35.621  28.377  31.614   clean re-score | final @48000
+S20-FCASCADE                                 --     30.820  35.492  28.527  31.613   in-training (clean) [devon] | stopped @36k
 B0V3-DFMG  (freq block)                     7.47M   30.590  35.268  28.747  31.535   in-training (clean) | RUNNING @90k/90k
 B0V3-DFMG v1                                7.47M   30.589  35.268  28.707  31.522   clean re-score | final @90000
 B0V3-DFMG seed0                             7.47M   30.589  35.268  28.707  31.522   clean re-score | final @90000
@@ -34,12 +54,32 @@ B0V3-DFMG-DFC-90k                           7.47M   30.570  35.243  28.714  31.5
 B0V3-DFMG-fresh                             7.47M   30.592  35.383  28.488  31.487   clean re-score | final @90000
 B0V3 seed0 (fresh)                          7.45M   30.586  35.328  28.304  31.406   clean re-score | final @90000
 B0V3 seed0 (paired control)                 7.45M   30.588  35.331  28.282  31.400   in-training (clean) | RUNNING @90k/90k
+S13-DW seed1                                 --     30.673  35.427  27.885  31.328   in-training (clean) [qbits] | stopped @27k
 B0V3-DFMG-DFC                               7.47M   30.521  35.097  28.366  31.328   clean re-score | final @69000
 B0V3 seed2                                  7.45M   30.591  35.038  28.327  31.318   clean re-score | final @90000
+B0V3-KD-K11                                  --     30.667  34.673  28.607  31.316   in-training (clean) [devon] | stopped @42k
 B0V3-DFMG seed2                             7.47M   30.583  35.307  28.026  31.306   clean re-score | final @90000
 B0V3 seed2 (control)                        7.45M   30.591  35.041  28.284  31.305   in-training (clean) | RUNNING @90k/90k
+S11-FL                                       --     30.738  34.827  28.284  31.283   in-training (clean) [qbits] | RUNNING @18k
 S26-GML                                     7.45M   30.650  34.588  28.234  31.158   clean re-score | final @45000
 S11 w16-deep 14.47M GT-only                14.47M   30.346  34.154  28.785  31.095   test-set eval | final @33000
+S33-CTRL-CACHED                              --     30.323  33.310  28.272  30.635   in-training (clean) [devon] | stopped @21k
+S18B-GCTX                                    --     30.447  33.584  27.740  30.590   in-training (clean) [devon] | stopped @15k
+S18-GCTX                                     --     30.383  33.506  27.582  30.491   in-training (clean) [devon] | stopped @15k
+S16-NODCP                                    --     30.304  33.349  27.636  30.430   in-training (clean) [devon] | stopped @15k
+B0V3-DFMG-V2                                 --     30.193  33.212  27.814  30.406   in-training (clean) [devon] | stopped @24k
+S14-DWF                                      --     30.271  33.405  27.211  30.295   in-training (clean) [qbits] | stopped @15k
+FL-V1                                        --     28.943  31.779  26.348  29.023   in-training (clean) [qbits] | stopped @18k
+FL-V2                                        --     29.158  30.802  25.613  28.524   in-training (clean) [devon] | RUNNING @6k
+B0V3-DFMG seed1                              --     28.870  29.020  27.093  28.328   in-training (clean) [qbits] | stopped @6k
+B0V3 seed1                                   --     28.932  28.634  27.177  28.247   in-training (clean) [qbits] | stopped @6k
+B0V3-DFMG-BANK                               --     28.904  28.131  26.962  27.999   in-training (clean) [devon] | stopped @6k
+B0V3-KD-ORI                                  --     25.151  25.649  24.237  25.012   in-training (clean) [devon] | stopped @3k
+DERAIN-ONLY-W16                              --     19.674  36.993  15.894  24.187   in-training (clean) [devon] | stopped @39k
+B0V2-KD-FEAT-COND-DECFILM                    --     23.547  24.978  23.976  24.167   in-training (clean) [devon] | stopped @3k
+DERAIN-ONLY-W16 seed1                        --     19.971  36.335  15.902  24.069   in-training (clean) [devon] | final @90k
+S22-DR1T-W24                                 --     17.045  37.619  15.884  23.516   in-training (clean) [devon] | stopped @72k
+DERAIN-ONLY-KD seed1                         --     19.953  26.976  15.783  20.904   in-training (clean) [devon] | stopped @3k
 DERAIN-ONLY (GT-only, single-task)          7.45M     --    37.135    --      --     in-training (clean) | final @39k (peak @27k)
 DERAIN-ONLY-KD (+KD, single-task)           7.45M     --    37.182    --      --     in-training (clean) | final @90k (peak @60k)
 DERAIN-ONLY seed1                           7.45M     --    37.090    --      --     in-training (clean) | final @90k (peak @27k)
@@ -50,27 +90,47 @@ GAP TO TEACHER (model - teacher; negative = below teacher)
 ======================================================================================================================
 model                                       denoise   derain   dehaze     mean
 ----------------------------------------------------------------------------------------------------------------------
+S30-MAX                                      -0.170   -1.485   +0.171   -0.494
+S41-KD-DEHAZESPEC                            -0.278   -2.378   +0.836   -0.606
+S11-W24-KD-LONG                              -0.228   -1.976   +0.159   -0.682
+S43-CONT-BASE                                -0.284   -2.343   +0.524   -0.701
+S47-WAVSUB seed0                             -0.300   -1.400   -0.559   -0.753
 S11-W24-KD seed0                             -0.295   -2.418   +0.352   -0.787
 S11-W24-KD                                   -0.295   -2.419   +0.300   -0.805
+S48-ENCKD                                    -0.399   -1.642   -0.588   -0.876
+S40-KD-TEACHERCTRL                           -0.297   -2.501   +0.120   -0.892
+S35-KD-FREQTEACHER                           -0.300   -2.491   -0.033   -0.941
+S39-FOCALFREQ                                -0.294   -2.489   -0.059   -0.947
 S11-W24-KD MEAN of 3 seeds                   -0.308   -2.498   -0.065   -0.957
 S13-DW (derain weight 2.0)                   -0.330   -2.072   -0.508   -0.970
+S21-DLW                                      -0.299   -1.967   -0.667   -0.978
+S36-ENERGY-PAFB                              -0.296   -2.452   -0.275   -1.007
+S34-PAFB-V2                                  -0.291   -2.520   -0.252   -1.021
 S11-W24-KD seed2                             -0.317   -2.499   -0.259   -1.025
 S11-W24-KD seed2                             -0.317   -2.495   -0.279   -1.031
 S11-W24-KD seed1                             -0.313   -2.583   -0.261   -1.052
 S11-W24-KD seed1                             -0.314   -2.582   -0.270   -1.055
 S31-PAFB                                     -0.282   -2.352   -0.541   -1.058
+S15-NOSTRIP                                  -0.294   -2.488   -0.419   -1.067
 S11-W32-KD                                   -0.282   -2.216   -0.831   -1.110
 S17-W24-DFMG seed0                           -0.310   -2.611   -0.504   -1.142
+S32-PAFB-SP                                  -0.301   -2.562   -0.668   -1.177
+S42-MDTA-DEC1                                -0.312   -2.637   -1.021   -1.324
+S47-WAVSUB seed1                             -0.502   -1.974   -1.557   -1.345
 S12-SBG                                      -0.440   -3.373   -0.242   -1.352
 S11 w24 16.63M GT-only                       -0.521   -2.745   -0.833   -1.366
 S11-W24 (GT-only, w24)                       -0.515   -2.714   -1.025   -1.418
 B0V3-KD-FEAT                                 -0.460   -3.482   -0.328   -1.423
+S11-W32                                      -0.458   -2.408   -1.458   -1.441
 S11 w32 29.46M GT-only                       -0.499   -2.559   -1.306   -1.455
+S19-LFW                                      -0.440   -3.006   -0.924   -1.457
 B0V3  [seed1 - WITHDRAWN outlier, not a control]   -0.604   -3.095   -0.905   -1.535
 S11 b0v3 7.45M GT-only                       -0.604   -3.095   -0.905   -1.535
 B0V3-KD-FEAT-LN (w16+KD, LayerNorm)          -0.497   -3.462   -0.794   -1.584
 B0V2-KD-FEAT                                 -0.560   -3.508   -0.901   -1.657
+S11-W16-DEEP                                 -0.609   -2.927   -1.570   -1.702
 S27-TGR                                      -0.409   -3.020   -1.695   -1.708
+S20-FCASCADE                                 -0.434   -3.149   -1.545   -1.709
 B0V3-DFMG  (freq block)                      -0.663   -3.373   -1.324   -1.787
 B0V3-DFMG v1                                 -0.664   -3.373   -1.364   -1.801
 B0V3-DFMG seed0                              -0.664   -3.373   -1.364   -1.801
@@ -78,12 +138,32 @@ B0V3-DFMG-DFC-90k                            -0.683   -3.398   -1.358   -1.813
 B0V3-DFMG-fresh                              -0.662   -3.259   -1.584   -1.835
 B0V3 seed0 (fresh)                           -0.668   -3.313   -1.768   -1.916
 B0V3 seed0 (paired control)                  -0.666   -3.310   -1.790   -1.922
+S13-DW seed1                                 -0.580   -3.214   -2.187   -1.994
 B0V3-DFMG-DFC                                -0.733   -3.544   -1.705   -1.994
 B0V3 seed2                                   -0.663   -3.604   -1.745   -2.004
+B0V3-KD-K11                                  -0.586   -3.968   -1.465   -2.006
 B0V3-DFMG seed2                              -0.670   -3.334   -2.046   -2.017
 B0V3 seed2 (control)                         -0.662   -3.601   -1.787   -2.017
+S11-FL                                       -0.516   -3.814   -1.788   -2.039
 S26-GML                                      -0.603   -4.053   -1.838   -2.165
 S11 w16-deep 14.47M GT-only                  -0.907   -4.487   -1.287   -2.227
+S33-CTRL-CACHED                              -0.930   -5.331   -1.800   -2.687
+S18B-GCTX                                    -0.806   -5.057   -2.332   -2.732
+S18-GCTX                                     -0.870   -5.135   -2.490   -2.832
+S16-NODCP                                    -0.950   -5.292   -2.436   -2.892
+B0V3-DFMG-V2                                 -1.060   -5.429   -2.258   -2.916
+S14-DWF                                      -0.983   -5.236   -2.861   -3.027
+FL-V1                                        -2.310   -6.862   -3.724   -4.299
+FL-V2                                        -2.096   -7.839   -4.459   -4.798
+B0V3-DFMG seed1                              -2.384   -9.621   -2.978   -4.995
+B0V3 seed1                                   -2.322  -10.007   -2.895   -5.075
+B0V3-DFMG-BANK                               -2.349  -10.510   -3.109   -5.323
+B0V3-KD-ORI                                  -6.103  -12.992   -5.835   -8.310
+DERAIN-ONLY-W16                             -11.579   -1.649  -14.178   -9.135
+B0V2-KD-FEAT-COND-DECFILM                    -7.706  -13.663   -6.096   -9.155
+DERAIN-ONLY-W16 seed1                       -11.282   -2.306  -14.170   -9.253
+S22-DR1T-W24                                -14.208   -1.023  -14.188   -9.806
+DERAIN-ONLY-KD seed1                        -11.301  -11.665  -14.289  -12.418
 DERAIN-ONLY (GT-only, single-task)                    -1.507                  
 DERAIN-ONLY-KD (+KD, single-task)                     -1.459                  
 DERAIN-ONLY seed1                                     -1.552                  
@@ -100,6 +180,7 @@ S11-W24-KD                                       30.372       0.9749       36.22
 S11-W24-KD seed2                                 29.813       0.9742       36.142       0.9730
 S12-SBG                                          29.830       0.9741       35.268       0.9670
 S11-W24-KD seed1                                 29.811       0.9736       36.058       0.9723
+S47-WAVSUB seed0                                 29.513       0.9736       37.241       0.9781
 B0V3-KD-FEAT                                     29.744       0.9734       35.159       0.9657
 S11-W32-KD                                       29.241       0.9728       36.425       0.9742
 S17-W24-DFMG seed0                               29.568       0.9727       36.030       0.9707
@@ -128,3 +209,22 @@ from the pooled cross-seed SDs of our only two 3-seed arms
       0.50 dB        11        3         1
       1.00 dB         3        1         1
 A single-seed dehaze delta below ~1 dB is NOT a result. Say so.
+
+======================================================================================================================
+NOT RANKED -- runs started before 2026-08-31 validated on the LEAKED demo derain/dehaze sets
+======================================================================================================================
+B0V2-KD-FEAT-CACHED                          29.722   32.802   30.112   [devon] stopped @12k
+B0V2-KD-FEAT-COND                            30.527   35.560   32.613   [devon] stopped @69k
+M-DEHAZE                                        --       --    32.870   [devon] stopped @60k
+M-DEHAZE seed1                                  --       --    33.018   [devon] stopped @60k
+M-DEHAZE seed2                                  --       --    32.653   [devon] stopped @60k
+M-DEHAZE-ECA                                    --       --    32.794   [devon] stopped @38k
+M-DEHAZE-GROUPNORM                              --       --    30.064   [devon] stopped @10k
+M-DEHAZE-KD                                     --       --    33.068   [devon] stopped @60k
+M-DEHAZE-KD seed1                               --       --    33.416   [devon] stopped @60k
+M-DEHAZE-KD seed2                               --       --    33.077   [devon] stopped @60k
+M-DEHAZE-KD-FEAT                                --       --    33.671   [devon] stopped @60k
+M-DEHAZE-KD-FREQ                                --       --    33.162   [devon] stopped @60k
+M-DEHAZE-KD-FREQ seed1                          --       --    25.066   [devon] stopped @2k
+M-DEHAZE-KD-W05                                 --       --    32.911   [devon] stopped @60k
+M-DEHAZE-KD-W20                                 --       --    33.040   [devon] stopped @60k
