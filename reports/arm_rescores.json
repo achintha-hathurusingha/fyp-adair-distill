@@ -398,5 +398,25 @@
       "psnr": 32.2639007201927,
       "ssim": 0.9384948441836846
     }
+  },
+  "S47-WAVSUB seed0": {
+    "ckpt": "runs/1p5b/S47-WAVSUB/S47-WAVSUB_seed0_20260927_175446/last.pth",
+    "iteration": 90000,
+    "clean": {
+      "psnr_denoise_s15": 33.797164430672396,
+      "ssim_denoise_s15": 0.9317298261845517,
+      "psnr_denoise_s25": 31.156191534176145,
+      "ssim_denoise_s25": 0.8868409204875652,
+      "psnr_denoise_s50": 27.907409181061386,
+      "ssim_denoise_s50": 0.7938254181998163,
+      "psnr_denoise": 30.953588381969976,
+      "ssim_denoise": 0.8707987216239778,
+      "psnr_derain": 37.24141567399695,
+      "ssim_derain": 0.9780848527612236,
+      "psnr_dehaze": 29.512689947630406,
+      "ssim_dehaze": 0.9735614108171696,
+      "psnr": 32.56923133453244,
+      "ssim": 0.940814995067457
+    }
   }
 }
