@@ -788,3 +788,22 @@ independent reason not to quote a speed number without profiling.
 
 **Decision: S19-LFW stays on qbits.** Moving it to devon would forfeit the 9,000 iterations
 already done, and the slower machine does not change the result -- only when it arrives.
+
+## 2026-09-26 -- Contribution D reworded after a novelty check: "quantify", not "discover"
+
+**Decision.** D no longer claims discovery. The overlap was known informally: the DSEU
+codebase's README deduplicates RESIDE-V0 OTS against SOTS without comment. RESIDE's own
+paper promises train/test disjointness only for the INDOOR test set; SOTS-outdoor is not
+described in that paper at all. Neither MSBDN (it removes within-training redundancy) nor
+DehazeFormer (it doubts outdoor results only as "convergence speed") documents the overlap.
+No paper found measures its effect. D becomes: first to QUANTIFY the inflation (+0.64 to
++1.53 dB across ten released all-in-one checkpoints) and to show it REORDERS the leaderboard
+(nine of ten). Sources and exact quotes: `lit/sots_overlap_novelty_check.md`.
+
+**New lead, unverified.** DSEU removed 17,227 images; that is 492 SOTS-outdoor scenes x 35
+renders (+7). That suggests RESIDE-V0's full OTS contains EVERY SOTS-outdoor scene, which
+would matter far more for single-task dehazing papers trained on it (e.g. DehazeFormer's
+RESIDE-Full). Verify by content-matching V0 OTS clear images against the 492 SOTS ground
+truths; CPU and disk only. If confirmed, D broadens beyond all-in-one.
+
+**What would overturn it.** A paper that measures the overlap's effect before us.
