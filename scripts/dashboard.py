@@ -35,6 +35,20 @@ OUT_DIR = "reports/dashboard"
 os.makedirs(OUT_DIR, exist_ok=True)
 
 QBITS = "192.248.10.67"
+#: (label, ssh target, key, repo dir on that host, python on that host)
+REMOTES = [("qbits", "minura@192.248.10.67", "~/.ssh/devon2qbits",
+            "/home/minura/fyp-adair-distill", "~/miniforge3/envs/fyp/bin/python"),
+           # fresh code copy used for S47 seed 1 (qbits' own checkout is left untouched)
+           ("qbits", "minura@192.248.10.67", "~/.ssh/devon2qbits",
+            "/var/tmp/minura/fyp-s47", "~/miniforge3/envs/fyp/bin/python"),
+           ("qbits", "minura@192.248.10.67", "~/.ssh/devon2qbits",
+            "/var/tmp/minura/fyp-fl", "~/miniforge3/envs/fyp/bin/python"),
+           ("qbits", "minura@192.248.10.67", "~/.ssh/devon2qbits",
+            "/var/tmp/minura/fyp-flb", "~/miniforge3/envs/fyp/bin/python"),
+           ("qbits", "minura@192.248.10.67", "~/.ssh/devon2qbits",
+            "/var/tmp/minura/fyp-s43", "~/miniforge3/envs/fyp/bin/python")]
+# elgin removed 2026-09-28: training stopped there, its GPU 1 is faulty (see memory).
+LIVE_MIN = 150          # elgin checkpoints every ~90 min; 70 flagged healthy runs idle
 TARGET = 90000          # module-level default; set_target() overrides per arm
 
 
@@ -50,107 +64,58 @@ CONTROL = "runs/s11_w24_kd/*/*/history.json"
 CONTROL_SEED1 = "runs/s11_w24_kd_s1/*/*/history.json"
 
 #: the live experiment only. Retired arms are deliberately absent.
+#: (name, colour, short, description, target_iters, control_arm)
 ARMS = [
-    ("S31-PAFB", "#0d9488",
-     "the collaborator's pyramid block, as designed",
-     "LIVE on qbits. Minura/Spatial-Lowpass-Filter's Pyramid Adaptive Frequency Block, "
-     "ported BIT-IDENTICALLY (max abs output difference 0.0 against the original) and "
-     "wired at the three decoder sites AdaIR-style. It replaces AdaIR's FFT-based FMiM "
-     "with a pyramid low-pass built only from a fixed depthwise Gaussian, AvgPool2d and "
-     "static bilinear interpolation. Independent characterisation confirms the primitive: "
-     "level-to-sigma holds to 1.1% (measured 1.945/3.947/7.918/15.835 vs a claimed "
-     "2/4/8/16), DC gain is exactly 1.0 to 1.19e-7 (the INT8-overflow guarantee), and "
-     "under deployment padding it is 5.7x MORE shift-invariant than an exact Gaussian. "
-     "Legalised from FAIL to CONDITIONAL: new ONNX op types 7 -> 2, with Softmax, "
-     "ReduceMax, Equal, Expand and Where all eliminated -- two of the three substitutions "
-     "BITWISE EXACT. +0.897% params. HONEST EXPECTATION, recorded first: five frequency "
-     "blocks here have all returned null, and AdaIR's own FMiM -- the module this "
-     "reimplements -- measures +0.056 dB against its paper's claimed +1.58. This is a fair "
-     "test of a careful implementation, not a prediction. BAR: derain >= 36.44.", 90000),
-    ("S32-PAFB-SP", "#b5179e",
-     "same block, per-pixel cutoff map",
-     "LIVE on qbits. Byte-identical to S31 except one line: the cutoff head's global "
-     "average pool is removed, so the cutoff becomes a per-pixel H x W map instead of one "
-     "scalar per image. Same convolutions, same parameter count (16,781,583 both), same "
-     "normalisation, same branch bank. The one-variable property is independently "
-     "verified, not asserted: flipping the flag reproduces the other mode BITWISE, and a "
-     "spatially-CONSTANT cutoff map makes the modes agree BITWISE. THIS IS OUR DEVIATION "
-     "-- the source design rules per-pixel cutoffs out explicitly on scope grounds, so "
-     "credit and blame differ from S31. Why test it anyway: our oracle puts per-patch "
-     "SPATIAL adaptation at 2.24 of 3.48 dB on derain against a band-gate ceiling of 0.87, "
-     "and a per-pixel cutoff is the closest thing in this block to that operator. RISK, "
-     "recorded before the run: the two arms start 2.6e-4 apart in relative RMS, so any "
-     "difference must be LEARNED, and against a single-draw SE of 0.284 dB they may return "
-     "a sub-floor difference. Its control is S31-PAFB, not the baseline.", 90000),
-    ("S30-MAX", "#b5179e",
-     "beat the teacher -- NPU legality set aside",
-     "LIVE on qbits. The composition arm. Every path to closing our 2.418 dB derain deficit "
-     "is blocked by 1.509 dB of task INTERFERENCE, and the teacher's own interference on "
-     "derain is 0.26 dB -- we are 5.8x worse. The one evidence-backed explanation is that "
-     "the teacher has MDTA, a full C x C content-dependent channel mixing, while our student "
-     "has SCA, a diagonal gate that can only SCALE channels: replacing the teacher's MDTA "
-     "with the BEST POSSIBLE diagonal gate costs it 15.153 dB on derain, and the diagonal "
-     "direction has median cosine 0.065 with what MDTA actually emits. Bolting routing onto "
-     "a trained-without-it student did nothing (S27-TGR); training WITH it from scratch has "
-     "never been tested, because Softmax and MatMul are outside the NPU allowlist. That "
-     "constraint is deliberately set aside here. PLACEMENT IS MEASURED: the teacher's "
-     "stage-wise ablation puts routing at full-res encoder (-13.620 denoise) and half-res "
-     "decoder (-13.493 derain, a 42x ratio) and FREE at the bottleneck (-0.002 / -0.166), so "
-     "MDTA sits at enc0/enc1/dec1/dec2/dec3 and skips the 512-channel middle -- the cheap "
-     "choice and the well-supported one coincide, costing +0.60% params. With w32 (+0.230 "
-     "derain) and 180k (+0.522, our largest lever), at 29,634,795 params it is +3.0% vs the "
-     "teacher: comparable scale, not winning by size. Task reweighting EXCLUDED -- it buys "
-     "+0.474 derain but costs -0.771 dehaze, making the mean worse. PRIMARY BAR: derain >= "
-     "37.50. HONEST EXPECTATION, recorded before the run: the arithmetic puts this near "
-     "parity, not clearly past 38.6412 -- that likely also needs rain augmentation, the one "
-     "lever never touched.", 180000),
-    ("S22-DR1T-W24", "#0d9488",
-     "the control that has never existed",
-     "LIVE. Single-task DERAIN at width 24 -- derain_only_kd.yaml with ONE line changed, "
-     "width 16 -> 24. Every single-task derain arm in this project is w16, so the 1.967 dB "
-     "interference figure that motivates S21-DLW, and the framing of the whole problem, "
-     "rest on transferring a w16 number to a w24 model. This measures it. NOT a treatment, "
-     "so no PSNR bar -- the READ is pre-registered instead: land near 37.1 and interference "
-     "at w24 is ~0.9 dB with a ~1.5 dB specialist gap, both real and worth chasing; land "
-     "near 36.2 and there is NO interference at w24, meaning every interference-based "
-     "intervention we have run or planned was aimed at nothing and the target becomes data "
-     "and schedule. Report BOTH the 27,000 peak -- where both w16 seeds peaked, to the "
-     "iteration, before declining -- and the 90k final. Expect overfitting: 200 unique "
-     "images, 16/16 batch slots, ~14,400 passes by 90k.", 90000),
-    ("S21-DLW", "#7a5af8",
-     "derain gets a real vote, without touching the data",
-     "LIVE. Per-task GT loss weight, derain 4.0. NOT the sampler weight S13-DW used: batch "
-     "composition is byte-identical to the control at 5.33 slots per task, only the "
-     "reduction changes. From a measurement on our own checkpoint: per-task gradients are "
-     "near-ORTHOGONAL (all 24 pairwise cosines within ~2 SE of zero), so gradient surgery "
-     "has nothing to repair -- but derain writes just 3.5% of the shared encoder against "
-     "dehaze's 89.5%, and 1.8% of the stem against 94.9%. Derain is not losing a "
-     "tug-of-war; it has almost no vote. Weight 4.0 takes its share of the reduction from "
-     "31.2% to 64.5% while the loss SCALE moves 0.1%, so the effective LR is unchanged. "
-     "Chosen over the sampler because derain has only 200 unique images: a sampler weight "
-     "buys its share by re-showing those same 200 AND cutting dehaze from 13.3 passes to "
-     "10.0. BAR: derain >= 36.44 dB. GUARD: mean3 >= 32.3176.", 90000),
-    ("S11-W24-KD-LONG", "#eb6834",
-     "the only arm that varies what all twenty share",
-     "LIVE on qbits. 90k -> 180k, nothing else changed. Every capacity and KD conclusion we "
-     "have is measured at 90k, under half the field standard (Restormer 300k, NAFNet 200k, "
-     "AdaIR 150 epochs). Undertraining independently produces BOTH symptoms we have been "
-     "reading as capacity effects: a flat GT-only width curve, and an inflated KD benefit "
-     "at larger widths, since KD is a documented convergence accelerator. After 0-for-8 on "
-     "architecture, this is the arm that can break the pattern rather than add a 21st point "
-     "to it. A fresh 180k cosine, not a resume -- compare FINAL vs FINAL. BAR: mean gap > "
-     "0.402 dB.", 180000),
-    ("S27-TGR", "#94a3b8",
-     "channel routing -- STOPPED at 48k, negative",
-     "STOPPED at 48,000 of 90,000. Derain NEGATIVE on 10 consecutive checkpoints since 18k, "
-     "mean -0.028 over all 15, against a bar of +0.30; denoise +0.019, i.e. nothing. The "
-     "causal ablation behind it STANDS -- the best possible diagonal gate costs the TEACHER "
-     "15.153 dB on derain, 30x its bar, and this was the only block ever to pass the export "
-     "gate. What fell is the inference: a student trained WITHOUT routing does not recover "
-     "that by being given routing. The teacher's 15 dB was measured by REMOVING a capability "
-     "it trained around for 150 epochs; our student trained around its ABSENCE just as "
-     "thoroughly and lands within 2.4 dB anyway. Second failed transplant of the day, after "
-     "S26-GML. Measuring a mechanism does not license installing it. 0 for 8.", 90000),
+    ("FL-V2", "#d6336c",
+     "OUR ARCHITECTURE, refined -- STOPPED at 6k by user (behind S11; redesign in reports/field_layer/v3/)",
+     "devon, bf16, seed 0, launched 2026-09-29 09:30, stopped ~15:20 at 6k (shared 4090: ~2.2 s/it). "
+     "FL-V1 refined from its failure diagnosis: LayerNorm in the 1/4..1/16 BGBlock stages (affine+clip at full/half "
+     "res), S11-matched capacity (enc [2,2,4,8], 12 middle; 14.64M params), bottleneck feature KD + wavelet loss. "
+     "Target: close the gap to arm B (S11-FL).", 90000, "S11-W24-KD"),
+    ("S11-FL", "#0ca678",
+     "FL ablation arm B: S11 body + field/layer head",
+     "qbits, bf16, seed 0, 90k, launched 2026-09-29 05:12 alongside FL-V1. S11-W24-KD exactly (body, GT + response "
+     "KD + feature KD) with the direct output head replaced by the FL-V1 field + layer head. Isolates the decomposition "
+     "head from the BGBlocks: FL-V1 was ~3 dB behind S11 at 9k with field/layer cross-talk (fl_v1_progress.md).",
+     90000, "S11-W24-KD"),
+    ("FL-V1", "#e8590c",
+     "Field + Layer v1 -- STOPPED at 18k (body too weak; see fl_v1_progress.md)",
+     "qbits, bf16, seed 0, 90k (overnight 2026-09-29). J = mu + d + a*(I - L_hat - mu): a 1/16 field head "
+     "(K=4 tent bank, log-gain a=(1+z/16)^16 in [0.25,4], mean-pivot offset) + a high-pass-projected layer head "
+     "(exact projector), BGBlocks, no NAFBlock, no LayerNorm, static graph. 10.5M params; v0 INT8 S24 3.52 ms "
+     "at 256^2. Losses as S47 minus bottleneck feature KD. Per-path teacher targets (THEORY.md Alg. 1) = v2.",
+     90000, "S11-W24-KD"),
+    ("S48-ENCKD", "#b5179e",
+     "E1: encoder/skip feature KD on top of S47 -- STOPPED at ~39k by user (devon given to FL-V2)",
+     "Devon, bf16, seed 0. S47-WAVSUB plus ONE training-only term: student enc0/enc1 outputs "
+     "(the full- and half-res skips) matched through 1x1 adapters to the teacher's "
+     "encoder_level1/2, weight 0.5. Why: the encoder's gradient is 84-92 % dehaze even under "
+     "S47 (derain 5.7 % at enc0), the student's enc0 is task-blind, and the teacher routes at "
+     "encoder level 1 (reports/encoder_blocks/STATE_2026-09-28.md). Deployed graph = S11's. "
+     "PRE-REGISTERED vs S47 seed 0: derain >= 37.44 OR rain-region gap <= 0.70; denoise >= "
+     "30.94; veil-removed dehaze >= S47 - 0.10; enc0/enc1 derain gradient share >= 15 %. "
+     "WATCH: full-res pre-clamp max rising (71 at 18k, 159 at 21k vs ~12 in S47).",
+     90000, "S47-WAVSUB"),
+    ("S47-WAVSUB-s1", "#e07bc4",
+     "S47 seed 1 -- STOPPED at 30k by user decision (qbits given to FL-V1)",
+     "qbits (RTX 4080 SUPER, torch 2.13, bf16), fresh code copy in /var/tmp/minura/fyp-s47. "
+     "Seed 0 passed derain (+1.10 clean) but failed dehaze (29.513; veil-removed -0.245 vs "
+     "S11-s0). Control: devon's S11-W24-KD seed 1.", 90000, "S11-W24-KD-s1"),
+    ("S43-CONT-BASE", "#2e90fa",
+     "30k continuation of S11-W24-KD s0 -- moved devon -> qbits at 24k (2026-09-29 11:43)",
+     "Devon, running alongside S48. Starts from S11-W24-KD seed 0's 90k EMA weights with a "
+     "fresh short cosine; the control for S44-S46 (MSE on GT, KD decay). No same-axis "
+     "control curve: compare its end point with S11 s0 (30.959 / 36.222 / 30.372).",
+     30000, "none"),
+    ("S47-WAVSUB", "#7a5af8",
+     "wavelet-subband loss (finished) -- S48's control",
+     "Devon, seed 0, 90k. CLEAN 30.954 / 37.241 / 29.513: derain +1.10 over the S11 3-seed "
+     "mean (PASS), denoise PASS, dehaze guard FAIL (veil-removed -0.245 vs S11-s0); rain-region "
+     "gap 1.955 -> 0.900 dB.", 90000, "S11-W24-KD"),
+    ("S42-MDTA-DEC1", "#eb6834",
+     "MDTA channel attention at dec1 (finished)",
+     "Devon, seed 0, 90k. Not NPU-legal (MatMul/Softmax); tests whether teacher-style channel "
+     "attention at dec1 helps.", 90000, "S11-W24-KD"),
 ]
 
 
@@ -172,66 +137,120 @@ def load_hist(pat):
             for r in h if r.get("iteration") and r.get("psnr_dehaze") is not None}
 
 
-def remote_hists():
+def remote_hists(target, key, repo, py):
     """Arms living on qbits. base64'd so no shell quoting is involved -- an earlier
     version passed the payload through repr() and the escapes reached python as text,
     silently hiding every qbits arm."""
     payload = """
 import json,glob,os
 out={}
+run=set()
+for c in glob.glob('/proc/[0-9]*/cmdline'):
+    try:
+        a=open(c,'rb').read().split(b'\\0')
+        if b'src.train.train' in a and b'--arm' in a:
+            sd=a[a.index(b'--seed')+1].decode() if b'--seed' in a else '0'
+            ar=a[a.index(b'--arm')+1].decode(); run.add(ar if sd=='0' else ar+'-s'+sd)
+    except Exception: pass
 for f in glob.glob('runs/*/*/*/history.json'):
     try:
         h=json.load(open(f))
         if not h: continue
         it=h[-1].get('iteration') or 0
-        nm=os.path.basename(os.path.dirname(f)).split('_seed')[0]
+        _b=os.path.basename(os.path.dirname(f)); nm=_b.split('_seed')[0]
+        _sd=_b.split('_seed')[1].split('_')[0] if '_seed' in _b else '0'
+        nm=nm if _sd=='0' else nm+'-s'+_sd
         mt=os.path.getmtime(f)
         if nm in out and mt<=out[nm]['mtime']: continue
-        out[nm]={'it':it,'mtime':mt,'series':[[r.get('iteration'),r.get('psnr_denoise'),
+        mf=os.path.join(os.path.dirname(f),'metrics.json')
+        m=json.load(open(mf)) if os.path.exists(mf) else {}
+        tf=os.path.join(os.path.dirname(f),'trace.csv')
+        out[nm]={'it':it,'mtime':mt,'div':m.get('iterations') if m.get('diverged') else None,
+                 'beat':max(mt,os.path.getmtime(tf)) if os.path.exists(tf) else mt,
+                 'proc':nm in run,
+                 'series':[[r.get('iteration'),r.get('psnr_denoise'),
                  r.get('psnr_derain'),r.get('psnr_dehaze')] for r in h
                  if r.get('iteration') and r.get('psnr_dehaze') is not None]}
     except Exception: pass
 print(json.dumps(out))
 """
     try:
-        cmd = ("cd /home/minura/fyp-adair-distill && ~/miniforge3/envs/fyp/bin/python -c "
-               '"import base64;exec(base64.b64decode(\'%s\'))"'
+        cmd = ("cd %s && %s -c " % (repo, py)
+               + '"import base64;exec(base64.b64decode(\'%s\'))"'
                % base64.b64encode(payload.encode()).decode())
-        out = subprocess.run(["ssh", "-i", os.path.expanduser("~/.ssh/devon2qbits"),
+        out = subprocess.run(["ssh", "-i", os.path.expanduser(key), "-o", "BatchMode=yes",
                               "-o", "StrictHostKeyChecking=no", "-o", "ConnectTimeout=15",
-                              "minura@" + QBITS, cmd],
+                              target, cmd],
                              capture_output=True, text=True, timeout=50).stdout
         return json.loads(out.strip().splitlines()[-1]) if out.strip() else {}
     except Exception:
         return {}
 
 
+def arm_name(run_dir_name):
+    """'S47-WAVSUB_seed1_2026...' -> 'S47-WAVSUB-s1'; seed 0 keeps the bare arm name, so a
+    second seed no longer overwrites the first on the dashboard."""
+    base, _, rest = run_dir_name.partition("_seed")
+    seed = rest.split("_")[0] if rest else "0"
+    return base if seed in ("", "0") else f"{base}-s{seed}"
+
+
+def running_arms():
+    """Arms with a live `src.train.train --arm X` process on THIS host. A fresh checkpoint
+    file says nothing about whether the process is still there (a run stopped by hand looked
+    'training' for LIVE_MIN minutes)."""
+    run = set()
+    for c in glob.glob("/proc/[0-9]*/cmdline"):
+        try:
+            a = open(c, "rb").read().split(b"\0")
+            if b"src.train.train" in a and b"--arm" in a:
+                arm = a[a.index(b"--arm") + 1].decode()
+                seed = a[a.index(b"--seed") + 1].decode() if b"--seed" in a else "0"
+                run.add(arm if seed == "0" else f"{arm}-s{seed}")
+        except Exception:
+            continue
+    return run
+
+
 def gather():
     now = datetime.datetime.now().timestamp()
     arms = {}
+    local_run = running_arms()
     for f in glob.glob("runs/*/*/*/history.json"):
         try:
             h = json.load(open(f))
             if not h:
                 continue
-            nm = os.path.basename(os.path.dirname(f)).split("_seed")[0]
+            nm = arm_name(os.path.basename(os.path.dirname(f)))
             mt = os.path.getmtime(f)
             if nm in arms and mt <= arms[nm]["mtime"]:
                 continue
             s = {r["iteration"]: (r.get("psnr_denoise"), r.get("psnr_derain"),
                                   r.get("psnr_dehaze"))
                  for r in h if r.get("iteration") and r.get("psnr_dehaze") is not None}
+            mf = os.path.join(os.path.dirname(f), "metrics.json")
+            m = json.load(open(mf)) if os.path.exists(mf) else {}
+            # trace.csv (train.trace_every) is a heartbeat between checkpoints: a run
+            # resumed from an old checkpoint is live long before its next history row.
+            tf = os.path.join(os.path.dirname(f), "trace.csv")
             if s:
-                arms[nm] = dict(host="devon", mtime=mt, series=s, it=max(s))
+                arms[nm] = dict(host="devon", mtime=mt, series=s, it=max(s),
+                                div=m.get("iterations") if m.get("diverged") else None,
+                                beat=max(mt, os.path.getmtime(tf)) if os.path.exists(tf) else mt,
+                                proc=nm in local_run)
         except Exception:
             continue
-    for nm, e in remote_hists().items():
-        s = {q[0]: (q[1], q[2], q[3]) for q in e["series"]}
-        if s and (nm not in arms or e["mtime"] > arms[nm]["mtime"]):
-            arms[nm] = dict(host="qbits", mtime=e["mtime"], series=s, it=max(s))
+    for label, target, key, repo, py in REMOTES:
+        for nm, e in remote_hists(target, key, repo, py).items():
+            s = {q[0]: (q[1], q[2], q[3]) for q in e["series"]}
+            if s and (nm not in arms or e["mtime"] > arms[nm]["mtime"]):
+                arms[nm] = dict(host=label, mtime=e["mtime"], series=s, it=max(s),
+                                div=e.get("div"), beat=e.get("beat", e["mtime"]),
+                                proc=e.get("proc"))
     for a in arms.values():
-        a["age"] = (now - a["mtime"]) / 60.0
-        a["live"] = a["age"] < 70
+        a["age"] = (now - a["beat"]) / 60.0
+        # the process table decides when the host reported it; file age is the fallback
+        a["live"] = a["proc"] if a.get("proc") is not None else a["age"] < LIVE_MIN
     return arms
 
 
@@ -397,6 +416,8 @@ h2{font-size:12px;margin:30px 0 10px;color:#475467;font-weight:680;
 .chip{padding:3px 10px;border-radius:999px;font-size:11px;font-weight:650}
 .run{background:linear-gradient(135deg,#d1fae5,#a7f3d0);color:#065f46}
 .idle{background:#f2f4f7;color:#667085}
+.dead{background:#fee4e2;color:#b42318}
+.done{background:#e0eaff;color:#3538cd}
 .note{color:#475467;font-size:12.5px;margin:4px 0 0;max-width:96ch}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));
  gap:10px;margin:14px 0 6px}
@@ -430,7 +451,7 @@ code{background:#f2f4f7;padding:1px 6px;border-radius:4px;font-size:11.5px}
 
 def main():
     arms = gather()
-    ctl = load_hist(CONTROL)
+    s11 = load_hist(CONTROL)            # devon S11-W24-KD seed 0 (bf16)
     noise = control_noise()
     now = datetime.datetime.now()
 
@@ -439,12 +460,22 @@ def main():
 
     # ---- status tiles
     body += "<h2>Live</h2><div class='tiles'>"
-    for name, colour, short, _d, tgt in ARMS:
+    for name, colour, short, _d, tgt, _c in ARMS:
         set_target(tgt)
         a = arms.get(name)
         it = a["it"] if a else 0
-        st = ("<span class='chip run'>training</span>" if a and a["live"]
-              else "<span class='chip idle'>waiting for first checkpoint</span>")
+        # A run with no fresh checkpoint is not "waiting": it diverged, finished or stopped.
+        if not a:
+            st = "<span class='chip idle'>queued &middot; first checkpoint at 3,000</span>"
+        elif a.get("div"):
+            st = "<span class='chip dead'>diverged at {:,}</span>".format(a["div"])
+        elif it >= tgt:
+            st = "<span class='chip done'>finished</span>"
+        elif a["live"]:
+            st = "<span class='chip run'>training</span>"
+        else:
+            st = ("<span class='chip idle'>stopped &middot; last checkpoint {:,}, %.0f h ago</span>"
+                  % (a["age"] / 60)).format(it)
         body += ("<div class='tile'><div class='k'>%s &middot; %s</div>"
                  "<div class='v' style='color:%s'>%s</div>"
                  "<div class='s'>of %s &middot; %s</div>"
@@ -456,12 +487,13 @@ def main():
     body += "</div>"
 
     # ---- per-arm charts
-    for name, colour, short, desc, tgt in ARMS:
+    for name, colour, short, desc, tgt, cname in ARMS:
         set_target(tgt)
         a = arms.get(name)
+        ctl = s11 if cname == "S11-W24-KD" else arms.get(cname, {}).get("series", {})
         body += ("<div class='card'><div class='armhd'><h3>%s</h3>"
-                 "<span class='chip' style='background:%s22;color:%s'>vs S11-W24-KD</span>"
-                 "</div><p class='note'>%s</p>" % (esc(name), colour, colour, esc(desc)))
+                 "<span class='chip' style='background:%s22;color:%s'>vs %s</span>"
+                 "</div><p class='note'>%s</p>" % (esc(name), colour, colour, esc(cname), esc(desc)))
         if not a:
             body += ("<p class='note dim' style='margin-top:12px'>No checkpoint yet &mdash; "
                      "the first one lands at iteration 3,000.</p></div>")
@@ -474,9 +506,9 @@ def main():
                                         "%s%d" % (name.replace("-", ""), gi))))
         body += "</div>"
         body += ("<div class='lg'><span><i style='background:%s'></i>%s</span>"
-                 "<span><i style='background:%s'></i>S11-W24-KD (control)</span>"
+                 "<span><i style='background:%s'></i>%s (control)</span>"
                  "<span><i style='background:%s'></i>teacher target</span></div>"
-                 % (colour, esc(name), CTRL_C, GOOD))
+                 % (colour, esc(name), CTRL_C, esc(cname), GOOD))
 
         body += ("<h2 style='margin-top:22px'>Difference from the control</h2>"
                  "<div class='grid4'>")
