@@ -1,0 +1,88 @@
+# FL-V2 -- FL-V1 refined from its failure diagnosis (reports/field_layer/fl_v1_progress.md):
+#   LayerNorm in the 1/4..1/16 BGBlock stages, S11-matched capacity, bottleneck feature KD back on.
+# Base: FL-V1 (THEORY.md rules 1-4, 6) (reports/field_layer/STATE_2026-09-29.md).
+# NEW architecture (src/models/fieldlayer.py): J = a*(I - L_hat) + c; shared BGBlock encoder to 1/16,
+# 1/16 affine FIELD head (a in [0.5,8], c in [-1,1], per RGB channel, fixed x16 bilinear) and a
+# high-pass-projected bounded LAYER head. Same data, schedule and losses as S47-WAVSUB (GT Charbonnier +
+# response KD from AdaIR + wavelet-subband loss on derain), EXCEPT no bottleneck feature KD (the
+# teacher-latent adapter assumes a StudentV3 middle). First overnight read, not a pre-registered result:
+# compare with S11-W24-KD / S47 at matched iterations; report NPU INT8 latency.
+experiment: fl_v2
+arch:
+  arch: fieldlayer
+  width: 24
+  enc_blk_nums: [2, 2, 4, 8]
+  middle_blk_num: 12
+  dec_blk_nums: [2, 2, 2, 2]
+  deep_norm: layernorm2d
+  deep_from_level: 2
+
+data:
+  patch_size: 128
+  batch_size: 16
+  sigmas: [15, 25, 50]
+  mixed_task: true
+  tasks:
+    denoise: Train/Denoise
+    derain:  Train/Derain
+    dehaze:
+      input:  Train/Dehaze/synthetic
+      target: Train/Dehaze/clear
+  num_workers: 6
+  cache_budget_gb: 0.75
+
+optim:
+  name: adamw
+  lr: 1.0e-3
+  weight_decay: 1.0e-4
+  betas: [0.9, 0.9]
+  grad_clip: 1.0
+
+schedule:
+  name: cosine
+  total_iters: 90000    # matches B0V2-KD-FEAT exactly, for a like-for-like curve
+  warmup_iters: 3000
+  min_lr: 1.0e-6
+
+train:
+  accum_steps: 2
+  ema_decay: 0.999
+  amp: true
+  val_every: 3000
+  ckpt_every: 3000
+  seeds: [0]
+  track_clamp_engagement: true
+  # Diagnostics only (no effect on the update): S47-WAVSUB-ELGIN (fp32) spiked at
+  # step 3455 (grad norm inf, clamp pre-max 1e7), recovered, then diverged at 16760
+  # (pre-max 1.6e8, deep 1.7e10); its control never spiked. Cause found the same
+  # day: elgin GPU 1 is faulty (repeat test: 39/40 fp32 repeats wrong, GPU 0 40/40
+  # bit-identical; the spike batch is normal on CPU). Kept as a cheap precaution.
+  spike_dump_threshold: 100.0
+  trace_every: 10
+
+loss:
+  name: charbonnier
+  eps: 1.0e-3
+  # Wavelet-subband term (src/losses/wavelet.py). Charbonnier on the Haar
+  # subbands of (pred - clean), coefficients over the dilated rain mask only.
+  wav_weight: 1.0
+  wav_bands: [L1V, L2V, L3V]
+  wav_tasks: [derain]
+  wav_mask_thresh: 0.0313725   # 8/255, the diagnostics' dilated rain-region threshold
+
+distill:
+  teacher_task: all_in_one
+  weight: 1.0
+  feat_weight: 0.01
+
+eval:
+  harness: src/eval/evaluate.py
+  val_tasks:
+    # Leak-free sets. The former test/{derain,dehaze}/demo sets were carved out
+    # of the TRAINING corpora and multi-task runs never excluded them -- see
+    # scripts/fix_val_tasks.py. Training data is unchanged and still matches the
+    # published protocol (BSD400+WED / Rain100L-200 / OTS-72135).
+    denoise: test/denoise/bsd68      # 68 imgs; verified disjoint from BSD400+WED
+    derain:  test/derain/rain100L    # Rain100L TEST, 100 pairs; 0/200 content overlap
+    dehaze:  test/dehaze/sots_clean  # SOTS-outdoor minus the 75 scenes RESIDE leaks into OTS
+  test_sets: [bsd68, rain100L, sots_clean]

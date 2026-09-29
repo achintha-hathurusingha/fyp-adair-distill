@@ -1,0 +1,17 @@
+{
+ "h": 256,
+ "w": 256,
+ "latency_ms": 3.519,
+ "compute_units": {
+  "NPU": 804
+ },
+ "npu_fallback_layers": 0,
+ "quantized": true,
+ "error": null,
+ "stage_failed": null,
+ "job_urls": {
+  "quantize": "https://workbench.aihub.qualcomm.com/jobs/jp3zlrjm5/",
+  "compile": "https://workbench.aihub.qualcomm.com/jobs/jgjr68v1p/",
+  "profile": "https://workbench.aihub.qualcomm.com/jobs/jpe70nd85/"
+ }
+}

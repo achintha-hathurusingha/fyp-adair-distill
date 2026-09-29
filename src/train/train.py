@@ -411,6 +411,31 @@ ARMS: dict[str, dict] = {
                  "enc_clamp_stages": [3], "deep_clamp_bound": 32.0},
               "config": "configs/train/s17_w24_dfmg.yaml",
               "desc": "S11-W24-KD + DFMG frequency block; paired control S11-W24-KD"},
+    "FL-V2": {"norm": {"arch": "fieldlayer", "width": 24, "enc_blk_nums": [2, 2, 4, 8],
+                       "middle_blk_num": 12, "dec_blk_nums": [2, 2, 2, 2],
+                       "deep_norm": "layernorm2d", "deep_from_level": 2},
+              "config": "configs/train/fl_v2.yaml",
+              "desc": "Field+Layer v2: FL-V1 architecture refined from its diagnosis -- LayerNorm in the 1/4..1/16 "
+                      "BGBlock stages (affine+clip at full/half res), S11-matched capacity, bottleneck feature KD"},
+    "FL-V1": {"norm": {"arch": "fieldlayer", "width": 24, "enc_blk_nums": [2, 2, 4, 6],
+                       "middle_blk_num": 8, "dec_blk_nums": [2, 2, 2, 2]},
+              "config": "configs/train/fl_v1.yaml",
+              "desc": "Field+Layer v1 (THEORY.md rules 1-4,6): J = mu + d + a*(I - L_hat - mu), K=4 tent bank, log-gain, exact projector; "
+                      "BGBlocks (no NAFBlock, no LayerNorm); GT + response KD + S47 wavelet loss"},
+    "S11-FL": {"norm": {"arch": "student_v3_fl",
+                 "width": 24,
+                 "enc_blk_nums": [2, 2, 4, 8],
+                 "middle_blk_num": 12,
+                 "dec_blk_nums": [2, 2, 2, 2],
+                 "use_dcp_prior": True,
+                 "use_strip_pool": True,
+                 "use_oriented_streak": True,
+                 "norm_type": "layernorm2d",
+                 "full_res_norm_type": "affine_clamp",
+                 "clamp_bound": 8.0,
+                 "enc_clamp_stages": [3], "deep_clamp_bound": 32.0},
+              "config": "configs/train/s11_fl.yaml",
+              "desc": "FL ablation arm B: S11-W24-KD body + FL-V1 field/layer head; S11 recipe; control S11-W24-KD"},
     "S11-W24-KD": {"norm": {"arch": "student_v3",
                  "width": 24,
                  "enc_blk_nums": [2, 2, 4, 8],
@@ -1209,6 +1234,14 @@ def build_model(cfg: dict):
     if arch == "student_v3":
         from src.models.student_v3 import StudentV3
         model = StudentV3(**model_cfg)
+    elif arch == "student_v3_fl":
+        # arm B of the FL ablation: S11 StudentV3 body + FL-V1 field/layer head
+        from src.models.fieldlayer import StudentV3FL
+        model = StudentV3FL(**model_cfg)
+    elif arch == "fieldlayer":
+        # reports/field_layer/: invert I = t*J + b + L via a 1/16 affine field + a residual layer
+        from src.models.fieldlayer import FieldLayerNet
+        model = FieldLayerNet(**model_cfg)
     elif arch == "nafnet":
         model = NAFNet(**model_cfg)
     else:

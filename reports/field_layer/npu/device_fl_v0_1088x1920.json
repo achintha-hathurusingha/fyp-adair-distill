@@ -1,0 +1,17 @@
+{
+ "h": 1088,
+ "w": 1920,
+ "latency_ms": 134.216,
+ "compute_units": {
+  "NPU": 804
+ },
+ "npu_fallback_layers": 0,
+ "quantized": true,
+ "error": null,
+ "stage_failed": null,
+ "job_urls": {
+  "quantize": "https://workbench.aihub.qualcomm.com/jobs/jgol7921g/",
+  "compile": "https://workbench.aihub.qualcomm.com/jobs/j5wl0re4p/",
+  "profile": "https://workbench.aihub.qualcomm.com/jobs/jg9z7qlmp/"
+ }
+}
