@@ -33,6 +33,16 @@ class SimpleGate(nn.Module):
         return x1 * x2
 
 
+class SigmoidGate(nn.Module):
+    """Bounded GLU (Dauphin et al. 2017): a * sigmoid(b). Unlike SimpleGate (a * b) it grows
+    only linearly with input scale -- the normalisation-free go/no-go baseline
+    (reports/magnet/STATE_2026-09-29.md)."""
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        a, b = x.chunk(2, dim=1)
+        return a * torch.sigmoid(b)
+
+
 class ECA(nn.Module):
     """Efficient Channel Attention (Wang et al., CVPR 2020) — student_arch
     experiment, drop-in replacement for NAFNet's SCA (see plan.md).
@@ -89,14 +99,20 @@ class NAFBlock(nn.Module):
                  norm_type: str = "layernorm2d",
                  attn_type: str = "sca",
                  clamp_bound: float | None = None,
-                 deep_clamp_bound: float | None = None) -> None:
+                 deep_clamp_bound: float | None = None,
+                 gate_type: str = "simple") -> None:
         super().__init__()
+        if gate_type not in ("simple", "sigmoid"):
+            raise ValueError(f"Unknown gate_type {gate_type!r}. Supported: 'simple', 'sigmoid'")
+        # "sigmoid": bounded GLU gates AND a sigmoid-bounded SCA, so no factor of the block
+        # is unbounded (SimpleGate x SCA x SimpleGate is ~degree 8 without a norm).
+        self._bounded = gate_type == "sigmoid"
         dw = c * dw_expand
         self.norm1 = build_norm(norm_type, c, clamp_bound=clamp_bound,
                                 deep_clamp_bound=deep_clamp_bound)
         self.conv1 = nn.Conv2d(c, dw, 1)
         self.conv2 = nn.Conv2d(dw, dw, 3, padding=1, groups=dw)
-        self.sg = SimpleGate()
+        self.sg = SigmoidGate() if self._bounded else SimpleGate()
         if attn_type == "sca":
             self.sca = nn.Sequential(
                 nn.AdaptiveAvgPool2d(1),
@@ -131,7 +147,10 @@ class NAFBlock(nn.Module):
         x = self.sg(x)
         # SCA/ECA return a per-channel multiplier; MDTA returns the mixed
         # tensor itself. Multiplying an MDTA output back in would square it.
-        x = self.sca(x) if self._attn_transforms else x * self.sca(x)
+        if self._attn_transforms:
+            x = self.sca(x)
+        else:
+            x = x * (torch.sigmoid(self.sca(x)) if self._bounded else self.sca(x))
         x = self.conv3(x)
         y = inp + x * self.beta
 
@@ -178,8 +197,20 @@ class NAFNet(nn.Module):
                  full_res_norm_type: str | None = None,
                  clamp_bound: float | None = None,
                  enc_clamp_stages: list[int] | None = None,
-                 deep_clamp_bound: float | None = None) -> None:
+                 deep_clamp_bound: float | None = None,
+                 gate_type: str = "simple",
+                 block_type: str = "naf") -> None:
         super().__init__()
+        if block_type not in ("naf", "mag"):
+            raise ValueError(f"Unknown block_type {block_type!r}. Supported: 'naf', 'mag'")
+
+        def mk(ch: int, nt: str) -> nn.Module:
+            if block_type == "mag":
+                from src.models.mag import MAGBlock
+                return MAGBlock(ch, norm_type=nt, clamp_bound=clamp_bound,
+                                deep_clamp_bound=deep_clamp_bound)
+            return NAFBlock(ch, norm_type=nt, attn_type=attn_type, clamp_bound=clamp_bound,
+                            deep_clamp_bound=deep_clamp_bound, gate_type=gate_type)
         self.attn_type = attn_type
         self.use_degradation_head = use_degradation_head
         self.use_decoder_degradation_head = use_decoder_degradation_head
@@ -243,18 +274,12 @@ class NAFNet(nn.Module):
         for i, n in enumerate(enc_blk_nums):
             nt = stage_norm(i, n_stages, decoder=False)
             self.encoders.append(nn.Sequential(
-                *[NAFBlock(chan, norm_type=nt, attn_type=attn_type,
-                           clamp_bound=clamp_bound,
-                           deep_clamp_bound=deep_clamp_bound)
-                  for _ in range(n)]))
+                *[mk(chan, nt) for _ in range(n)]))
             self.downs.append(nn.Conv2d(chan, 2 * chan, 2, stride=2))
             chan *= 2
 
         self.middle_blks = nn.Sequential(
-            *[NAFBlock(chan, norm_type=norm_type, attn_type=attn_type,
-                       clamp_bound=clamp_bound,
-                       deep_clamp_bound=deep_clamp_bound)
-              for _ in range(middle_blk_num)])
+            *[mk(chan, norm_type) for _ in range(middle_blk_num)])
 
         # reports/student_theory_review/lit_review.md section 5: a
         # controlled backbone comparison (arXiv:2310.11881) found NAFNet
@@ -349,10 +374,7 @@ class NAFNet(nn.Module):
             ))
             chan //= 2
             self.decoders.append(nn.Sequential(
-                *[NAFBlock(chan, norm_type=nt, attn_type=attn_type,
-                           clamp_bound=clamp_bound,
-                           deep_clamp_bound=deep_clamp_bound)
-                  for _ in range(n)]))
+                *[mk(chan, nt) for _ in range(n)]))
 
         self.padder_size = 2 ** len(enc_blk_nums)
 

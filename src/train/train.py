@@ -32,6 +32,20 @@ ARMS: dict[str, dict] = {
             "desc": "affine at full resolution, LayerNorm deeper (1.60x)"},
     "Q-E": {"norm": {"norm_type": "affine"},
             "desc": "affine everywhere (floor, 2.35x)"},
+    # Normalisation-free go/no-go (reports/magnet/STATE_2026-09-29.md; both reviews of the
+    # MAG-Net proposal named this the killer experiment). Same W16_B8 geometry and CLI
+    # protocol as Q-A (batch 32, patch 128, lr 1e-3, --iters 30000); only the gate/norm/block
+    # changes. Pass: trains to 30k without divergence and lands within 0.05 dB of Q-A.
+    "NF-QA": {"norm": {"norm_type": "layernorm2d"}, "config": "configs/train/nf_gonogo.yaml",
+              "desc": "same-protocol LayerNorm control for the NF-* arms (Q-A re-run)"},
+    "NF-SGLU": {"norm": {"norm_type": "affine", "gate_type": "sigmoid"}, "config": "configs/train/nf_gonogo.yaml",
+                "desc": "norm-free NAFNet: bounded GLU gates + sigmoid SCA (the cheap candidate)"},
+    "NF-DYT": {"norm": {"norm_type": "dyt"}, "config": "configs/train/nf_gonogo.yaml",
+               "desc": "NAFNet with DyT (CVPR'25 norm-free baseline) instead of LayerNorm"},
+    "NF-FIXC": {"norm": {"norm_type": "affine_clamp", "clamp_bound": 8.0}, "config": "configs/train/nf_gonogo.yaml",
+                "desc": "NAFNet with affine+clip(8) everywhere (Fix-C, norm-free)"},
+    "NF-MAG": {"norm": {"norm_type": "affine", "block_type": "mag"}, "config": "configs/train/nf_gonogo.yaml",
+               "desc": "MAG-Net: gradient-energy gated blocks, affine only (norm-free)"},
     # Escalation ladder — identical architecture to Q-E, different optimisation.
     "Q-E1": {"norm": {"norm_type": "affine"}, "lr_scale": 0.5, "warmup_scale": 2.0,
              "desc": "Q-E + half LR + extended warmup"},

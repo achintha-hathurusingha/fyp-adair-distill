@@ -1,0 +1,39 @@
+# Normalisation-free go/no-go (reports/magnet/STATE_2026-09-29.md). The Q-A protocol, made
+# explicit (the YAML-less arm path no longer runs: KeyError num_workers / mixed_task):
+# w16_b8 geometry (from ARM_GEOMETRY), denoise only, batch 32, patch 128, AdamW lr 1e-3,
+# cosine 30k with 2k warmup, bf16, no grad clip -- as Q-A (31.019 dB) was trained. Only the
+# block / gate / norm differs between the NF-* arms (their ARMS "norm" dict).
+# PASS per arm: reaches 30k without divergence AND BSD68 within 0.05 dB of NF-QA (same-run LN control).
+experiment: nf_gonogo
+data:
+  patch_size: 128
+  batch_size: 32
+  sigmas: [15, 25, 50]
+  mixed_task: false
+  num_workers: 4
+  cache_budget_gb: 0.75
+optim:
+  name: adamw
+  lr: 1.0e-3
+  weight_decay: 1.0e-4
+  betas: [0.9, 0.9]
+schedule:
+  name: cosine
+  total_iters: 30000
+  warmup_iters: 2000
+  min_lr: 1.0e-6
+train:
+  accum_steps: 1
+  ema_decay: 0.999
+  amp: true
+  val_every: 2000
+  ckpt_every: 2000
+  seeds: [0]
+  track_clamp_engagement: true
+loss:
+  name: charbonnier
+  eps: 1.0e-3
+eval:
+  harness: src/eval/evaluate.py
+  val_tasks:
+    denoise: test/denoise/bsd68

@@ -33,7 +33,7 @@ from torch import nn
 
 #: Every supported ``norm_type``. Unknown values raise (rule 9).
 NORM_TYPES = ("layernorm2d", "layernorm2d_rsqrt", "affine", "affine_clamp",
-              "layernorm2d_clamp", "identity", "batchnorm", "groupnorm")
+              "layernorm2d_clamp", "identity", "batchnorm", "groupnorm", "dyt")
 
 #: Magnitude bound for :class:`LayerNorm2dClamp` on the deep encoder stages.
 #: From measurement: during the F9 divergence — the single worst activation
@@ -126,6 +126,27 @@ class LayerNorm2dRsqrt(nn.Module):
         # NOTE: torch.reciprocal(torch.sqrt(.)), NOT torch.rsqrt(.) -- see docstring.
         x = (x - mu) * torch.reciprocal(torch.sqrt(var + self.eps))
         return x * self.weight[None, :, None, None] + self.bias[None, :, None, None]
+
+
+class DyT2d(nn.Module):
+    """Dynamic Tanh (Zhu et al., "Transformers without Normalization", CVPR 2025) for
+    NCHW: y = w * tanh(alpha * x) + b, with a scalar learnable alpha and per-channel
+    w, b. No statistics. tanh is written as 2*sigmoid(2z) - 1 so the exported graph
+    uses only Mul/Sigmoid/Sub/Add (all on the NPU allowlist, no Tanh op needed).
+    The normalisation-free BASELINE the MAG-Net go/no-go test must beat
+    (reports/magnet/STATE_2026-09-29.md).
+    """
+
+    def __init__(self, channels: int, eps: float = 1e-6, alpha0: float = 0.5) -> None:
+        super().__init__()
+        del eps  # unused; uniform constructor signature
+        self.alpha = nn.Parameter(torch.tensor(float(alpha0)))
+        self.weight = nn.Parameter(torch.ones(channels))
+        self.bias = nn.Parameter(torch.zeros(channels))
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        t = 2.0 * torch.sigmoid(2.0 * self.alpha * x) - 1.0
+        return t * self.weight.view(1, -1, 1, 1) + self.bias.view(1, -1, 1, 1)
 
 
 class AffineNorm2d(nn.Module):
@@ -316,6 +337,8 @@ def build_norm(norm_type: str, channels: int, eps: float = 1e-6,
         return LayerNorm2d(channels, eps)
     if norm_type == "layernorm2d_rsqrt":
         return LayerNorm2dRsqrt(channels, eps)
+    if norm_type == "dyt":
+        return DyT2d(channels, eps)
     if norm_type == "affine":
         return AffineNorm2d(channels)
     if norm_type == "affine_clamp":

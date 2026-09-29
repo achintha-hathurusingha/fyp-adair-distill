@@ -1,0 +1,134 @@
+{
+ "nafnet_ln": {
+  "params": 16463835,
+  "nodes": 2448,
+  "hist": {
+   "Add": 293,
+   "Cast": 2,
+   "Concat": 3,
+   "Constant": 608,
+   "ConstantOfShape": 1,
+   "Conv": 226,
+   "DepthToSpace": 4,
+   "Div": 144,
+   "Gather": 73,
+   "GlobalAveragePool": 36,
+   "Identity": 67,
+   "Mod": 4,
+   "Mul": 396,
+   "Pad": 1,
+   "Pow": 72,
+   "ReduceMean": 144,
+   "Reshape": 2,
+   "Shape": 73,
+   "Slice": 147,
+   "Sqrt": 72,
+   "Sub": 75,
+   "Transpose": 1,
+   "Unsqueeze": 4
+  },
+  "caution_ops": 583,
+  "unknown_types": [
+   "Cast",
+   "Constant",
+   "ConstantOfShape",
+   "Div",
+   "Gather",
+   "Identity",
+   "Mod",
+   "Pad",
+   "Pow",
+   "Shape",
+   "Slice",
+   "Sqrt",
+   "Unsqueeze"
+  ]
+ },
+ "nafnet_affine": {
+  "params": 16463835,
+  "nodes": 1800,
+  "hist": {
+   "Add": 221,
+   "Cast": 2,
+   "Concat": 3,
+   "Constant": 464,
+   "ConstantOfShape": 1,
+   "Conv": 226,
+   "DepthToSpace": 4,
+   "Div": 72,
+   "Gather": 73,
+   "GlobalAveragePool": 36,
+   "Identity": 67,
+   "Mod": 4,
+   "Mul": 396,
+   "Pad": 1,
+   "Reshape": 2,
+   "Shape": 73,
+   "Slice": 147,
+   "Sub": 3,
+   "Transpose": 1,
+   "Unsqueeze": 4
+  },
+  "caution_ops": 223,
+  "unknown_types": [
+   "Cast",
+   "Constant",
+   "ConstantOfShape",
+   "Div",
+   "Gather",
+   "Identity",
+   "Mod",
+   "Pad",
+   "Shape",
+   "Slice",
+   "Unsqueeze"
+  ]
+ },
+ "magnet_free": {
+  "params": 16500795,
+  "nodes": 1552,
+  "hist": {
+   "Add": 257,
+   "Constant": 72,
+   "Conv": 586,
+   "DepthToSpace": 4,
+   "GlobalAveragePool": 36,
+   "Identity": 93,
+   "Mul": 396,
+   "Sigmoid": 72,
+   "Sub": 36
+  },
+  "caution_ops": 4,
+  "unknown_types": [
+   "Constant",
+   "Identity"
+  ]
+ },
+ "magnet_ln": {
+  "params": 16530363,
+  "nodes": 2411,
+  "hist": {
+   "Add": 401,
+   "Constant": 216,
+   "Conv": 586,
+   "DepthToSpace": 4,
+   "Div": 72,
+   "GlobalAveragePool": 36,
+   "Identity": 160,
+   "Mul": 468,
+   "Pow": 72,
+   "ReduceMean": 144,
+   "Sigmoid": 72,
+   "Sqrt": 72,
+   "Sub": 108
+  },
+  "caution_ops": 364,
+  "unknown_types": [
+   "Constant",
+   "Div",
+   "Identity",
+   "Pow",
+   "Sqrt"
+  ]
+ }
+}

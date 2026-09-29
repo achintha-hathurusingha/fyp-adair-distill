@@ -1,0 +1,16 @@
+{
+ "case": "nafnet_affine",
+ "latency_ms": 2.775,
+ "compute_units": {
+  "NPU": 831
+ },
+ "npu_fallback_layers": 0,
+ "quantized": true,
+ "error": null,
+ "stage_failed": null,
+ "job_urls": {
+  "quantize": "https://workbench.aihub.qualcomm.com/jobs/jpe70xz15/",
+  "compile": "https://workbench.aihub.qualcomm.com/jobs/jpxl8rl1p/",
+  "profile": "https://workbench.aihub.qualcomm.com/jobs/jgnzdqzrg/"
+ }
+}

@@ -1,0 +1,16 @@
+{
+ "case": "magnet_ln",
+ "latency_ms": 42.16,
+ "compute_units": {
+  "NPU": 2487
+ },
+ "npu_fallback_layers": 0,
+ "quantized": true,
+ "error": null,
+ "stage_failed": null,
+ "job_urls": {
+  "quantize": "https://workbench.aihub.qualcomm.com/jobs/jp1nk1n2g/",
+  "compile": "https://workbench.aihub.qualcomm.com/jobs/jgk2w022g/",
+  "profile": "https://workbench.aihub.qualcomm.com/jobs/j5qlx1l4p/"
+ }
+}
