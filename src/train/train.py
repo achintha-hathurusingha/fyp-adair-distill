@@ -800,6 +800,20 @@ ARMS: dict[str, dict] = {
                  "deep_clamp_bound": 32.0},
               "config": "configs/train/s47_wavsub.yaml",
               "desc": "S4.7: wavelet-subband loss on L1V-L3V over rain pixels, derain samples (training-only); control is S11-W24-KD"},
+    # S48 (E1, reports/encoder_blocks/STATE_2026-09-28.md): S47 + encoder/skip feature KD
+    # (student enc0/enc1 outputs -> teacher encoder_level1/2). Training-only; the
+    # exported graph is S11's.
+    "S48-ENCKD": {"norm": {"arch": "student_v3", "width": 24,
+                 "enc_blk_nums": [2, 2, 4, 8], "middle_blk_num": 12,
+                 "dec_blk_nums": [2, 2, 2, 2],
+                 "use_dcp_prior": True, "use_strip_pool": True,
+                 "use_oriented_streak": True,
+                 "norm_type": "layernorm2d",
+                 "full_res_norm_type": "affine_clamp",
+                 "clamp_bound": 8.0, "enc_clamp_stages": [3],
+                 "deep_clamp_bound": 32.0},
+              "config": "configs/train/s48_enckd.yaml",
+              "desc": "S4.8 (E1): S47 + encoder/skip feature KD enc0/enc1 -> teacher encoder_level1/2 (training-only); control is S47-WAVSUB"},
     # The elgin pair (2x Quadro RTX 5000, Turing: bf16 emulated, so fp32). Compare
     # the two ONLY with each other -- machine and precision differ from devon.
     "S11-W24-KD-ELGIN": {"norm": {"arch": "student_v3", "width": 24,

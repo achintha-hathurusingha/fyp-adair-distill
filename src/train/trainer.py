@@ -131,6 +131,107 @@ class Trainer:
         any existing baseline or kd_freq config."""
         self._student_middle_capture = out
 
+    def _setup_enc_feat(self, ef: dict, cfg: dict, device) -> None:
+        """Encoder/skip feature KD: validate ``distill.enc_feat``, size one 1x1
+        adapter per pair from a dummy forward, and hook both networks.
+
+        ``distill.enc_feat``: ``{weight: w, loss: l1|charbonnier, pairs:
+        [{student: enc0, teacher: encoder_level1}, ...]}``. ``student`` names an
+        index into ``model.encoders``; ``teacher`` names a submodule of the live
+        teacher's ``net``.
+        """
+        from src.models.feature_adapter import FeatureAdapter
+        weight = float(ef.get("weight", 0.0))
+        pairs = list(ef.get("pairs") or [])
+        if weight <= 0 or not pairs:
+            raise ValueError("distill.enc_feat needs weight > 0 and a non-empty pairs list")
+        if self.teacher is None or self.use_cached_teacher:
+            raise ValueError("distill.enc_feat needs a LIVE teacher (the cache holds only "
+                             "response + latent_pre)")
+        if self.task_teachers:
+            raise ValueError("distill.enc_feat with distill.teacher_by_task is not supported: "
+                             "the encoder targets would come from a different teacher than "
+                             "the routed response targets")
+        self.enc_feat_weight = weight
+        self.enc_feat_loss = str(ef.get("loss", "l1")).lower()
+        if self.enc_feat_loss not in ("l1", "charbonnier"):
+            raise ValueError(f"distill.enc_feat.loss must be l1 or charbonnier, "
+                             f"got {self.enc_feat_loss!r}")
+        encoders = getattr(self.model, "encoders", None)
+        net = getattr(self.teacher, "net", None)
+        if encoders is None or net is None:
+            raise ValueError("distill.enc_feat needs a student with .encoders and a "
+                             "teacher with .net")
+        for p in pairs:
+            s, t = str(p["student"]), str(p["teacher"])
+            if not (s.startswith("enc") and s[3:].isdigit() and int(s[3:]) < len(encoders)):
+                raise ValueError(f"distill.enc_feat student {s!r} must be enc0..enc{len(encoders) - 1}")
+            if not hasattr(net, t):
+                raise ValueError(f"distill.enc_feat teacher {t!r} is not a submodule of the teacher")
+            self.enc_feat_pairs.append({"student": s, "teacher": t})
+
+        def s_hook(name):
+            def f(_m, _i, out):
+                self._enc_capture[name] = out
+            return f
+
+        def t_hook(name):
+            def f(_m, _i, out):
+                self._enc_teacher_capture[name] = out
+            return f
+        self._enc_hook_handles = []
+        for p in self.enc_feat_pairs:
+            self._enc_hook_handles.append(
+                encoders[int(p["student"][3:])].register_forward_hook(s_hook(p["student"])))
+            self._enc_hook_handles.append(
+                getattr(net, p["teacher"]).register_forward_hook(t_hook(p["teacher"])))
+        # Shapes from one tiny forward of each network, so the adapters are sized
+        # from what the modules actually emit, not from assumed geometry.
+        was_training = self.model.training
+        self.model.eval()
+        with torch.no_grad(), torch.autocast("cuda", enabled=False):
+            probe = torch.zeros(1, 3, 64, 64, device=device)
+            self.model(probe)
+            self.teacher(probe)
+        self.model.train(was_training)
+        self._student_middle_capture = None   # the probe also fired the bottleneck hook
+        adapters = {}
+        for p in self.enc_feat_pairs:
+            so = self._enc_capture[p["student"]]
+            to = self._enc_teacher_capture[p["teacher"]]
+            scale = to.shape[-1] / so.shape[-1]
+            key = f"{p['student']}__{p['teacher']}"
+            adapters[key] = FeatureAdapter(so.shape[1], to.shape[1], scale_factor=scale)
+            p["key"] = key
+            self.log.info(f"encoder feature KD: student {p['student']} {so.shape[1]}ch -> "
+                          f"teacher {p['teacher']} {to.shape[1]}ch (scale {scale}) | "
+                          f"weight {weight} | distance {self.enc_feat_loss}")
+        self.enc_adapters = nn.ModuleDict(adapters).to(device)
+        self._enc_capture.clear()
+        self._enc_teacher_capture.clear()
+
+    def _enc_feat_term(self, kd_mask) -> torch.Tensor:
+        """Mean over pairs of the per-pair feature distance, fp32, same sample mask
+        as the response term."""
+        terms = []
+        for p in self.enc_feat_pairs:
+            s = self._enc_capture.get(p["student"])
+            t = self._enc_teacher_capture.get(p["teacher"])
+            if s is None or t is None:
+                raise RuntimeError(f"distill.enc_feat: hook for {p['student']} / "
+                                   f"{p['teacher']} did not fire this step")
+            with torch.autocast("cuda", enabled=False):
+                t = t.float()
+                a = self.enc_adapters[p["key"]].match_target(s.float(), t)
+                d = (a - t).abs() if self.enc_feat_loss == "l1" else \
+                    torch.sqrt((a - t) ** 2 + self.feat_eps * self.feat_eps)
+                if kd_mask is not None:
+                    d = d[kd_mask] if bool(kd_mask.any()) else d * 0.0
+                terms.append(d.mean())
+        self._enc_capture.clear()
+        self._enc_teacher_capture.clear()
+        return sum(terms) / len(terms)
+
     def __init__(self, model: nn.Module, loader, cfg: dict, run_dir: Path, *,
                  device: str = "cuda", val_root: Path | None = None,
                  val_tasks: dict[str, Path] | None = None) -> None:
@@ -254,6 +355,26 @@ class Trainer:
         # unset and is therefore byte-identical to before this was added.
         self.feat_weight = float(dcfg.get("feat_weight", 0.0))
         self._feat_last = 0.0
+        # Element-wise distance for the feature term. Every arm through S47 used
+        # plain L1, mean |A(h_S) - z_T|. "charbonnier" swaps in sqrt(d^2 + eps^2),
+        # the same form as the GT and response criterion. Its eps is separate from
+        # loss.eps: latent_pre residuals end S11 at mean |d| ~1.4, about 1000x the
+        # pixel residuals loss.eps = 1e-3 was chosen for, and at eps << |d| the two
+        # distances are the same to within eps per element. Absent -> "l1", which is
+        # byte-identical to before.
+        self.feat_loss = str(dcfg.get("feat_loss", "l1")).lower()
+        self.feat_eps = float(dcfg.get("feat_eps", 1e-3))
+        if self.feat_loss not in ("l1", "charbonnier"):
+            raise ValueError("distill.feat_loss must be 'l1' or 'charbonnier', "
+                             f"got {self.feat_loss!r}")
+        if self.feat_eps <= 0:
+            raise ValueError(f"distill.feat_eps must be > 0, got {self.feat_eps}")
+        if self.feat_weight <= 0 and ("feat_loss" in dcfg or "feat_eps" in dcfg):
+            raise ValueError("distill.feat_loss/feat_eps is set but feat_weight is 0: "
+                             "there is no feature term for it to change.")
+        if "feat_eps" in dcfg and self.feat_loss != "charbonnier":
+            raise ValueError("distill.feat_eps only applies to feat_loss: charbonnier; "
+                             "under L1 it would be ignored.")
         # Task-selective KD (reports/kd_lit_review/review.md). None => KD
         # applies to every sample, the previous behaviour. A list of task
         # names restricts BOTH KD terms to those tasks' samples; the task
@@ -375,7 +496,25 @@ class Trainer:
                 f"feature KD: student middle_blks {student_channels}ch "
                 f"@ 1/{2**student_downsamples} -> teacher latent_pre "
                 f"{teacher_channels}ch @ 1/{2**teacher_downsamples} "
-                f"(scale_factor={scale_factor}) | feat weight {self.feat_weight}")
+                f"(scale_factor={scale_factor}) | feat weight {self.feat_weight} | "
+                f"distance {self.feat_loss}"
+                + (f" (eps {self.feat_eps})" if self.feat_loss == "charbonnier" else ""))
+
+        # Encoder / skip feature KD (E1, reports/encoder_blocks/STATE_2026-09-28.md).
+        # The bottleneck term above never reaches the encoder's own features, and the
+        # encoder's gradient is 84-92 % dehaze (reports/encoder_blocks/grad_shares_*.json)
+        # while the teacher does its routing at encoder_level1. Each pair matches one
+        # student encoder stage OUTPUT (= the skip it stores) to one teacher encoder
+        # module output through a training-only 1x1 adapter. Absent -> nothing is
+        # registered and the step is byte-identical.
+        self.enc_feat_pairs: list[dict] = []
+        self.enc_adapters = None
+        self._enc_capture: dict[str, torch.Tensor] = {}
+        self._enc_teacher_capture: dict[str, torch.Tensor] = {}
+        self._encfeat_last = 0.0
+        _ef = dcfg.get("enc_feat")
+        if _ef:
+            self._setup_enc_feat(_ef, cfg, device)
 
         # Degradation-conditioning auxiliary loss (kd_feature_multitask — see
         # reports/kd_feature_multitask/plan.md): cross-entropy between the
@@ -546,6 +685,12 @@ class Trainer:
             adapter_group = {"params": self.adapter.parameters(), "weight_decay": wd}
             params = (params + [adapter_group]) if isinstance(params, list) \
                 else [{"params": params, "weight_decay": wd}, adapter_group]
+        if self.enc_adapters is not None:
+            # Same treatment as the bottleneck adapter: training-only, optimised
+            # jointly, never exported.
+            enc_group = {"params": self.enc_adapters.parameters(), "weight_decay": wd}
+            params = (params + [enc_group]) if isinstance(params, list) \
+                else [{"params": params, "weight_decay": wd}, enc_group]
         # The PAFB cutoff heads get their own, far smaller epsilon. Their
         # gradients measure 1e-12..1e-9 because the block is gated by
         # para1_init=1e-3, and AdamW's default eps=1e-8 then dominates
@@ -709,6 +854,15 @@ class Trainer:
             self._route_logged = True
         return out
 
+    def _feat_distance(self, adapted: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
+        """Per-element feature-KD distance; the caller masks and reduces it.
+
+        L1 is kept as the exact expression every earlier arm ran, so the default
+        stays byte-identical. Charbonnier matches CharbonnierLoss before its mean.
+        """
+        if self.feat_loss == "charbonnier":
+            return torch.sqrt((adapted - target) ** 2 + self.feat_eps * self.feat_eps)
+        return torch.abs(adapted - target)
 
     def _kd_scale(self, it: int) -> float:
         """Multiplier on both KD weights at optimizer step `it` (1.0 when unscheduled)."""
@@ -877,11 +1031,18 @@ class Trainer:
             "rng_torch": rng.torch,
             "rng_cuda": rng.torch_cuda,
             "config": self.cfg,
+            # only when encoder feature KD is on, so every other checkpoint is unchanged
+            **({"enc_adapters": self.enc_adapters.state_dict()}
+               if self.enc_adapters is not None else {}),
         }, path)
 
     def load_checkpoint(self, path: Path) -> None:
         ck = torch.load(path, map_location=self.device, weights_only=False)
         self.model.load_state_dict(ck["model"])
+        if self.enc_adapters is not None:
+            if "enc_adapters" not in ck:
+                raise ValueError(f"{path} has no enc_adapters but distill.enc_feat is on")
+            self.enc_adapters.load_state_dict(ck["enc_adapters"])
         self.optimizer.load_state_dict(ck["optimizer"])
         self.ema.load_state_dict(ck["ema"])
         self.state.iteration = ck["iteration"]
@@ -1269,7 +1430,7 @@ class Trainer:
                                 adapted = self.adapter.match_target(
                                     self._student_middle_capture.float(),
                                     teacher_latent.float())
-                                _d = torch.abs(adapted - teacher_latent.float())
+                                _d = self._feat_distance(adapted, teacher_latent.float())
                                 # Same sample mask as the response term --
                                 # otherwise the feature term would keep
                                 # distilling the tasks kd_tasks excluded.
@@ -1282,6 +1443,12 @@ class Trainer:
                             loss = loss + self.feat_weight * self._kd_scale_last * feat
                             self._feat_last = float(feat)
                             self._student_middle_capture = None
+                        if self.enc_adapters is not None:
+                            # Encoder/skip feature KD; hooks filled during this step's
+                            # student and teacher forwards above.
+                            ef = self._enc_feat_term(kd_mask)
+                            loss = loss + self.enc_feat_weight * self._kd_scale_last * ef
+                            self._encfeat_last = float(ef)
 
                 # Divide so accumulated gradients AVERAGE over the effective
                 # batch rather than summing — otherwise the effective learning
@@ -1390,6 +1557,8 @@ class Trainer:
                         # actually be checked, rather than only seeing the
                         # combined `loss` and guessing which term dominates.
                         **({"feat_last": self._feat_last} if self.feat_weight > 0 else {}),
+                        **({"encfeat_last": self._encfeat_last}
+                           if self.enc_adapters is not None else {}),
                         # Raw (unweighted) auxiliary degradation-classification
                         # CE — logged so it can be checked to actually decrease
                         # (a stuck value would mean the head/FiLM aren't
@@ -1412,6 +1581,7 @@ class Trainer:
                         f"ssim {metrics['ssim']:.4f}  gnorm {gn:.3f}  "
                         f"maxgn {max_gnorm:.3f}  "
                         + (f"feat {row['feat_last']:.5f}  " if "feat_last" in row else "")
+                        + (f"encfeat {row['encfeat_last']:.5f}  " if "encfeat_last" in row else "")
                         + (f"aux {row['aux_last']:.5f}  " if "aux_last" in row else "")
                         + (f"hfspec {row['hf_spec_last']:.5f}  " if "hf_spec_last" in row else "")
                         + (f"wav {row['wav_last']:.5f}  " if "wav_last" in row else "")
