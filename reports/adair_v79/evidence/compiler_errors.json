@@ -1,0 +1,16 @@
+{
+  "original_torchscript": [
+    "| Rank must be 0 or 1, not 2  [Caused by the value '8099 defined in (%8099 : Int(1, 1, strides=[1, 1], device=cpu) = onnx::Sub(%8098, %h_), scope: net.model.AdaIR::/net.model.FreModule::fre1 # /home/minura/FYP/Workspace/Achintha/fyp-adair-distill/third_party/AdaIR/net/model.py:349:0"
+  ],
+  "corrected_torchscript": [],
+  "onnx_dft": [
+    "[2026-09-22T08:12:09.057+00:00] [INFO]     raise KeyError(\"No translation registered for op type {}.\".format(op_type))",
+    "[2026-09-22T08:12:09.058+00:00] [INFO] KeyError: 'No translation registered for op type onnx_dft.'",
+    "[2026-09-22T08:12:09.058+00:00] [INFO] 2026-09-22 08:12:09,057 - 273 - ERROR - Node node: 'No translation registered for op type onnx_dft.'"
+  ],
+  "onnx_idft": [
+    "[2026-09-22T08:13:10.130+00:00] [INFO]     raise KeyError(\"No translation registered for op type {}.\".format(op_type))",
+    "[2026-09-22T08:13:10.130+00:00] [INFO] KeyError: 'No translation registered for op type onnx_dft.'",
+    "[2026-09-22T08:13:10.131+00:00] [INFO] 2026-09-22 08:13:10,130 - 273 - ERROR - Node node: 'No translation registered for op type onnx_dft.'"
+  ]
+}

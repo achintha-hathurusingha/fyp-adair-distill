@@ -1,0 +1,33 @@
+{
+  "seed": 0,
+  "input_shape": [
+    1,
+    3,
+    256,
+    256
+  ],
+  "device": "Samsung Galaxy S25",
+  "versions": {
+    "torch": "2.5.1",
+    "onnx": "1.17.0",
+    "qai-hub": "0.53.0",
+    "numpy": "2.4.6"
+  },
+  "checkpoints": {
+    "adair3d.ckpt": "f3822d9c2eaf4a812f4122c5ec0082bc8eaf2bee9cb2b3a961d4984ed05937fb",
+    "adair3d_freqfix.pt": "6e54cbb3192fe5e7a1e246995ccad92e687164761c9b6115d724739f8788f7a6"
+  },
+  "source": {
+    "third_party/AdaIR/net/model.py": "0c3174ddce0c09fa9cf283f1c436a9e5e3075becfb863c727d3fff90e97a19c3",
+    "src/models/adair_freq_fix.py": "62d097322e15da77d898c006b558766820a794bedc789b03f416ccb0bdb88acc"
+  },
+  "project_commit": "dea393c32585a05d6e653a8aa4b2dc5bd97f535d",
+  "project_status": " M reports/dashboard/index.html\n M reports/overnight/NIGHT_2026-09-18.md\n?? reports/adair_v79/\n?? scripts/adair_audit/\n?? tests/test_adair_audit.py\n",
+  "upstream": {
+    "kind": "vendored copy, not a git submodule",
+    "reference": "https://raw.githubusercontent.com/c-yn/AdaIR/main/net/model.py",
+    "reference_sha256": "0c3174ddce0c09fa9cf283f1c436a9e5e3075becfb863c727d3fff90e97a19c3",
+    "local_sha256": "0c3174ddce0c09fa9cf283f1c436a9e5e3075becfb863c727d3fff90e97a19c3",
+    "identical": true
+  }
+}

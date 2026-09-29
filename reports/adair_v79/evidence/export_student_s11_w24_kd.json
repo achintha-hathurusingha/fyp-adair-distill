@@ -1,0 +1,21 @@
+{
+  "student": "s11_w24_kd",
+  "checkpoint": "/home/minura/FYP/Workspace/Minura/Distilled-AdaIR/runs/s11_w24_kd/S11-W24-KD/S11-W24-KD_seed0_20260904_010017/last.pth",
+  "shape": [
+    1,
+    3,
+    256,
+    256
+  ],
+  "torch": "2.5.1+cu124",
+  "status": "exported",
+  "iteration": 90000,
+  "best_psnr": 32.54474701665769,
+  "parameters": 16632387,
+  "weights": "ema",
+  "reference_image": "0001_0.8_0.2",
+  "reference_psnr": 33.412689936251965,
+  "reference_ssim": 0.9870001265155898,
+  "artifact": "/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/runs/adair_v79/export/student_s11_w24_kd/model.onnx",
+  "seconds": 3.043905861210078
+}

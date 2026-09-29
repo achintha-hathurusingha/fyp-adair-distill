@@ -1,0 +1,8 @@
+\begin{tabular}{lrrrrrrr}\toprule
+Model & Noise 15 & Noise 25 & Noise 50 & Rain & Haze & Mean & Latency \\\midrule
+AdaIR teacher & 33.7732 & 31.0861 & 27.7625 & 38.0790 & 30.2173 & 33.0567 & does not compile \\
+\quad less the Fourier path & \multicolumn{6}{c}{\emph{reproduces the teacher to 0.006\,dB} } & 184.4\,s \\
+\midrule
+S11-W24-KD (SCA only) & 33.4276 & 30.7628 & 27.4757 & 35.7299 & 30.0448 & 32.1100 & 13.73\,ms \\
+S31-PAFB (PAFB at dec1--3) & 33.4384 & 30.7795 & 27.4968 & 35.7542 & 29.3443 & 31.8900 & 26.36\,ms \\
+\bottomrule\end{tabular}

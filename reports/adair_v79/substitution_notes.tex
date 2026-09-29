@@ -1,0 +1,17 @@
+\begin{table}[htbp]\centering\small
+\begin{tabular}{lrrrr}\toprule
+Task & $n$ & Mean $\Delta$PSNR & 95\% CI & Max $|\Delta|$ \\\midrule
+denoise15 & 68 & -0.0002 & [-0.0003, -0.0001] & 0.0024 \\
+denoise25 & 68 & -0.0002 & [-0.0004, -0.0001] & 0.0026 \\
+denoise50 & 68 & -0.0001 & [-0.0002, +0.0001] & 0.0015 \\
+derain & 100 & +0.0048 & [+0.0001, +0.0096] & 0.0923 \\
+dehaze & 424 & -0.0056 & [-0.0096, -0.0017] & 0.3506 \\
+\bottomrule\end{tabular}
+\caption{Cost of replacing the Fourier split with a fixed spatial low pass, on the \emph{released} weights with \textbf{no retraining}. Paired, identical inputs, same metric conventions as the main evaluation.}
+\end{table}
+
+\textbf{It compiles, and it runs entirely on the NPU.} The altered graph passes the legacy ONNX exporter that both teachers fail, compiles under QAIRT 2.50, and profiles with \textbf{all 2,034 reported operations on NPU/HTP} -- no fallback, no unknown units. Removing the mask and the Fourier transform is therefore sufficient to make an AdaIR-shaped graph deployable on v79; nothing else in the architecture blocks the toolchain.
+
+\textbf{The substitution is nearly free in quality.} Across all 728 evaluation images the largest mean change is 0.0056\,dB, and the largest single-image output difference is 0.0359. The released teacher's behaviour does not depend on the Fourier path: a fixed average-pool low pass substituted into frozen weights, with no retraining of any kind, reproduces it. This is a measurement on these weights, not a claim that a spatial low pass is mathematically equivalent to a spectral mask.
+
+\textbf{And it is far too slow to use.} That same all-NPU graph needs \textbf{184.4\,seconds} per $256\times256$ image on the S25, consistently across all 3 profiled runs, at 229\,MiB peak. This is the resolution effect compounded: the full-resolution transformer stages dominate, and there are twelve of them. \textbf{The Fourier path was never the latency problem -- the architecture is.} Removing the frequency blocks buys compilability, not speed. A deployable student must be a smaller network, not AdaIR with three blocks deleted.

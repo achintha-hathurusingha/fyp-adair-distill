@@ -1,0 +1,7 @@
+{
+  "denoise15": 68,
+  "denoise25": 68,
+  "denoise50": 68,
+  "derain": 100,
+  "dehaze": 424
+}

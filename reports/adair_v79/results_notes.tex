@@ -1,0 +1,28 @@
+\begin{table}[htbp]\centering\small
+\begin{tabular}{llrrrr}\toprule
+Contrast & Task & $n$ & Mean $\Delta$PSNR & 95\% CI & Max $|\Delta|$ \\\midrule
+Mask change on released weights & denoise15 & 68 & -0.0002 & [-0.0004, -0.0001] & 0.0030 \\
+ & denoise25 & 68 & -0.0003 & [-0.0005, -0.0001] & 0.0034 \\
+ & denoise50 & 68 & -0.0002 & [-0.0003, -0.0000] & 0.0017 \\
+ & derain & 100 & +0.0045 & [-0.0011, +0.0101] & 0.0945 \\
+ & dehaze & 424 & -0.0063 & [-0.0114, -0.0011] & 0.5426 \\
+\midrule
+Mask change on fine-tuned weights & denoise15 & 68 & -0.0001 & [-0.0005, +0.0003] & 0.0057 \\
+ & denoise25 & 68 & +0.0005 & [+0.0001, +0.0009] & 0.0049 \\
+ & denoise50 & 68 & +0.0007 & [+0.0003, +0.0011] & 0.0058 \\
+ & derain & 100 & +0.0080 & [-0.0101, +0.0261] & 0.5663 \\
+ & dehaze & 424 & -0.0680 & [-0.1321, -0.0039] & 3.3717 \\
+\midrule
+Weight change with original mask & denoise15 & 68 & +0.0261 & [+0.0224, +0.0297] & 0.0860 \\
+ & denoise25 & 68 & +0.0243 & [+0.0204, +0.0282] & 0.0780 \\
+ & denoise50 & 68 & +0.0223 & [+0.0180, +0.0266] & 0.0643 \\
+ & derain & 100 & -0.0487 & [-0.1355, +0.0381] & 2.8205 \\
+ & dehaze & 424 & -1.8372 & [-2.2419, -1.4325] & 14.3886 \\
+
+\bottomrule\end{tabular}
+\caption{Per-image paired PSNR differences in dB. Intervals are normal-approximation confidence intervals over images; they describe this crop protocol, not published full-image tables.}
+\end{table}
+
+\textbf{Reading the contrasts.} The mask repair alone never moves mean PSNR by more than 0.0680\,dB on any task (largest: mask change on fine-tuned weights, dehaze), and on haze it is negative for both weight sets (-0.0063, -0.0680\,dB). Changing the checkpoint moves quality far more: -1.8372\,dB on haze against +0.0243\,dB on noise 25. A comparison that changed mask and weights together would therefore report a large effect that the paired design attributes to the weights, not to the frequency repair.
+
+\textbf{What the repair does and does not establish.} The corrected mask is nonzero and differentiable, and its gradient reaches the mask generator where the original returns \texttt{None}. Neither property produced a measurable restoration gain here on frozen weights. The repair is a prerequisite for ever \emph{training} the branch; it is not, on this evidence, an improvement to the released or fine-tuned teacher.

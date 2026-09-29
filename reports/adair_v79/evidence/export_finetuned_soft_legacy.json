@@ -1,0 +1,17 @@
+{
+  "arm": "finetuned_soft",
+  "route": "legacy",
+  "shape": [
+    1,
+    3,
+    256,
+    256
+  ],
+  "torch": "2.5.1+cu124",
+  "status": "failed",
+  "opset": 17,
+  "stage": "export",
+  "exception": "UnsupportedOperatorError",
+  "error": "Exporting the operator 'aten::fft_fft2' to ONNX opset version 17 is not supported. Please feel free to request support or submit a pull request on PyTorch GitHub: https://github.com/pytorch/pytorch/issues.",
+  "seconds": 7.983495254069567
+}

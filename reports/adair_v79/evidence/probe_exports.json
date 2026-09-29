@@ -1,0 +1,201 @@
+[
+  {
+    "name": "transformer48",
+    "shapes": [
+      [
+        1,
+        48,
+        256,
+        256
+      ]
+    ],
+    "status": "exported",
+    "onnx_max_error": 5.960464477539062e-07
+  },
+  {
+    "name": "transformer384",
+    "shapes": [
+      [
+        1,
+        384,
+        32,
+        32
+      ]
+    ],
+    "status": "exported",
+    "onnx_max_error": 7.152557373046875e-07
+  },
+  {
+    "name": "cross_attention",
+    "shapes": [
+      [
+        1,
+        384,
+        32,
+        32
+      ],
+      [
+        1,
+        384,
+        32,
+        32
+      ]
+    ],
+    "status": "exported",
+    "onnx_max_error": 1.7881393432617188e-07
+  },
+  {
+    "name": "frequency_modulation",
+    "shapes": [
+      [
+        1,
+        384,
+        32,
+        32
+      ],
+      [
+        1,
+        384,
+        32,
+        32
+      ]
+    ],
+    "status": "exported",
+    "onnx_max_error": 4.76837158203125e-07
+  },
+  {
+    "name": "downsample",
+    "shapes": [
+      [
+        1,
+        48,
+        256,
+        256
+      ]
+    ],
+    "status": "exported",
+    "onnx_max_error": 3.0994415283203125e-06
+  },
+  {
+    "name": "upsample",
+    "shapes": [
+      [
+        1,
+        384,
+        32,
+        32
+      ]
+    ],
+    "status": "exported",
+    "onnx_max_error": 2.09808349609375e-05
+  },
+  {
+    "name": "bilinear_resize",
+    "shapes": [
+      [
+        1,
+        3,
+        256,
+        256
+      ]
+    ],
+    "status": "exported",
+    "onnx_max_error": 0.0
+  },
+  {
+    "name": "shift",
+    "shapes": [
+      [
+        1,
+        384,
+        32,
+        32
+      ]
+    ],
+    "status": "exported",
+    "onnx_max_error": 0.0
+  },
+  {
+    "name": "soft_mask",
+    "shapes": [
+      [
+        1,
+        2,
+        1,
+        1
+      ]
+    ],
+    "status": "exported",
+    "onnx_max_error": 3.2782554626464844e-07
+  },
+  {
+    "name": "original_mask",
+    "shapes": [
+      [
+        1,
+        2,
+        1,
+        1
+      ]
+    ],
+    "status": "export_failed",
+    "error": "Rank must be 0 or 1, not 2  [Caused by the value '42 defined in (%42 : Int(1, 1, strides=[1, 1], requires_grad=0, device=cpu) = onnx::Sub(%41, %37), scope: __main__.Mask:: # /home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/_tensor.py:1028:0\n)' (type 'Tensor') in the TorchScript graph. The containing node has kind 'onnx::Sub'.] \n    (node defined in /home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/_tensor.py(1028): __rsub__\n/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/_tensor.py(39): wrapped\n/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/scripts/adair_audit/probes.py(28): forward\n/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/nn/modules/module.py(1726): _slow_forward\n/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/nn/modules/module.py(1747): _call_impl\n/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/nn/modules/module.py(1736): _wrapped_call_impl\n/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/jit/_trace.py(130): wrapper\n/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/jit/_trace.py(139): forward\n/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/nn/modules/module.py(1747): _call_impl\n/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/nn/modules/module.py(1736): _wrapped_call_impl\n/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/jit/_trace.py(1500): _get_trace_graph\n/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/onnx/utils.py(904): _trace_and_get_graph_from_model\n/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/onnx/utils.py(997): _create_jit_graph\n/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/onnx/utils.py(1113): _model_to_graph\n/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/onnx/utils.py(1564): _export\n/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/onnx/utils.py(502): export\n/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/onnx/__init__.py(375): export\n/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/scripts/adair_audit/probes.py(82): main\n/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/scripts/adair_audit/probes.py(127): <module>\n<frozen runpy>(88): _run_code\n<frozen runpy>(198): _run_module_as_main\n)\n\n    Inputs:\n        #0: 41 defined in (%41 : Long(device=cpu) = onnx::Constant[value={64}](), scope: __main__.Mask::\n    )  (type 'Tensor')\n        #1: 37 defined in (%37 : Int(1, 1, strides=[1, 1], requires_grad=0, device=cpu) = onnx::Cast[to=6](%35), scope: __main__.Mask:: # /home/minura/FYP/Workspace/Achintha/fyp-adair-distill/scripts/adair_audit/probes.py:26:0\n    )  (type 'Tensor')\n    Outputs:\n        #0: 42 defined in (%42 : Int(1, 1, strides=[1, 1], requires_grad=0, device=cpu) = onnx::Sub(%41, %37), scope: __main__.Mask:: # /home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/_tensor.py:1028:0\n    )  (type 'Tensor')"
+  },
+  {
+    "name": "layer_norm",
+    "shapes": [
+      [
+        1,
+        384,
+        32,
+        32
+      ]
+    ],
+    "status": "exported",
+    "onnx_max_error": 3.5762786865234375e-07
+  },
+  {
+    "name": "complex_magnitude",
+    "shapes": [
+      [
+        1,
+        384,
+        32,
+        32,
+        2
+      ]
+    ],
+    "status": "exported",
+    "onnx_max_error": 2.384185791015625e-07
+  },
+  {
+    "name": "onnx_dft",
+    "shapes": [
+      [
+        1,
+        384,
+        32,
+        32,
+        2
+      ]
+    ],
+    "status": "exported",
+    "onnx_max_error": 2.86102294921875e-06,
+    "diagnostic": "one-dimensional DFT constituent; not a replacement AdaIR graph"
+  },
+  {
+    "name": "onnx_idft",
+    "shapes": [
+      [
+        1,
+        384,
+        32,
+        32,
+        2
+      ]
+    ],
+    "status": "exported",
+    "onnx_max_error": 9.685754776000977e-08,
+    "diagnostic": "one-dimensional DFT constituent; not a replacement AdaIR graph"
+  }
+]

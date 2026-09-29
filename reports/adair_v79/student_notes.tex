@@ -1,0 +1,5 @@
+\textbf{The deployable end of the trade-off exists and is fast.} \texttt{s11\_w24\_kd} compiles for v79 on the first attempt, profiles with all 1,019 operations on NPU/HTP, and runs in \textbf{13.73\,ms} at 216\,MiB, 0.947\,dB below the teacher on the protocol of this report. That is 13,432$\times$ faster than the all-NPU AdaIR-shaped graph, which is the measurement that settles the architecture question: the student is not a compromised AdaIR, it is a different and viable design.
+
+No legalisation was required for either student. Both export through the same legacy ONNX path that rejects both teachers, which is what it looks like when a network is built from NPU-native primitives in the first place.
+
+\textbf{The spatial frequency block is dominated on both axes.} Adding PAFB to the same backbone costs 0.220\,dB and takes latency from 13.73 to 26.36\,ms, a factor of 1.92. It is a careful, verified port of a well-designed block, and on this backbone it is worse in quality and slower on the device. That is consistent with the teacher measurement: the branch it faithfully replaces is worth at most 0.06\,dB upstream.

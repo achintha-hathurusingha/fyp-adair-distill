@@ -1,0 +1,242 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=23mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{graphicx,booktabs,longtable,amsmath,amssymb,xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\setlength{\emergencystretch}{3em}
+\graphicspath{{figures/}}
+\title{AdaIR on the Path to a Mobile NPU\\\large Original-model deployment evidence, layer flow, and a controlled frequency-mask audit}
+\author{Final-year project engineering investigation}
+\date{22 September 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+This investigation tests the released AdaIR implementation before making diagnostic changes. The original model fails both local ONNX export and Qualcomm AI Hub conversion at the frequency mask's tensor-valued slice indices. The corrected teacher encounters an FFT export barrier; separate valid ONNX DFT and inverse-DFT probes are rejected by QAIRT 2.50 because the converter has no registered DFT translation. Thus neither existing teacher has a demonstrated all-NPU deployment through the tested stock toolchain. This is a toolchain-specific finding, not a proof that Hexagon v79 cannot implement Fourier arithmetic by another formulation. A four-way comparison separates changes to the mask from changes to checkpoint weights, and finds that the repair moves mean PSNR by at most 0.07\,dB on any task while the checkpoint change moves haze by 1.84\,dB. Disabling the frequency-derived contribution entirely costs the released teacher at most 0.06\,dB, and \emph{improves} the fine-tuned teacher's haze score by 1.84\,dB. Complete layer traces explain where zeros originate, why subsequent attention can remain active, and what the observations justify for a spatial student. Device profiling adds a second, independent barrier. Two transformer blocks with identical arithmetic differ by more than three orders of magnitude in latency, the slow one being the full-resolution block. An altered graph with the mask and transforms replaced by a fixed spatial low pass compiles, runs with every one of its 2\,034 operations on the NPU, and reproduces the released teacher to within 0.006\,dB without retraining --- but needs roughly 184 seconds per $256\times256$ image. Fully-NPU AdaIR is therefore reachable and still unusable: the Fourier path blocks compilation, and the full-resolution transformer stages, not the frequency blocks, govern latency.
+\end{abstract}
+\tableofcontents
+\clearpage
+
+\section{Question, scope, and evidence standard}
+The engineering goal is one student that restores separate noise, rain, and haze inputs and runs its inference graph entirely on a Qualcomm mobile NPU. Mixed degradations, new student training, custom NPU kernels, and replacement Fourier implementations are outside this investigation.
+
+The target is \textbf{Samsung Galaxy S25, Hexagon v79}, verified through AI Hub device attributes, with \textbf{QAIRT 2.50}. The local export environment uses PyTorch 2.5.1+cu124 and ONNX 1.17.0. The input is fixed at $1\times3\times256\times256$. The unquantized HTP path is investigated before INT8 so numerical quantization and graph compatibility are not conflated. The device advertises FP16 capability; individual job records and profiler outputs, rather than this capability flag alone, establish execution.
+
+An all-NPU claim needs successful device inference, numerical comparison with a reference, and nonempty operation-placement evidence containing only NPU/HTP. An empty profile, an unknown compute unit, a converter success, or a module-only success cannot establish whole-model deployment. CPU image loading, host orchestration, and input/output transfers are outside this definition; their time would still matter for application latency.
+
+The architecture file in the local AdaIR checkout was compared byte-for-byte with the authors' current GitHub file and matched. Commit IDs, source hashes, checkpoint hashes, and package versions are recorded in \texttt{evidence/provenance.json}. The complete 28-page original arXiv paper, including its supplementary sections A--D, was read \cite{adair}; the accepted-paper endpoint was access-blocked. Paper-specific table numbers below refer explicitly to this original version, not to a silently substituted later revision.
+
+\section{First result: the original model}
+The released \texttt{adair3d.ckpt} loads strictly into the original architecture with 28,784,824 parameters. No layers, masks, or Fourier operations are removed for the original-model attempts.
+
+\begin{longtable}{p{.25\linewidth}p{.21\linewidth}p{.46\linewidth}}
+\toprule Route & Result & Evidence and interpretation \\\midrule
+Legacy ONNX, opset 17 & Export failure & \texttt{Rank must be 0 or 1, not 2}, at \texttt{FreModule.fft}, original source line 349. The start/end slice indices have shape $1\times1$. \\
+Dynamo ONNX, opset 18 & Graph-capture failure & Data-dependent slicing prevents \texttt{torch.export} capture. The optional ONNXScript dependencies were installed before this attempt; this result is not a missing-package error. \\
+TorchScript trace & Trace succeeds & The saved trace matches eager output on its example input. Trace warnings are retained; this is not general proof that arbitrary input-dependent control flow survived tracing. \\
+TorchScript to AI Hub & Conversion failure & QAIRT 2.50 targeting Galaxy S25 rejects the original trace during Torch-to-ONNX export, again on the mask slice indices. No original-model device inference or latency exists. \\
+\bottomrule
+\end{longtable}
+
+\textbf{Decision: the original model cannot currently be deployed by these tested stock routes.} A failure before device execution does not mean the model ran with CPU fallback. It means no executable was produced. Consequently, neither a fallback percentage nor an end-to-end teacher latency can be reported.
+
+\section{What the frequency blocks are intended to do}
+AdaIR has a four-level encoder--decoder based on Restormer-style transformer blocks. Channel attention models relationships between channels using information aggregated over spatial positions; its attention matrix is not the quadratic $HW\times HW$ spatial-attention matrix. Gated depthwise feed-forward blocks refine the features. Skip concatenations preserve spatial detail, and an RGB residual is added to the input at the end.
+
+\begin{figure}[htbp]\centering\includegraphics[width=\linewidth]{architecture}
+\caption{Execution order and tensor shapes for the actual model at 256-pixel input. The original image independently guides each AFLB. Learned decoder features also enter those blocks.}
+\end{figure}
+
+The paper motivates frequency processing because noise, rain, and haze have different spectral characteristics. This is a useful hypothesis, but a frequency visualization alone does not establish that a trained network causally uses those characteristics.
+
+Within each AFLB, the code bilinearly resizes the degraded RGB image and projects it with \texttt{conv1}. A global-average-pooling mask-generation branch predicts two sigmoid outputs. The projected image is transformed, split by complementary spectral masks, inverse-transformed, and converted to magnitudes. These reconstructions supply queries to two channel cross-attention modules; the decoder features supply keys and values. FMoM then combines spatial gating from the high branch with channel gating from the low branch. A third cross-attention merges the result back into the decoder feature.
+
+For a projected image $P$ and mask $M$, the implemented split is
+\[
+L=\left|\mathcal F^{-1}(M\mathcal F(P))\right|,\qquad
+H=\left|\mathcal F^{-1}((1-M)\mathcal F(P))\right|.
+\]
+The final block is $Y'=p_1\odot A(Y,L,H)+p_2\odot Y$, where both channel-wise scales are learned. Removing the entire AFLB also removes $p_2$ and is a different experiment from disabling its frequency-derived contribution.
+
+\textbf{Paper-to-code details matter.} The implementation takes absolute values after IFFT, so $L+H=P$ is generally false; the complex pre-magnitude reconstructions do sum to $P$ within floating-point error. The source names are counterintuitive: \texttt{channel\_cross\_l} processes the high reconstruction and \texttt{channel\_cross\_h} processes the low reconstruction. Declared \texttt{conv} and \texttt{score\_gen} members are not executed, unlike \texttt{conv1}; the trace inventory lists such modules explicitly.
+
+The original paper's Table 7 reports a 1.58 dB gain for adding fixed-mask frequency mining to a baseline, and larger gains for subsequent components. Those are separately trained 20-epoch \emph{single-task dehazing} ablations. They are not a measured mask-on/off effect on the released three-task checkpoint, and should not be used as the expected benefit of this project's repair.
+
+\section{Layer-by-layer flow across degradations}
+The traces record every executed module, in execution order, for two deterministically selected
+images per task. The figures below use the released/original teacher so the flow is the one the
+released checkpoint actually performs.
+
+\input{flow_notes}
+
+\begin{figure}[htbp]\centering\includegraphics[width=\linewidth]{flow_stages}
+\caption{Channel-mean absolute activation at each named stage, for noise, rain and haze. Execution
+runs left to right and then down within each degradation. Each stage shares one display scale across
+the three degradations, so brightness is comparable down a column but not across stages. These are
+feature magnitudes, not RGB images and not saliency.}
+\end{figure}
+
+\begin{figure}[htbp]\centering\includegraphics[width=\linewidth]{flow_profile}
+\caption{All captured module outputs in execution order. Top: output RMS on a logarithmic axis, so
+the exact zeros inside the frequency blocks fall off the bottom. Bottom: the fraction of exactly zero
+values, which is nonzero only inside \texttt{fre1}, \texttt{fre2} and \texttt{fre3}. The regular
+sawtooth is the repeating transformer-block structure.}
+\end{figure}
+
+\section{Where zeros occur, and what the repair changes}
+The original half-width is
+\[
+h_c=\operatorname{int}\!\left(\lfloor h/128\rfloor\alpha\right),\quad
+w_c=\operatorname{int}\!\left(\lfloor w/128\rfloor\beta\right).
+\]
+If either width is zero, the two-dimensional slice has zero area. For $h<128$, integer division itself gives zero; for $128\le h<256$, the quotient is one and subsequent conversion of a sigmoid value below one gives zero. These are distinct truncation steps. At the paper's 128-pixel training size, AFLB maps are only 16, 32, and 64 pixels wide. At the audit's 256-pixel input they are 32, 64, and 128 pixels wide. The original masks are empty at all these stages.
+
+If $M=0$, then $L=0$ and $H\approx|P|$. This simplifies the \emph{split}, not the entire AFLB. A zero query yields equal attention logits and hence a uniform softmax over channels; the nonzero decoder values can therefore generate a nonzero low-branch attention result. For the first traced noise image, the first low reconstruction has RMS 0, while its subsequent \texttt{channel\_cross\_h} output has RMS approximately 2.4555. A zero mask is consequently not evidence that every downstream block is dead.
+
+The existing repair replaces integer indexing with a soft mask over normalized coordinates:
+\[
+M_{ij}=\sigma\!\left(\frac{\alpha-|i-\lfloor h/2\rfloor|/\lfloor h/2\rfloor}{\tau}\right)
+\sigma\!\left(\frac{\beta-|j-\lfloor w/2\rfloor|/\lfloor w/2\rfloor}{\tau}\right),\quad \tau=0.05.
+\]
+It changes both differentiability and cutoff scaling. Its approximate half-width is $\alpha h/2$, rather than $\alpha\lfloor h/128\rfloor$. It is therefore not merely a smooth implementation of the original cutoff formula. The comparison audits the actual repair used by this project; it does not isolate smoothing from this scale change.
+
+\textbf{Checks performed.} Mask statistics were captured at input sizes 128, 256, and 512; direct map tests cover widths around 128 and 256. Constant, impulse, and low/high sinusoidal signals verify complementary reconstruction before magnitude. On a trainable isolated block, the original mask generator has disconnected gradients (\texttt{grad=None}), while the repaired mask generator receives nonzero gradients. The production teacher remains frozen. Gradient connectivity does not by itself prove useful degradation adaptivity or an improvement in restored images.
+
+The resolution findings are checkpoint- and input-specific. At 512-pixel input, the released checkpoint retained empty masks on the tested image. The fine-tuned checkpoint with the original formula activated four bins in its final $256\times256$ frequency map. Statements that the branch is always empty at every practical resolution, or only starts working at a 2048-pixel input, are too broad.
+
+\begin{figure}[htbp]\centering\includegraphics[width=\linewidth]{frequency_flow}
+\caption{Final AFLB on the same hazy image across all four conditions. Columns share display scales across rows. Reconstructions and feature maps show mean absolute values across channels; they are not RGB images or semantic explanations.}
+\end{figure}
+
+\section{Controlled image-quality comparison}
+Four conditions separate weight changes from mask changes: released/original, released/soft, fine-tuned/original, and fine-tuned/soft. The original-mask conditions call the actual original method. All conditions use the same input tensors; manifests store input and target hashes.
+
+Evaluation uses 68 BSD68 images at each of noise levels 15, 25, and 50, 100 Rain100L images, and 424 images from the repository's audited SOTS-clean split. Each is evaluated at a deterministic 256-pixel centre crop, with reflection padding if necessary. Denoising uses the repository's filename-seeded, uint8 noise-generation convention. RGB PSNR/SSIM use clipped floating-point predictions, no additional border removal, and the existing seven-pixel uniform SSIM window. These \textbf{crop-level results are not full-image published-table reproduction}. The dehaze split follows the repository's prior overlap audit; this investigation does not reconstruct the fine-tuning corpus or certify its independent disjointness.
+
+\begin{table}[htbp]\centering\small\input{quality_table}
+\caption{Paired 256-pixel crop PSNR in dB. SSIM and per-image scores are retained in the evidence JSON files.}
+\end{table}
+\input{results_notes}
+
+\begin{figure}[htbp]\centering\includegraphics[width=\linewidth]{effects}
+\caption{Mask-only and weight-only changes are separate contrasts. \textbf{The two panels use different vertical scales}, because the mask repair moves PSNR by hundredths of a decibel while the checkpoint change moves haze by nearly two. Bars show mean paired differences with 95\% confidence intervals over images. Changing both simultaneously cannot attribute a gain to the frequency repair.}
+\end{figure}
+
+For a second intervention, all three $p_1$ tensors are set to zero temporarily while preserving $p_2$ and all other weights. The following table shows unablated PSNR minus ablated PSNR; positive values mean the frequency-derived contribution helps. This inference-time intervention measures checkpoint reliance, not the performance of an independently trained architecture without those components.
+\begin{table}[htbp]\centering\small\input{ablation_table}
+\caption{Effect of disabling the AFLB contribution while retaining its learned direct feature scaling, in dB.}
+\end{table}
+\input{ablation_notes}
+
+\begin{figure}[htbp]\centering\includegraphics[width=\linewidth]{restoration}
+\caption{Deterministically selected examples from the three tasks. Raw predictions remain unclipped in the archives; display clipping is only for these RGB panels. These examples illustrate flow, not a representative statistical ranking.}
+\end{figure}
+
+\begin{figure}[htbp]\centering\includegraphics[width=\linewidth]{stages}
+\caption{Encoder--decoder feature flow for one hazy image, comparing released/original against fine-tuned/soft. Each stage uses a common scale for the two rows. This view changes both weights and mask; use the paired tables for attribution. Every individual module output, including the two other conditions, is available in the tensor archives.}
+\end{figure}
+
+\section{Which operations block the tested NPU route?}
+The corrected teacher fails legacy ONNX export on \texttt{aten::fft\_fft2}. The corrected TorchScript route reaches the same Fourier export barrier in Qualcomm's cloud pipeline. Separately, its local dynamo attempt rejects writes to the diagnostic attribute \texttt{\_freqfix\_last} during graph capture. This is a software instrumentation problem, not an NPU operator limitation. It is recorded rather than silently patched out and conflated with the original model.
+
+ONNX does define DFT, including inverse transforms and real/imaginary-pair representation \cite{onnxdft}. To isolate Qualcomm support from PyTorch lowering, two standalone ONNX graphs represent a DFT and inverse DFT along one spatial axis of a $1\times384\times32\times32\times2$ tensor. Both pass the ONNX checker and agree numerically with PyTorch in ONNX Runtime on CPU. QAIRT 2.50 rejects both with \texttt{No translation registered for op type onnx\_dft}. These constituent probes do not replace the whole AdaIR transform or prove hardware impossibility; they locate an additional converter barrier beyond the PyTorch frontend.
+
+Other probes retain actual AdaIR block weights and representative stage shapes. They test transformer blocks (including normalization, GELU, channel attention and gated multiplication), cross-attention, frequency modulation (including pooling and gates), up/downsampling, bilinear resizing, shifting, and soft-mask arithmetic. Inputs for these isolated numerical checks are seeded synthetic tensors. Their error magnitudes are not image-restoration quality scores.
+
+\textbf{Verbatim first failure for every route that produced no executable.} Full logs are in
+\texttt{runs/adair\_v79/hub/<job>/} and \texttt{runs/adair\_v79/export/<arm>\_<route>/log.txt}; job
+identifiers and links are in Appendix~A.
+
+\small\input{failure_table}\normalsize
+
+\small\input{npu_table}\normalsize
+\input{npu_notes}
+
+\textbf{INT8 status.} Whole-model conversion fails before a valid AdaIR model can be quantized and run on HTP. No INT8 teacher quality or latency is claimed, and random calibration is not used to manufacture an accuracy result. Module FP16 support does not establish module INT8 support. Once a student architecture is selected, its complete graph needs its own INT8 calibration, placement audit, image-quality comparison, and latency measurements \cite{qaihub}.
+
+\section{Removing the Fourier path: what is then possible}
+The whole-model routes all stop at the frequency split, so nothing downstream of it had ever been
+offered to the compiler. To find out what else, if anything, blocks v79, each \texttt{FreModule.fft}
+was replaced by a fixed spatial decomposition of the same shapes: the learned \texttt{conv1}
+projection is kept, and the mask and both transforms are replaced by an average-pool low pass with
+$\text{high}=|x-\text{low}|$.
+
+\textbf{This is an altered graph and an approximation.} A fixed low pass is not a learned spectral
+mask, the pooling factor was chosen once and never tuned, and no result below licenses any claim
+about deploying the original or corrected teacher. Its only purpose is to expose what the Fourier
+barrier was hiding.
+
+\input{substitution_notes}
+
+\section{Where the time goes on the device}
+The altered graph is the only whole-model artefact that reached the profiler, so it is the only
+place a per-operation cost breakdown exists. Qualcomm reports \texttt{execution\_time} as zero for
+every operation in this profile but does populate \texttt{execution\_cycles}; the table apportions
+the measured whole-graph time by cycle share. Cycle shares are exact, the millisecond column is
+derived.
+
+\begin{table}[htbp]\centering\small\input{hotspot_stage_table}
+\caption{Cost by stage for the all-NPU altered graph at $1\times3\times256\times256$.}
+\end{table}
+
+\begin{table}[htbp]\centering\small\input{hotspot_op_table}
+\caption{The twelve most expensive individual operations. Every one is the attention matrix
+multiply of a transformer block running at input resolution.}
+\end{table}
+
+\input{hotspot_notes}
+
+\section{The students, measured on the same device}
+The arms trained in this project had never been compiled or profiled for v79; their NPU
+suitability was asserted from a static operator gate. Two were taken from their checkpoints,
+rebuilt from the configuration stored inside each artefact, exported at
+$1\times3\times256\times256$ and put through the same compile, profile and device-parity path as
+everything else in this report. Their quality is re-measured here on this report's protocol, not
+quoted from the training repository's harness, so the rows below are directly comparable with the
+teacher.
+
+\begin{table}[htbp]\centering\small\input{student_table}
+\caption{Quality in dB on the audit protocol against measured device latency. The teacher row has
+no latency because no AdaIR teacher compiles.}
+\end{table}
+
+\input{student_notes}
+
+\section{What this means for the student}
+\begin{enumerate}
+\item \textbf{Keep the static spatial student as the deployment baseline.} The teacher currently has reproducible stock-toolchain blockers, and the ablation table shows the released teacher forfeits at most 0.06\,dB when its frequency-derived contribution is switched off entirely. Dropping those blocks from the student therefore removes the one component that fails to compile while giving up little that this teacher measurably uses. That is an argument about these frozen checkpoints, not a proof that a frequency branch is worthless in a network trained to exploit one. \textbf{But do not expect this to solve latency.} The altered graph proves the point in both directions: with the frequency path gone the model compiles and runs entirely on the NPU, and still takes about 184 seconds per image. The student's suitability requires testing its own complete trained graph on v79; an old Galaxy S24 measurement is not a new v79 result.
+\item \textbf{Budget resolution before parameters.} The block probes put the expensive part of this architecture at input resolution, not in the channel count: identical arithmetic ran more than three orders of magnitude slower at $256\times256$ with 48 channels than at $32\times32$ with 384, with every operation on the NPU in both cases. Before tuning student width or depth, measure one candidate block at each resolution the student will actually use, and prefer designs that do their attention after downsampling. The whole-graph measurement agrees with the block pair: roughly 184 seconds for an all-NPU AdaIR whose twelve full-resolution transformer stages remain intact. \textbf{The student therefore cannot be AdaIR with three blocks deleted.} It has to be a smaller network, and the count and resolution of its attention stages is the variable that matters most. Treat these as measurements on this toolchain, not a calibrated cost model.
+
+\item \textbf{Choose the teacher by held-out per-task quality.} A repaired mask alone is not a reason to prefer a checkpoint. Audit the fine-tuned teacher's training/evaluation separation before using its apparent advantage as a research result.
+\item \textbf{Measure distillation benefit against the same student trained with ground truth only.} The next experiment should keep architecture, training data, optimizer, schedule, and seeds fixed, and compare the existing response/feature distillation objective against that baseline. Select weights on a validation split separate from the final test set. Report all three tasks and multiple seeds; do not choose a winner from the six traced examples.
+\item \textbf{Distil useful outputs or features, not necessarily the teacher's internal operators.} The repository exposes the pre-AFLB latent representation. It is a candidate transfer target, but these traces do not prove it is the optimal target. A student can learn a useful restoration function without reconstructing the teacher's Fourier branch.
+\item \textbf{Separate fixed weights from input-dependent behaviour.} Static learned convolutions can coexist with nonlinear activations, feature multiplication, and adaptive gates. Conversely, replacing a global frequency decomposition by a small static kernel is not automatically mathematically equivalent. Describe a spatial alternative as a tested approximation unless equivalence has been proved.
+\item \textbf{Make export and NPU measurement an early acceptance gate.} For the next student candidate, first validate full-graph numerical parity, then calibrate INT8 with disjoint real degraded images, measure task-level quality loss, and verify every executed model operation is on the NPU. Record the exact device, QAIRT version, shape, precision, memory, and latency distribution.
+\end{enumerate}
+
+The defensible project claim is a quality--latency trade-off for a deployable all-in-one student, supported by controlled distillation experiments. It need not depend on claiming that Fourier reasoning is essential, or that all frequency models are inherently impossible on NPUs.
+
+\appendix
+\section{Reproduction and navigating the evidence}
+The companion README lists exact commands.
+
+\input{traces_notes}
+
+The archive utility lists module names and, when the tensor is present, exports a requested output to a standard NumPy file. Frequency-specific records expose masks, thresholds, projected inputs, complex spectra, complex reconstructions, and magnitude outputs. Forward hooks observe the real model; temporary FFT wrappers call the original bound method and independently check the reconstructed diagnostic intermediates. Hooks and wrappers are removed after each call, including exceptions. Captured output is compared with ordinary inference, then ordinary inference is repeated after cleanup.
+
+\texttt{evidence/} contains copied manifests, per-image evaluation, gradient/resolution diagnostics, export exceptions, compiler-error excerpts, and AI Hub job metadata. Full raw local and cloud logs remain in \texttt{runs/adair\_v79/}. Raw failed export traces are large and should be used when diagnosing exact graph nodes; the summarized tables do not replace them.
+
+\small\input{jobs_table}\normalsize
+
+\section{Limits on interpretation}
+The investigation demonstrates failure of specified unmodified deployment routes, not an exhaustive search over custom kernels or equivalent graph rewrites. Standalone operator success is not whole-model success. The frequency repair changes both cutoff scale and differentiability. Inference-time ablation is not retraining. Cross-task examples differ in scene content, so their masks cannot establish degradation-specific adaptation independent of scene brightness or texture. Two images per task are for visualization; the quality tables use the full stated crop sets. There is no application-level energy, thermal, sustained-throughput, or camera-pipeline benchmark here. No new student was trained.
+
+\begin{thebibliography}{9}
+\bibitem{adair} Y. Cui et al. \emph{AdaIR: Adaptive All-in-One Image Restoration via Frequency Mining and Modulation}. Original arXiv version, 2024; project published at ICLR 2025. \url{https://arxiv.org/abs/2403.14614}. Original implementation: \url{https://github.com/c-yn/AdaIR}.
+\bibitem{onnxdft} ONNX. \emph{DFT operator specification}. \url{https://onnx.ai/onnx/operators/onnx__DFT.html}. Accessed 22 September 2026.
+\bibitem{qaihub} Qualcomm AI Hub Workbench. \emph{API options and profiling documentation}. \url{https://workbench.aihub.qualcomm.com/docs/hub/api.html}; \url{https://workbench.aihub.qualcomm.com/docs/hub/profile_examples.html}. Accessed 22 September 2026. Runtime-specific fallback behaviour must be checked; choosing an NPU option alone does not certify a fallback-free TFLite or ONNX Runtime graph.
+\end{thebibliography}
+\end{document}

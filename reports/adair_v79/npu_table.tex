@@ -1,0 +1,22 @@
+\begin{longtable}{p{.20\linewidth}p{.13\linewidth}p{.11\linewidth}p{.21\linewidth}p{.21\linewidth}}\toprule
+Probe & Outcome & Placement & Device error (max / rel.\ $L_2$) & Inference, peak memory \\\midrule\endhead
+original\_torchscript & compile\_failed & Not available & Not available & Not available \\
+transformer48 & profiled & NPU:44 & 0.0012 / 0.000323 & 4611.236 ms, 194.9 MiB \\
+transformer384 & profiled & NPU:41 & 0.00142 / 0.000408 & 0.871 ms, 150.4 MiB \\
+cross\_attention & profiled & NPU:27 & 0.000876 / 0.000997 & 0.567 ms, 150.3 MiB \\
+frequency\_modulation & profiled & NPU:25 & 0.00326 / 0.00348 & 0.317 ms, 149.2 MiB \\
+downsample & profiled & NPU:6 & 0.00143 / 0.00028 & 1.561 ms, 278.8 MiB \\
+upsample & profiled & NPU:6 & 0.0041 / 0.000294 & 0.565 ms, 148.2 MiB \\
+bilinear\_resize & profiled & NPU:5 & 0.000461 / 0.000241 & 0.125 ms, 142.6 MiB \\
+shift & profiled & NPU:8 & 0.000244 / 0.000184 & 0.196 ms, 146.7 MiB \\
+soft\_mask & profiled & NPU:13 & 0.0014 / 0.000639 & 0.060 ms, 142.3 MiB \\
+onnx\_dft & compile\_failed & Not available & Not available & Not available \\
+onnx\_idft & compile\_failed & Not available & Not available & Not available \\
+corrected\_torchscript & compile\_failed & Not available & Not available & Not available \\
+altered\_static\_split & profiled & NPU:2034 & Not available & 184428.850 ms, 229.4 MiB \\
+layer\_norm & profiled & NPU:7 & 0.000828 / 0.000423 & 0.217 ms, 146.5 MiB \\
+complex\_magnitude & profiled & NPU:10 & 0.00115 / 0.000292 & 0.513 ms, 157.1 MiB \\
+student\_s11\_w24\_kd & profiled & NPU:1019 & 0.0577 / 0.0108 & 13.731 ms, 216.2 MiB \\
+student\_s31\_pafb & profiled & NPU:1319 & 0.0398 / 0.0148 & 26.361 ms, 216.0 MiB \\
+original\_mask & onnx export failed & Never submitted & Rank must be 0 or 1, not 2 & Not available \\
+\bottomrule\end{longtable}

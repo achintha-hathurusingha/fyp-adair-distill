@@ -1,0 +1,5 @@
+# Extra dependencies, install in an isolated audit environment or --target directory.
+onnxscript==0.1.0
+ml_dtypes==0.6.0
+zstandard==0.25.0
+pypdf==6.19.0

@@ -1,0 +1,30 @@
+{
+  "arm": "released_original",
+  "route": "legacy",
+  "shape": [
+    1,
+    3,
+    256,
+    256
+  ],
+  "torch": "2.5.1+cu124",
+  "status": "exported",
+  "altered": true,
+  "substitution": "conv1 kept; mask and FFT replaced by fixed avg-pool/4 low pass, high = |x - low|",
+  "disclaimer": "Altered graph. Not AdaIR. Cannot establish original-model deployability.",
+  "replaced_modules": [
+    "fre1",
+    "fre2",
+    "fre3"
+  ],
+  "output_shape": [
+    1,
+    3,
+    256,
+    256
+  ],
+  "output_finite": true,
+  "opset": 17,
+  "artifact": "/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/runs/adair_v79/export/altered_static_split_legacy/model.onnx",
+  "seconds": 26.577670050784945
+}

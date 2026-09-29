@@ -1,0 +1,876 @@
+{
+  "resolution": [
+    {
+      "arm": "released_original",
+      "size": 128,
+      "frequency": {
+        "fre1": {
+          "alpha": 0.49390214681625366,
+          "beta": 0.5081051588058472,
+          "coverage": 0.0,
+          "low_rms": 0.0,
+          "high_rms": 0.14871855080127716,
+          "low_reconstruction_error": 0.0,
+          "high_reconstruction_error": 0.0,
+          "split_recombination_error": 1.4901722522608907e-07,
+          "para1_rms": 0.035868044942617416,
+          "para2_rms": 0.013245509937405586,
+          "hw": [
+            16,
+            16
+          ]
+        },
+        "fre2": {
+          "alpha": 0.4903123080730438,
+          "beta": 0.4950489401817322,
+          "coverage": 0.0,
+          "low_rms": 0.0,
+          "high_rms": 0.25374743342399597,
+          "low_reconstruction_error": 0.0,
+          "high_reconstruction_error": 0.0,
+          "split_recombination_error": 3.581571945687756e-07,
+          "para1_rms": 0.05739377811551094,
+          "para2_rms": 0.03243586793541908,
+          "hw": [
+            32,
+            32
+          ]
+        },
+        "fre3": {
+          "alpha": 0.49642807245254517,
+          "beta": 0.4971955120563507,
+          "coverage": 0.0,
+          "low_rms": 0.0,
+          "high_rms": 0.16064730286598206,
+          "low_reconstruction_error": 0.0,
+          "high_reconstruction_error": 0.0,
+          "split_recombination_error": 1.8062091555748339e-07,
+          "para1_rms": 0.0014562562573701143,
+          "para2_rms": 0.03890222683548927,
+          "hw": [
+            64,
+            64
+          ]
+        }
+      }
+    },
+    {
+      "arm": "released_original",
+      "size": 256,
+      "frequency": {
+        "fre1": {
+          "alpha": 0.49328458309173584,
+          "beta": 0.5085961222648621,
+          "coverage": 0.0,
+          "low_rms": 0.0,
+          "high_rms": 0.15073047578334808,
+          "low_reconstruction_error": 0.0,
+          "high_reconstruction_error": 0.0,
+          "split_recombination_error": 1.794385866560333e-07,
+          "para1_rms": 0.035868044942617416,
+          "para2_rms": 0.013245509937405586,
+          "hw": [
+            32,
+            32
+          ]
+        },
+        "fre2": {
+          "alpha": 0.4901466965675354,
+          "beta": 0.495046466588974,
+          "coverage": 0.0,
+          "low_rms": 0.0,
+          "high_rms": 0.2540043890476227,
+          "low_reconstruction_error": 0.0,
+          "high_reconstruction_error": 0.0,
+          "split_recombination_error": 3.5848640322910796e-07,
+          "para1_rms": 0.05739377811551094,
+          "para2_rms": 0.03243586793541908,
+          "hw": [
+            64,
+            64
+          ]
+        },
+        "fre3": {
+          "alpha": 0.49639636278152466,
+          "beta": 0.4971354007720947,
+          "coverage": 0.0,
+          "low_rms": 0.0,
+          "high_rms": 0.16102440655231476,
+          "low_reconstruction_error": 0.0,
+          "high_reconstruction_error": 0.0,
+          "split_recombination_error": 2.0880094098174595e-07,
+          "para1_rms": 0.0014562562573701143,
+          "para2_rms": 0.03890222683548927,
+          "hw": [
+            128,
+            128
+          ]
+        }
+      }
+    },
+    {
+      "arm": "released_original",
+      "size": 512,
+      "frequency": {
+        "fre1": {
+          "alpha": 0.4930698871612549,
+          "beta": 0.5086985230445862,
+          "coverage": 0.0,
+          "low_rms": 0.0,
+          "high_rms": 0.14979295432567596,
+          "low_reconstruction_error": 0.0,
+          "high_reconstruction_error": 0.0,
+          "split_recombination_error": 2.0866585259682324e-07,
+          "para1_rms": 0.035868044942617416,
+          "para2_rms": 0.013245509937405586,
+          "hw": [
+            64,
+            64
+          ]
+        },
+        "fre2": {
+          "alpha": 0.48997172713279724,
+          "beta": 0.49499717354774475,
+          "coverage": 0.0,
+          "low_rms": 0.0,
+          "high_rms": 0.2561546564102173,
+          "low_reconstruction_error": 0.0,
+          "high_reconstruction_error": 0.0,
+          "split_recombination_error": 4.1725294863681484e-07,
+          "para1_rms": 0.05739377811551094,
+          "para2_rms": 0.03243586793541908,
+          "hw": [
+            128,
+            128
+          ]
+        },
+        "fre3": {
+          "alpha": 0.4963732063770294,
+          "beta": 0.49709928035736084,
+          "coverage": 0.0,
+          "low_rms": 0.0,
+          "high_rms": 0.16151846945285797,
+          "low_reconstruction_error": 0.0,
+          "high_reconstruction_error": 0.0,
+          "split_recombination_error": 2.389788846812735e-07,
+          "para1_rms": 0.0014562562573701143,
+          "para2_rms": 0.03890222683548927,
+          "hw": [
+            256,
+            256
+          ]
+        }
+      }
+    },
+    {
+      "arm": "released_soft",
+      "size": 128,
+      "frequency": {
+        "fre1": {
+          "alpha": 0.49390214681625366,
+          "beta": 0.5081051588058472,
+          "coverage": 0.25096404552459717,
+          "low_rms": 0.14380250871181488,
+          "high_rms": 0.03407624363899231,
+          "low_reconstruction_error": 0.0,
+          "high_reconstruction_error": 0.0,
+          "split_recombination_error": 1.4918313695488905e-07,
+          "para1_rms": 0.035868044942617416,
+          "para2_rms": 0.013245509937405586,
+          "hw": [
+            16,
+            16
+          ]
+        },
+        "fre2": {
+          "alpha": 0.4903123080730438,
+          "beta": 0.4950489401817322,
+          "coverage": 0.2427292913198471,
+          "low_rms": 0.25105366110801697,
+          "high_rms": 0.033206019550561905,
+          "low_reconstruction_error": 0.0,
+          "high_reconstruction_error": 0.0,
+          "split_recombination_error": 3.5763375194619584e-07,
+          "para1_rms": 0.05739377811551094,
+          "para2_rms": 0.03243586793541908,
+          "hw": [
+            32,
+            32
+          ]
+        },
+        "fre3": {
+          "alpha": 0.49642807245254517,
+          "beta": 0.4971955120563507,
+          "coverage": 0.24682208895683289,
+          "low_rms": 0.1594609171152115,
+          "high_rms": 0.01761501468718052,
+          "low_reconstruction_error": 0.0,
+          "high_reconstruction_error": 0.0,
+          "split_recombination_error": 1.7919802530741435e-07,
+          "para1_rms": 0.0014562562573701143,
+          "para2_rms": 0.03890222683548927,
+          "hw": [
+            64,
+            64
+          ]
+        }
+      }
+    },
+    {
+      "arm": "released_soft",
+      "size": 256,
+      "frequency": {
+        "fre1": {
+          "alpha": 0.49328458309173584,
+          "beta": 0.5085961222648621,
+          "coverage": 0.2508825361728668,
+          "low_rms": 0.148334801197052,
+          "high_rms": 0.024092918261885643,
+          "low_reconstruction_error": 0.0,
+          "high_reconstruction_error": 0.0,
+          "split_recombination_error": 1.7946544517144503e-07,
+          "para1_rms": 0.035868044942617416,
+          "para2_rms": 0.013245509937405586,
+          "hw": [
+            32,
+            32
+          ]
+        },
+        "fre2": {
+          "alpha": 0.4901466965675354,
+          "beta": 0.495046466588974,
+          "coverage": 0.24264609813690186,
+          "low_rms": 0.25231242179870605,
+          "high_rms": 0.026596004143357277,
+          "low_reconstruction_error": 0.0,
+          "high_reconstruction_error": 0.0,
+          "split_recombination_error": 3.5785728869086597e-07,
+          "para1_rms": 0.05739377811551094,
+          "para2_rms": 0.03243586793541908,
+          "hw": [
+            64,
+            64
+          ]
+        },
+        "fre3": {
+          "alpha": 0.49639636278152466,
+          "beta": 0.4971354007720947,
+          "coverage": 0.2467764914035797,
+          "low_rms": 0.16024422645568848,
+          "high_rms": 0.013678327202796936,
+          "low_reconstruction_error": 0.0,
+          "high_reconstruction_error": 0.0,
+          "split_recombination_error": 2.0892944974093552e-07,
+          "para1_rms": 0.0014562562573701143,
+          "para2_rms": 0.03890222683548927,
+          "hw": [
+            128,
+            128
+          ]
+        }
+      }
+    },
+    {
+      "arm": "released_soft",
+      "size": 512,
+      "frequency": {
+        "fre1": {
+          "alpha": 0.4930698871612549,
+          "beta": 0.5086985230445862,
+          "coverage": 0.25082385540008545,
+          "low_rms": 0.148156076669693,
+          "high_rms": 0.02024446614086628,
+          "low_reconstruction_error": 0.0,
+          "high_reconstruction_error": 0.0,
+          "split_recombination_error": 2.086167398829275e-07,
+          "para1_rms": 0.035868044942617416,
+          "para2_rms": 0.013245509937405586,
+          "hw": [
+            64,
+            64
+          ]
+        },
+        "fre2": {
+          "alpha": 0.48997172713279724,
+          "beta": 0.49499717354774475,
+          "coverage": 0.2425352931022644,
+          "low_rms": 0.2549925148487091,
+          "high_rms": 0.020864075049757957,
+          "low_reconstruction_error": 0.0,
+          "high_reconstruction_error": 0.0,
+          "split_recombination_error": 4.173932097728539e-07,
+          "para1_rms": 0.05739377811551094,
+          "para2_rms": 0.03243586793541908,
+          "hw": [
+            128,
+            128
+          ]
+        },
+        "fre3": {
+          "alpha": 0.4963732063770294,
+          "beta": 0.49709928035736084,
+          "coverage": 0.24674706161022186,
+          "low_rms": 0.16112513840198517,
+          "high_rms": 0.009742737747728825,
+          "low_reconstruction_error": 0.0,
+          "high_reconstruction_error": 0.0,
+          "split_recombination_error": 2.3916561531223124e-07,
+          "para1_rms": 0.0014562562573701143,
+          "para2_rms": 0.03890222683548927,
+          "hw": [
+            256,
+            256
+          ]
+        }
+      }
+    },
+    {
+      "arm": "finetuned_original",
+      "size": 128,
+      "frequency": {
+        "fre1": {
+          "alpha": 0.6563047766685486,
+          "beta": 0.6931418776512146,
+          "coverage": 0.0,
+          "low_rms": 0.0,
+          "high_rms": 0.19001327455043793,
+          "low_reconstruction_error": 0.0,
+          "high_reconstruction_error": 0.0,
+          "split_recombination_error": 1.1963750523591443e-07,
+          "para1_rms": 0.039175864309072495,
+          "para2_rms": 0.015321558341383934,
+          "hw": [
+            16,
+            16
+          ]
+        },
+        "fre2": {
+          "alpha": 0.39613544940948486,
+          "beta": 0.45198628306388855,
+          "coverage": 0.0,
+          "low_rms": 0.0,
+          "high_rms": 0.26598885655403137,
+          "low_reconstruction_error": 0.0,
+          "high_reconstruction_error": 0.0,
+          "split_recombination_error": 2.9834004067197384e-07,
+          "para1_rms": 0.06119654327630997,
+          "para2_rms": 0.031359173357486725,
+          "hw": [
+            32,
+            32
+          ]
+        },
+        "fre3": {
+          "alpha": 0.5453181862831116,
+          "beta": 0.5343729257583618,
+          "coverage": 0.0,
+          "low_rms": 0.0,
+          "high_rms": 0.15920387208461761,
+          "low_reconstruction_error": 0.0,
+          "high_reconstruction_error": 0.0,
+          "split_recombination_error": 2.086363650732892e-07,
+          "para1_rms": 0.02150566503405571,
+          "para2_rms": 0.038417499512434006,
+          "hw": [
+            64,
+            64
+          ]
+        }
+      }
+    },
+    {
+      "arm": "finetuned_original",
+      "size": 256,
+      "frequency": {
+        "fre1": {
+          "alpha": 0.6619062423706055,
+          "beta": 0.6999172568321228,
+          "coverage": 0.0,
+          "low_rms": 0.0,
+          "high_rms": 0.19536243379116058,
+          "low_reconstruction_error": 0.0,
+          "high_reconstruction_error": 0.0,
+          "split_recombination_error": 2.3847871943871723e-07,
+          "para1_rms": 0.039175864309072495,
+          "para2_rms": 0.015321558341383934,
+          "hw": [
+            32,
+            32
+          ]
+        },
+        "fre2": {
+          "alpha": 0.3953631818294525,
+          "beta": 0.45151156187057495,
+          "coverage": 0.0,
+          "low_rms": 0.0,
+          "high_rms": 0.2663772404193878,
+          "low_reconstruction_error": 0.0,
+          "high_reconstruction_error": 0.0,
+          "split_recombination_error": 3.5781914675681037e-07,
+          "para1_rms": 0.06119654327630997,
+          "para2_rms": 0.031359173357486725,
+          "hw": [
+            64,
+            64
+          ]
+        },
+        "fre3": {
+          "alpha": 0.5455293655395508,
+          "beta": 0.534493625164032,
+          "coverage": 0.0,
+          "low_rms": 0.0,
+          "high_rms": 0.15954020619392395,
+          "low_reconstruction_error": 0.0,
+          "high_reconstruction_error": 0.0,
+          "split_recombination_error": 2.3847994157222274e-07,
+          "para1_rms": 0.02150566503405571,
+          "para2_rms": 0.038417499512434006,
+          "hw": [
+            128,
+            128
+          ]
+        }
+      }
+    },
+    {
+      "arm": "finetuned_original",
+      "size": 512,
+      "frequency": {
+        "fre1": {
+          "alpha": 0.6627386808395386,
+          "beta": 0.7010303735733032,
+          "coverage": 0.0,
+          "low_rms": 0.0,
+          "high_rms": 0.1953900158405304,
+          "low_reconstruction_error": 0.0,
+          "high_reconstruction_error": 0.0,
+          "split_recombination_error": 2.389979840700107e-07,
+          "para1_rms": 0.039175864309072495,
+          "para2_rms": 0.015321558341383934,
+          "hw": [
+            64,
+            64
+          ]
+        },
+        "fre2": {
+          "alpha": 0.3942252993583679,
+          "beta": 0.4507831931114197,
+          "coverage": 0.0,
+          "low_rms": 0.0,
+          "high_rms": 0.26853641867637634,
+          "low_reconstruction_error": 0.0,
+          "high_reconstruction_error": 0.0,
+          "split_recombination_error": 4.47037564299535e-07,
+          "para1_rms": 0.06119654327630997,
+          "para2_rms": 0.031359173357486725,
+          "hw": [
+            128,
+            128
+          ]
+        },
+        "fre3": {
+          "alpha": 0.5456962585449219,
+          "beta": 0.5345975756645203,
+          "coverage": 6.103515625e-05,
+          "low_rms": 0.1580095738172531,
+          "high_rms": 0.025383181869983673,
+          "low_reconstruction_error": 0.0,
+          "high_reconstruction_error": 0.0,
+          "split_recombination_error": 1.803233828923112e-07,
+          "para1_rms": 0.02150566503405571,
+          "para2_rms": 0.038417499512434006,
+          "hw": [
+            256,
+            256
+          ]
+        }
+      }
+    },
+    {
+      "arm": "finetuned_soft",
+      "size": 128,
+      "frequency": {
+        "fre1": {
+          "alpha": 0.6563047766685486,
+          "beta": 0.6931418776512146,
+          "coverage": 0.45487457513809204,
+          "low_rms": 0.18819011747837067,
+          "high_rms": 0.02209392748773098,
+          "low_reconstruction_error": 0.0,
+          "high_reconstruction_error": 0.0,
+          "split_recombination_error": 1.4928959046756063e-07,
+          "para1_rms": 0.039175864309072495,
+          "para2_rms": 0.015321558341383934,
+          "hw": [
+            16,
+            16
+          ]
+        },
+        "fre2": {
+          "alpha": 0.39613544940948486,
+          "beta": 0.45198628306388855,
+          "coverage": 0.1790592074394226,
+          "low_rms": 0.2634691298007965,
+          "high_rms": 0.0319284126162529,
+          "low_reconstruction_error": 0.0,
+          "high_reconstruction_error": 0.0,
+          "split_recombination_error": 3.5772183082372067e-07,
+          "para1_rms": 0.06119654327630997,
+          "para2_rms": 0.031359173357486725,
+          "hw": [
+            32,
+            32
+          ]
+        },
+        "fre3": {
+          "alpha": 0.5453181862831116,
+          "beta": 0.5343729257583618,
+          "coverage": 0.2913987636566162,
+          "low_rms": 0.1584654599428177,
+          "high_rms": 0.013722516596317291,
+          "low_reconstruction_error": 0.0,
+          "high_reconstruction_error": 0.0,
+          "split_recombination_error": 1.7984415023875044e-07,
+          "para1_rms": 0.02150566503405571,
+          "para2_rms": 0.038417499512434006,
+          "hw": [
+            64,
+            64
+          ]
+        }
+      }
+    },
+    {
+      "arm": "finetuned_soft",
+      "size": 256,
+      "frequency": {
+        "fre1": {
+          "alpha": 0.6619062423706055,
+          "beta": 0.6999172568321228,
+          "coverage": 0.4631420075893402,
+          "low_rms": 0.1944378763437271,
+          "high_rms": 0.01616453193128109,
+          "low_reconstruction_error": 0.0,
+          "high_reconstruction_error": 0.0,
+          "split_recombination_error": 2.387762378930347e-07,
+          "para1_rms": 0.039175864309072495,
+          "para2_rms": 0.015321558341383934,
+          "hw": [
+            32,
+            32
+          ]
+        },
+        "fre2": {
+          "alpha": 0.3953631818294525,
+          "beta": 0.45151156187057495,
+          "coverage": 0.17852157354354858,
+          "low_rms": 0.26463186740875244,
+          "high_rms": 0.02702801488339901,
+          "low_reconstruction_error": 0.0,
+          "high_reconstruction_error": 0.0,
+          "split_recombination_error": 3.5766655059887853e-07,
+          "para1_rms": 0.06119654327630997,
+          "para2_rms": 0.031359173357486725,
+          "hw": [
+            64,
+            64
+          ]
+        },
+        "fre3": {
+          "alpha": 0.5455293655395508,
+          "beta": 0.534493625164032,
+          "coverage": 0.29157754778862,
+          "low_rms": 0.15905123949050903,
+          "high_rms": 0.010489420965313911,
+          "low_reconstruction_error": 0.0,
+          "high_reconstruction_error": 0.0,
+          "split_recombination_error": 2.0906902875594824e-07,
+          "para1_rms": 0.02150566503405571,
+          "para2_rms": 0.038417499512434006,
+          "hw": [
+            128,
+            128
+          ]
+        }
+      }
+    },
+    {
+      "arm": "finetuned_soft",
+      "size": 512,
+      "frequency": {
+        "fre1": {
+          "alpha": 0.6627386808395386,
+          "beta": 0.7010303735733032,
+          "coverage": 0.4644710421562195,
+          "low_rms": 0.19461670517921448,
+          "high_rms": 0.015439245849847794,
+          "low_reconstruction_error": 0.0,
+          "high_reconstruction_error": 0.0,
+          "split_recombination_error": 2.387123743119446e-07,
+          "para1_rms": 0.039175864309072495,
+          "para2_rms": 0.015321558341383934,
+          "hw": [
+            64,
+            64
+          ]
+        },
+        "fre2": {
+          "alpha": 0.3942252993583679,
+          "beta": 0.4507831931114197,
+          "coverage": 0.17772065103054047,
+          "low_rms": 0.2672373056411743,
+          "high_rms": 0.022644447162747383,
+          "low_reconstruction_error": 0.0,
+          "high_reconstruction_error": 0.0,
+          "split_recombination_error": 4.1727565758264973e-07,
+          "para1_rms": 0.06119654327630997,
+          "para2_rms": 0.031359173357486725,
+          "hw": [
+            128,
+            128
+          ]
+        },
+        "fre3": {
+          "alpha": 0.5456962585449219,
+          "beta": 0.5345975756645203,
+          "coverage": 0.29172348976135254,
+          "low_rms": 0.15978357195854187,
+          "high_rms": 0.007726766634732485,
+          "low_reconstruction_error": 0.0,
+          "high_reconstruction_error": 0.0,
+          "split_recombination_error": 2.3905730017759197e-07,
+          "para1_rms": 0.02150566503405571,
+          "para2_rms": 0.038417499512434006,
+          "hw": [
+            256,
+            256
+          ]
+        }
+      }
+    }
+  ],
+  "gradients": [
+    {
+      "arm": "released_original",
+      "parameters": {
+        "conv1.weight": {
+          "connected": true,
+          "norm": 0.02298106998205185
+        },
+        "rate_conv.0.weight": {
+          "connected": false,
+          "norm": null
+        },
+        "rate_conv.2.weight": {
+          "connected": false,
+          "norm": null
+        }
+      }
+    },
+    {
+      "arm": "released_soft",
+      "parameters": {
+        "conv1.weight": {
+          "connected": true,
+          "norm": 0.061701059341430664
+        },
+        "rate_conv.0.weight": {
+          "connected": true,
+          "norm": 0.00015257895574904978
+        },
+        "rate_conv.2.weight": {
+          "connected": true,
+          "norm": 5.181245069252327e-05
+        }
+      }
+    },
+    {
+      "arm": "finetuned_original",
+      "parameters": {
+        "conv1.weight": {
+          "connected": true,
+          "norm": 0.023244988173246384
+        },
+        "rate_conv.0.weight": {
+          "connected": false,
+          "norm": null
+        },
+        "rate_conv.2.weight": {
+          "connected": false,
+          "norm": null
+        }
+      }
+    },
+    {
+      "arm": "finetuned_soft",
+      "parameters": {
+        "conv1.weight": {
+          "connected": true,
+          "norm": 0.062814861536026
+        },
+        "rate_conv.0.weight": {
+          "connected": true,
+          "norm": 0.00014515074144583195
+        },
+        "rate_conv.2.weight": {
+          "connected": true,
+          "norm": 0.0001837598392739892
+        }
+      }
+    }
+  ],
+  "signals": [
+    {
+      "name": "constant",
+      "reconstruction_error": 0.0,
+      "low_energy": 0.9734963774681091,
+      "high_energy": 0.00017797778127714992
+    },
+    {
+      "name": "impulse",
+      "reconstruction_error": 1.4901161193847656e-08,
+      "low_energy": 9.83329755399609e-06,
+      "high_energy": 0.00022337168047670275
+    },
+    {
+      "name": "low_sine",
+      "reconstruction_error": 1.2287812012345967e-07,
+      "low_energy": 0.470919132232666,
+      "high_energy": 0.0004356089048087597
+    },
+    {
+      "name": "high_sine",
+      "reconstruction_error": 1.1920928955078125e-07,
+      "low_energy": 1.0171840036932167e-09,
+      "high_energy": 0.4999549984931946
+    }
+  ],
+  "boundaries": [
+    {
+      "size": 64,
+      "rate": 0.49,
+      "coverage": 0.0,
+      "half_width": 0
+    },
+    {
+      "size": 64,
+      "rate": 0.5,
+      "coverage": 0.0,
+      "half_width": 0
+    },
+    {
+      "size": 64,
+      "rate": 0.51,
+      "coverage": 0.0,
+      "half_width": 0
+    },
+    {
+      "size": 127,
+      "rate": 0.49,
+      "coverage": 0.0,
+      "half_width": 0
+    },
+    {
+      "size": 127,
+      "rate": 0.5,
+      "coverage": 0.0,
+      "half_width": 0
+    },
+    {
+      "size": 127,
+      "rate": 0.51,
+      "coverage": 0.0,
+      "half_width": 0
+    },
+    {
+      "size": 128,
+      "rate": 0.49,
+      "coverage": 0.0,
+      "half_width": 0
+    },
+    {
+      "size": 128,
+      "rate": 0.5,
+      "coverage": 0.0,
+      "half_width": 0
+    },
+    {
+      "size": 128,
+      "rate": 0.51,
+      "coverage": 0.0,
+      "half_width": 0
+    },
+    {
+      "size": 255,
+      "rate": 0.49,
+      "coverage": 0.0,
+      "half_width": 0
+    },
+    {
+      "size": 255,
+      "rate": 0.5,
+      "coverage": 0.0,
+      "half_width": 0
+    },
+    {
+      "size": 255,
+      "rate": 0.51,
+      "coverage": 0.0,
+      "half_width": 0
+    },
+    {
+      "size": 256,
+      "rate": 0.49,
+      "coverage": 0.0,
+      "half_width": 0
+    },
+    {
+      "size": 256,
+      "rate": 0.5,
+      "coverage": 6.103515625e-05,
+      "half_width": 1
+    },
+    {
+      "size": 256,
+      "rate": 0.51,
+      "coverage": 6.103515625e-05,
+      "half_width": 1
+    },
+    {
+      "size": 257,
+      "rate": 0.49,
+      "coverage": 0.0,
+      "half_width": 0
+    },
+    {
+      "size": 257,
+      "rate": 0.5,
+      "coverage": 6.056109850760549e-05,
+      "half_width": 1
+    },
+    {
+      "size": 257,
+      "rate": 0.51,
+      "coverage": 6.056109850760549e-05,
+      "half_width": 1
+    },
+    {
+      "size": 512,
+      "rate": 0.49,
+      "coverage": 1.52587890625e-05,
+      "half_width": 1
+    },
+    {
+      "size": 512,
+      "rate": 0.5,
+      "coverage": 6.103515625e-05,
+      "half_width": 2
+    },
+    {
+      "size": 512,
+      "rate": 0.51,
+      "coverage": 6.103515625e-05,
+      "half_width": 2
+    }
+  ]
+}

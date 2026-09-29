@@ -1,0 +1,14 @@
+{
+  "released_original/denoise25": 751,
+  "released_original/derain": 751,
+  "released_original/dehaze": 751,
+  "released_soft/denoise25": 751,
+  "released_soft/derain": 751,
+  "released_soft/dehaze": 751,
+  "finetuned_original/denoise25": 751,
+  "finetuned_original/derain": 751,
+  "finetuned_original/dehaze": 751,
+  "finetuned_soft/denoise25": 751,
+  "finetuned_soft/derain": 751,
+  "finetuned_soft/dehaze": 751
+}

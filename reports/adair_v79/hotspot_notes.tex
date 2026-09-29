@@ -1,0 +1,5 @@
+\textbf{Twelve operations are the whole cost.} Of 2,034 operations, all on NPU, the attention \texttt{MatMul} in each full-resolution transformer block accounts for \textbf{99.17\%} of all cycles. The single most expensive is 26.0\,s. For contrast, every \texttt{Conv} in the graph together takes 121\,ms across 337 operations.
+
+These blocks sit at $256\times256$, so the attention reduction runs over 65\,536 spatial positions. The same block shape at $32\times32$ with eight times the channels --- identical $HWC^2$ --- profiles in under a millisecond. The cost is the length of that reduction, not the arithmetic volume, and it is why the frequency blocks are irrelevant to latency: \texttt{fre1}--\texttt{fre3} together account for well under one percent.
+
+\textbf{Implication for the student.} Attention at input resolution is the single design decision that governs latency on this device. Moving attention behind a downsample, or replacing it with convolution at levels that stay at full resolution, addresses 99\% of the measured cost. Nothing else in the graph is worth optimising first.

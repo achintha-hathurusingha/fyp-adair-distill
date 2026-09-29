@@ -62,3 +62,11 @@ dist/
 # reports keep their .md, not large attached media (same rule as .png above)
 /reports/**/*.mp4
 third_party/
+
+# LaTeX build by-products next to report sources (the .tex and .pdf are kept)
+/reports/**/*.aux
+/reports/**/*.fls
+/reports/**/*.fdb_latexmk
+/reports/**/*.toc
+/reports/**/*.out
+/reports/**/report.log

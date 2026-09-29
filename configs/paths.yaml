@@ -66,3 +66,14 @@ teachers:
   # automatically (src/models/adair_freq_fix.py). Kept separate from
   # all_in_one so past kd_feature_multitask results stay reproducible.
   all_in_one_freqfix: adair3d_freqfix.pt
+  # AUDITED fine-tuned teachers (scripts/adair_audit/teachers.py, 728 images on this
+  # repo's protocol). Unlike all_in_one_freqfix -- which is the C_full_soft arm,
+  # fine-tuned on SYNTHETIC random-depth haze and measuring -0.6405 dB mean / -1.905 dB
+  # on SOTS against the released checkpoint -- these are the real-data arms.
+  #   maskfixed_aflb  33.1239 mean3 (+0.0671 vs released), frequency path ACTIVE
+  #   maskempty_aflb  33.1249 mean3 (+0.0681 vs released), its MATCHED CONTROL,
+  #                   identical run with the mask left empty.
+  # The pair isolates the mask fix exactly: it is worth -0.0010 dB. Use them together
+  # when the question is whether an active frequency path changes anything downstream.
+  all_in_one_ftreal_maskfixed: adair3d_ftreal_maskfixed_aflb.pt
+  all_in_one_ftreal_maskempty: adair3d_ftreal_maskempty_aflb.pt
