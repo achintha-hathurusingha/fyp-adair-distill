@@ -1,0 +1,94 @@
+# ############################################################################
+# S44-CONT-MSE -- one change from S43-CONT-BASE.
+#
+# Changed keys (verified by parsing against S43-CONT-BASE): loss.gt_name.
+# Everything else is byte-identical to the control's resolved values.
+# See /home/minura/.claude/plans/ for the experiment plan.
+# ############################################################################
+
+experiment: b0v3
+model: configs/model/nafnet_locked.yaml
+
+arch:
+  arch: student_v3          # routes build_model() to StudentV3
+  width: 24
+  enc_blk_nums: [2, 2, 4, 8]
+  middle_blk_num: 12
+  dec_blk_nums: [2, 2, 2, 2]
+  # Normalisation is IDENTICAL to the locked NAFNet config so it is not a
+  # confound. The remaining deep-stage LayerNorm2d is the largest NPU lever
+  # left (~394 CAUTION ops, findings F1) but changing it is a training-
+  # stability experiment of its own (F6), not part of this one.
+  norm_type: layernorm2d
+  full_res_norm_type: affine_clamp
+  clamp_bound: 8.0
+  enc_clamp_stages: [3]
+  deep_clamp_bound: 32.0
+  # degradation-matched operators (all three ablatable independently)
+  use_dcp_prior: true
+  use_strip_pool: true
+  use_oriented_streak: true
+
+data:
+  patch_size: 128
+  batch_size: 16
+  sigmas: [15, 25, 50]
+  mixed_task: true
+  tasks:
+    denoise: Train/Denoise
+    derain:  Train/Derain
+    dehaze:
+      input:  Train/Dehaze/synthetic
+      target: Train/Dehaze/clear
+  num_workers: 6
+  cache_budget_gb: 0.75
+
+optim:
+  name: adamw
+  lr: 2.0e-4
+  weight_decay: 1.0e-4
+  betas: [0.9, 0.9]
+  grad_clip: 1.0
+
+schedule:
+  name: cosine
+  total_iters: 30000    # a CONTINUATION of a trained 90k run, not a fresh run
+  warmup_iters: 500
+  min_lr: 1.0e-6
+
+train:
+  accum_steps: 2
+  # Start from S11-W24-KD's trained EMA weights with a FRESH optimizer and schedule
+  # (train.init_from, not --resume: resume would continue the old cosine, which had
+  # already decayed to min_lr). Relative path, resolved against the repo root.
+  init_from: weights_stable/students/s11_w24_kd_seed0.pth
+  init_weights: ema
+  ema_decay: 0.999
+  amp: true
+  val_every: 3000
+  ckpt_every: 3000
+  seeds: [0]
+  track_clamp_engagement: true
+
+loss:
+  name: charbonnier
+  eps: 1.0e-3
+  # MSE on the GROUND-TRUTH term only; the KD response term keeps Charbonnier.
+  gt_name: mse
+
+distill:
+  teacher_task: all_in_one
+  weight: 1.0
+  feat_weight: 0.01
+
+eval:
+  harness: src/eval/evaluate.py
+  val_tasks:
+    # Leak-free sets. The former test/{derain,dehaze}/demo sets were carved out
+    # of the TRAINING corpora and multi-task runs never excluded them -- see
+    # scripts/fix_val_tasks.py. Training data is unchanged and still matches the
+    # published protocol (BSD400+WED / Rain100L-200 / OTS-72135).
+    denoise: test/denoise/bsd68      # 68 imgs; verified disjoint from BSD400+WED
+    derain:  test/derain/rain100L    # Rain100L TEST, 100 pairs; 0/200 content overlap
+    dehaze:  test/dehaze/sots_clean  # SOTS-outdoor minus the 75 scenes RESIDE leaks into OTS
+  test_sets: [bsd68, rain100L, sots_clean]

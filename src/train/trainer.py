@@ -161,6 +161,22 @@ class Trainer:
         dcfg = cfg.get("distill") or {}
         self.teacher = None
         self.kd_weight = float(dcfg.get("weight", 0.0))
+        # Optional schedule on the distillation weights (S45/S46). "linear" ramps
+        # BOTH the response and the feature KD weight from their configured value at
+        # iteration 0 to `to` x that value at total_iters, so the student can finish
+        # on ground truth alone. Tests whether continued teacher-matching caps the
+        # student. Absent -> constant weights, byte-identical.
+        _ws = dcfg.get("weight_schedule")
+        self.kd_schedule = None
+        if _ws:
+            if _ws.get("kind") != "linear":
+                raise ValueError("distill.weight_schedule.kind must be 'linear', "
+                                 f"got {_ws.get('kind')!r}")
+            _to = float(_ws.get("to", 0.0))
+            if not 0.0 <= _to <= 1.0:
+                raise ValueError(f"distill.weight_schedule.to must be in [0, 1], got {_to}")
+            self.kd_schedule = ("linear", _to)
+        self._kd_scale_last = 1.0
         self._kd_last = 0.0
         # cached_teacher (see reports/kd_feature_multitask/plan_cached_teacher.md):
         # response/latent_pre come pre-computed from CachedTeacherDataset
@@ -207,6 +223,8 @@ class Trainer:
                     "a distillation teacher/cache is configured but "
                     "distill.weight is not positive; that would load one "
                     "and ignore it.")
+        self._primary_teacher_path = teacher_path
+        self._teacher_kind = str(dcfg.get("teacher_kind", "adair")).lower()
         if teacher_path is not None:
             # A teacher may now be EITHER AdaIR (FrozenTeacher) or one of our own
             # trained students (FrozenStudentTeacher) -- distilling from a deployable
@@ -259,6 +277,63 @@ class Trainer:
                 f"task-selective KD: teacher terms apply ONLY to "
                 f"{sorted(kd_tasks)} (task ids {self.kd_task_ids}); "
                 f"task loss still covers all samples")
+        # Per-task teacher routing (S41). Some tasks' samples take their RESPONSE
+        # target from a different teacher -- e.g. dehaze from the dehaze specialist,
+        # which beats the all-in-one by +1.259 dB on clean SOTS. The primary
+        # (`self.teacher`) still supplies the response target for unrouted tasks AND
+        # the feature (latent_pre) target for EVERY sample: whether two teachers'
+        # latent spaces are compatible is unmeasured, and one adapter fitting two
+        # targets would confound the arm. So only `soft[m]` changes, per sample; the
+        # kd_mask path, per-sample weighting and feature KD are untouched.
+        # Absent -> no routing, the extra step is skipped, byte-identical.
+        self.task_teachers: dict[int, torch.nn.Module] = {}
+        self._task_names = {v: k for k, v in TASK_IDS.items()}
+        self._route_gap_last: dict[int, float] = {}
+        self._route_logged = False
+        _route = dcfg.get("teacher_by_task") or {}
+        if _route:
+            if self.use_cached_teacher:
+                raise ValueError("distill.teacher_by_task cannot be combined with "
+                                 "use_cached_teacher: the cache holds the all-in-one "
+                                 "teacher's responses only.")
+            if self.teacher is None:
+                raise ValueError("distill.teacher_by_task needs a primary teacher "
+                                 "(distill.teacher_task) for unrouted tasks and for "
+                                 "the feature term.")
+            if self._teacher_kind != "adair":
+                raise ValueError("distill.teacher_by_task supports AdaIR teachers only "
+                                 f"(teacher_kind={self._teacher_kind!r}).")
+            if not bool((cfg.get("data") or {}).get("mixed_task", False)):
+                raise ValueError("distill.teacher_by_task requires data.mixed_task: "
+                                 "routing needs each sample's task id.")
+            unknown = set(_route) - set(TASK_IDS)
+            if unknown:
+                raise ValueError(f"distill.teacher_by_task has unknown task(s) "
+                                 f"{sorted(unknown)}; expected {sorted(TASK_IDS)}")
+            if self.kd_task_ids is not None:
+                excluded = sorted(t for t in _route if TASK_IDS[t] not in self.kd_task_ids)
+                if excluded:
+                    raise ValueError(f"distill.teacher_by_task routes {excluded} but "
+                                     "distill.kd_tasks excludes them: that teacher would "
+                                     "be loaded and never used.")
+            from src.utils.config import teacher_checkpoint
+            from src.models.teacher_wrapper import load_teacher
+            _loaded: dict[Path, torch.nn.Module] = {}
+            for task, key in sorted(_route.items()):
+                path = teacher_checkpoint(key)
+                if self._primary_teacher_path is not None and \
+                        Path(path).resolve() == Path(self._primary_teacher_path).resolve():
+                    raise ValueError(f"distill.teacher_by_task[{task!r}] = {key!r} resolves "
+                                     "to the primary teacher -- routing would do nothing.")
+                if path not in _loaded:
+                    _loaded[path] = load_teacher(path, device=device)
+                self.task_teachers[TASK_IDS[task]] = _loaded[path]
+                self.log.info(f"teacher routing: {task} response KD from {Path(path).name}; "
+                              "feature KD stays on the primary")
+            if self.freq_weight > 0:
+                self.log.warning("distill.freq_weight with teacher_by_task: the spectrum "
+                                 "term will compare routed samples against the routed "
+                                 "teacher's spectrum.")
         self.adapter = None
         self._student_middle_capture: torch.Tensor | None = None
         if self.feat_weight > 0:
@@ -341,6 +416,28 @@ class Trainer:
         # byte-identical.
         self.mean_weight = float(cfg.get("loss", {}).get("mean_weight", 0.0))
         self._mean_last = 0.0
+
+        # Frequency-weighted spectral loss against the CLEAN target (S39). Distinct
+        # from `distill.freq_weight`, which matches the TEACHER's spectrum and needs a
+        # live teacher: this compares to ground truth, so it works with or without a
+        # teacher and is not gated by the teacher-required checks above. Training-only
+        # -- the FFT never enters the exported graph. Weight 0 = absent, byte-identical.
+        # See src/losses/frequency.py::weighted_spectrum_loss for why a WEIGHTED
+        # spectral term is not Parseval-redundant with the pixel loss.
+        _l = cfg.get("loss", {})
+        self.hf_spec_weight = float(_l.get("hf_spec_weight", 0.0))
+        self.hf_spec_weighting = str(_l.get("hf_spec_weighting", "focal"))
+        self.hf_spec_alpha = float(_l.get("hf_spec_alpha", 1.0))
+        self.hf_spec_mode = str(_l.get("hf_spec_mode", "complex"))
+        if self.hf_spec_weight < 0:
+            raise ValueError(f"loss.hf_spec_weight must be >= 0, got {self.hf_spec_weight}")
+        if self.hf_spec_weighting not in ("focal", "radial"):
+            raise ValueError("loss.hf_spec_weighting must be 'focal' or 'radial', "
+                             f"got {self.hf_spec_weighting!r}")
+        if self.hf_spec_mode not in ("complex", "magnitude"):
+            raise ValueError("loss.hf_spec_mode must be 'complex' or 'magnitude', "
+                             f"got {self.hf_spec_mode!r}")
+        self._hf_spec_last = 0.0
 
         # Per-task weight on the GT reconstruction term. Distinct from
         # data.task_weights, which is a SAMPLER weight -- this one leaves batch
@@ -498,7 +595,102 @@ class Trainer:
         self.ckpt_every = tr.get("ckpt_every", 2_000)
         self.ema = EMA(self.model, tr.get("ema_decay", 0.999))
         self.criterion = build_loss(cfg.get("loss", {"name": "charbonnier"}))
+        # The GT reconstruction term may use a different criterion from the rest.
+        # `self.criterion` is SHARED by the GT term, the KD response term, the
+        # low-pass term and the fp32 recheck, so changing `loss.name` alone would
+        # also change what the student is pulled toward the teacher with. The
+        # objective study needs "MSE on ground truth, KD unchanged", which is only a
+        # one-variable change if the two can differ. Absent -> the SAME object, so
+        # every existing config is byte-identical.
+        _gt = cfg.get("loss", {}).get("gt_name")
+        self.gt_criterion = (build_loss({**cfg.get("loss", {}), "name": _gt})
+                             if _gt else self.criterion)
+        # Continuation runs (S43-S46) start from trained WEIGHTS with a FRESH
+        # optimizer and schedule. Distinct from --resume: load_checkpoint restores
+        # optimizer state, iteration and RNG, so it continues the OLD cosine, which
+        # had already decayed to min_lr. A continuation needs iteration 0 so its own
+        # warmup + cosine runs. If a continuation is itself resumed later,
+        # load_checkpoint replaces everything set here, which is the right order.
+        self.init_from = tr.get("init_from")
+        if self.init_from:
+            self._init_from_weights(Path(self.init_from), str(tr.get("init_weights", "ema")))
         self.state = TrainState()
+
+    def _init_from_weights(self, path: Path, which: str) -> None:
+        """Load one weight set into the model and restart EMA from it.
+
+        Every floating-point entry of the model must be present in the checkpoint;
+        a partial load would silently leave some layers at initialisation. Weights
+        are copied into the existing parameters in place, so the optimizer (built
+        above, never stepped) keeps valid references and starts with no momentum.
+        EMA is rebuilt from the loaded model, so model and EMA start identical.
+        """
+        if which not in ("ema", "model"):
+            raise ValueError(f"train.init_weights must be 'ema' or 'model', got {which!r}")
+        # A relative path resolves against the repo root, so an arm config can name
+        # `weights_stable/students/<name>.pth` (a gitignored, machine-local link)
+        # instead of carrying one machine's absolute path -- which the rule in
+        # configs/paths.yaml forbids and tests/test_frequency_loss.py enforces.
+        if not path.is_absolute():
+            from src.utils.config import REPO_ROOT
+            path = REPO_ROOT / path
+        if not path.exists():
+            raise FileNotFoundError(f"train.init_from checkpoint not found: {path}")
+        ck = torch.load(path, map_location=self.device, weights_only=False)
+        if not ck.get(which):
+            raise KeyError(f"{path} has no {which!r} weights (keys: {sorted(ck)})")
+        sd = ck[which]
+        cur = self.model.state_dict()
+        floats = {k for k, v in cur.items() if v.is_floating_point()}
+        missing, unexpected = sorted(floats - set(sd)), sorted(set(sd) - set(cur))
+        if missing or unexpected:
+            raise RuntimeError(f"{path.name}[{which}] does not match the model: "
+                               f"{len(missing)} missing, {len(unexpected)} unexpected "
+                               f"(missing[:3]={missing[:3]}, unexpected[:3]={unexpected[:3]})")
+        self.model.load_state_dict(
+            {**cur, **{k: v.to(device=cur[k].device, dtype=cur[k].dtype) for k, v in sd.items()}},
+            strict=True)
+        self.ema = EMA(self.model, self.ema.decay)
+        self.log.info(f"init_from {path} [{which}] at iteration {ck.get('iteration')}: "
+                      f"{len(floats)} tensors loaded, fresh optimizer, EMA restarted")
+
+    @torch.no_grad()
+    def _route_teacher_targets(self, soft, degraded, provenance):
+        """Overwrite each routed task's rows of the response target with its teacher.
+
+        Returns a new tensor; the primary's `soft` is not modified in place. Each
+        routed teacher runs only on its own task's samples, in fp32 outside
+        autocast (AdaIR's FFT has no bf16 kernel). Records the mean L1 gap between
+        the routed and primary targets per task: ~0 would mean the arm changes
+        nothing, which the smoke preflight checks for.
+        """
+        if not (isinstance(provenance, dict) and "task" in provenance):
+            raise RuntimeError("teacher routing needs provenance['task'] on every batch")
+        tids = provenance["task"].to(soft.device, non_blocking=True)
+        out = soft.clone()
+        gaps: dict[int, float] = {}
+        for tid, teacher in self.task_teachers.items():
+            m = tids == tid
+            if not bool(m.any()):
+                continue
+            with torch.autocast("cuda", enabled=False):
+                routed = teacher(degraded[m].float())
+            gaps[tid] = float((routed - soft[m]).abs().mean())
+            out[m] = routed.to(out.dtype)
+        self._route_gap_last = gaps
+        if gaps and not self._route_logged:
+            self.log.info("teacher routing active: mean |routed - primary| = " + ", ".join(
+                f"{self._task_names[t]} {g:.5f}" for t, g in gaps.items()))
+            self._route_logged = True
+        return out
+
+    def _kd_scale(self, it: int) -> float:
+        """Multiplier on both KD weights at optimizer step `it` (1.0 when unscheduled)."""
+        if self.kd_schedule is None:
+            return 1.0
+        _, to = self.kd_schedule
+        progress = min(1.0, max(0.0, it / max(1, self.total_iters)))
+        return 1.0 + (to - 1.0) * progress
 
     def _gt_loss(self, pred, clean, provenance):
         """GT reconstruction loss, optionally re-weighted per task.
@@ -512,11 +704,11 @@ class Trainer:
         that call.
         """
         if self.loss_task_weights is None:
-            return self.criterion(pred, clean)
+            return self.gt_criterion(pred, clean)
         if not (isinstance(provenance, dict) and "task" in provenance):
             # Single-task loaders carry a sigma, not a task id. Nothing to
             # weight; fall through rather than guess.
-            return self.criterion(pred, clean)
+            return self.gt_criterion(pred, clean)
         tids = provenance["task"].to(pred.device, non_blocking=True)
         num = pred.sum() * 0.0     # keeps dtype/device and the graph alive
         den = 0.0
@@ -525,10 +717,10 @@ class Trainer:
             n = int(m.sum())
             if n == 0:
                 continue
-            num = num + _w * n * self.criterion(pred[m], clean[m])
+            num = num + _w * n * self.gt_criterion(pred[m], clean[m])
             den += _w * n
         if den == 0.0:
-            return self.criterion(pred, clean)
+            return self.gt_criterion(pred, clean)
         return num / den
 
     def _lr_at(self, it: int) -> float:
@@ -608,7 +800,7 @@ class Trainer:
                 d = degraded.to(self.device)
                 c = clean.to(self.device)
                 with torch.autocast("cuda", enabled=False):
-                    loss = self.criterion(self.model(d), c)
+                    loss = self.gt_criterion(self.model(d), c)
                 (loss / self.accum_steps).backward()
             gn_fp32 = grad_norm(self.model)
         finally:
@@ -905,6 +1097,17 @@ class Trainer:
                         lf = self.criterion(_lp(pred.float()), _lp(clean.float()))
                         loss = loss + self.lf_weight * lf
                         self._lf_last = float(lf)
+                    if self.hf_spec_weight > 0:
+                        # OUTSIDE autocast, in fp32: torch.fft has no bfloat16 kernel,
+                        # the same constraint the teacher and distill.freq_weight obey.
+                        from src.losses.frequency import weighted_spectrum_loss
+                        with torch.autocast("cuda", enabled=False):
+                            hs = weighted_spectrum_loss(
+                                pred.float(), clean.float(),
+                                weighting=self.hf_spec_weighting,
+                                alpha=self.hf_spec_alpha, mode=self.hf_spec_mode)
+                        loss = loss + self.hf_spec_weight * hs
+                        self._hf_spec_last = float(hs)
                     if self.dfc_weight > 0:
                         # Supervise each DFMG gate's predicted band curve against
                         # the measured Degradation Frequency Curve of THIS batch.
@@ -958,6 +1161,8 @@ class Trainer:
                                         degraded.float())
                                 else:
                                     soft = self.teacher(degraded.float())
+                            if self.task_teachers:
+                                soft = self._route_teacher_targets(soft, degraded, _provenance)
                         # Task-selective KD: restrict the teacher's
                         # influence to the tasks named in distill.kd_tasks.
                         # Masking the SAMPLES (not scaling the loss) keeps the
@@ -981,7 +1186,8 @@ class Trainer:
                                                 soft.float()[kd_mask])
                         else:
                             kd = self.criterion(pred.float(), soft.float())
-                        loss = loss + self.kd_weight * kd
+                        self._kd_scale_last = self._kd_scale(it)
+                        loss = loss + self.kd_weight * self._kd_scale_last * kd
                         self._kd_last = float(kd)
                         if self.freq_weight > 0:
                             # Also outside autocast: torch.fft has no bfloat16
@@ -1024,7 +1230,7 @@ class Trainer:
                                             else _d.sum() * 0.0)
                                 else:
                                     feat = _d.mean()
-                            loss = loss + self.feat_weight * feat
+                            loss = loss + self.feat_weight * self._kd_scale_last * feat
                             self._feat_last = float(feat)
                             self._student_middle_capture = None
 
@@ -1143,6 +1349,10 @@ class Trainer:
                         **({"aux_last": self._aux_last} if self.aux_weight > 0 else {}),
                         **({"dfc_last": self._dfc_last} if self.dfc_weight > 0 else {}),
                         **({"lf_last": self._lf_last} if self.lf_weight > 0 else {}),
+                        **({"hf_spec_last": self._hf_spec_last} if self.hf_spec_weight > 0 else {}),
+                        **({"kd_scale": self._kd_scale_last} if self.kd_schedule else {}),
+                        **{f"route_gap_{self._task_names[t]}": g
+                           for t, g in self._route_gap_last.items()},
                         **({"prog_last": self._prog_last} if self.prog_weight > 0 else {}),
                     }
                     self.state.history.append(row)
@@ -1153,6 +1363,7 @@ class Trainer:
                         f"maxgn {max_gnorm:.3f}  "
                         + (f"feat {row['feat_last']:.5f}  " if "feat_last" in row else "")
                         + (f"aux {row['aux_last']:.5f}  " if "aux_last" in row else "")
+                        + (f"hfspec {row['hf_spec_last']:.5f}  " if "hf_spec_last" in row else "")
                         + f"clip {clip_hits}/{steps_since} ({row['clip_rate']:.1%})  "
                         f"skip {nonfinite_skips}  "
                         + (f"clampeng {row['clamp_engage_rate']:.2%} "

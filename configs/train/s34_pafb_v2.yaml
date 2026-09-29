@@ -1,0 +1,130 @@
+# ############################################################################
+# S34-PAFB-V2 -- S31-PAFB with signed oriented high-frequency corrections.
+#
+# WHAT THIS IS. configs/train/s31_pafb.yaml with ONE arch flag added,
+# `pafb_v2: true`. Nothing else changes: same width, same blocks, same norm,
+# same degradation operators, same PAFB stages and feature sizes, same
+# para1_init, same data, same 90k cosine, same seed.
+#
+# WHAT THE FLAG DOES. V1's stage 1 mines a low band from a bank of isotropic
+# low-pass branches and defines `high = feat - low` -- a single unstructured
+# residual. It can choose HOW MUCH high frequency to separate, never WHICH KIND.
+# V2 adds five frozen zero-mean oriented kernels (Sobel at 0/90/45/135 and a
+# Laplacian) as SIGNED corrections to the low band:
+#
+#     L = sum_k a_k B_k(F) + gain * sum_j b_j D_j(F)      b in [-1, 1]
+#     H = F - L
+#
+# Both of V1's invariants survive by construction, not by tuning: `H = F - L`
+# keeps reconstruction exact, and every D_j sums to zero so unit DC gain is
+# untouched. Measured selectivity: vertical stripes excite the d/dx branch 30x
+# more than d/dy.
+#
+# WHY IT IS WORTH A CARD. The student's gap to the teacher is almost entirely
+# one task -- derain -2.349 dB against about -0.35 on denoise and -0.17 on
+# dehaze, on this repo's audit protocol. Rain is oriented; noise is isotropic; haze is a
+# low-frequency veil. A block blind to orientation cannot specialise for the
+# one task that is actually costing us.
+#
+# ITS CONTROL ALREADY EXISTS AND THE CONTRAST IS EXACT. S31-PAFB is the same
+# config without the flag. The upgrade zeroes the new weight-head rows and
+# restores the RNG state it consumes, so at a fixed seed V2's output is
+# bit-identical to V1 at initialisation (measured: max|diff| = 0.000e+00 on the
+# full student). Any divergence is the corrections and nothing else.
+#
+# COST. +128 parameters (+0.001%). The oriented bank is frozen buffers, not
+# weights, and lowers to a single grouped Conv node.
+#
+# Student params 16,781,711.
+# ############################################################################
+
+arch:
+  arch: student_v3          # routes build_model() to StudentV3
+  width: 24
+  enc_blk_nums: [2, 2, 4, 8]
+  middle_blk_num: 12
+  dec_blk_nums: [2, 2, 2, 2]
+  # Normalisation is IDENTICAL to the locked NAFNet config so it is not a
+  # confound. The remaining deep-stage LayerNorm2d is the largest NPU lever
+  # left (~394 CAUTION ops, findings F1) but changing it is a training-
+  # stability experiment of its own (F6), not part of this one.
+  norm_type: layernorm2d
+  full_res_norm_type: affine_clamp
+  clamp_bound: 8.0
+  enc_clamp_stages: [3]
+  deep_clamp_bound: 32.0
+  # degradation-matched operators (all three ablatable independently)
+  use_dcp_prior: true
+  use_strip_pool: true
+  use_oriented_streak: true
+  # Ported from Minura/Spatial-Lowpass-Filter. NOT export-legal -- see header.
+  pafb_stages: [dec1, dec2, dec3]
+  pafb_spatial: false
+  pafb_para1_init: 1.0e-3
+  # From the 128 px TRAIN crop: decoder features are 32 / 64 / 128.
+  pafb_feat_sizes: {dec1: 32, dec2: 64, dec3: 128}
+  # V2: signed oriented high-pass corrections. gain_init must be > 0 --
+  # the gradient to the correction head is proportional to it, so 0.0
+  # leaves the branch unreachable rather than merely inactive (the same
+  # failure mode PAFB records for para1_init). Output is identical to V1
+  # at init regardless, because the new head rows are zeroed.
+  pafb_v2: true
+  pafb_v2_gain_init: 0.1
+  pafb_v2_padding: zeros
+
+data:
+  patch_size: 128
+  batch_size: 16
+  sigmas: [15, 25, 50]
+  mixed_task: true
+  tasks:
+    denoise: Train/Denoise
+    derain:  Train/Derain
+    dehaze:
+      input:  Train/Dehaze/synthetic
+      target: Train/Dehaze/clear
+  num_workers: 6
+  cache_budget_gb: 0.75
+
+optim:
+  name: adamw
+  lr: 1.0e-3
+  weight_decay: 1.0e-4
+  betas: [0.9, 0.9]
+  grad_clip: 1.0
+
+schedule:
+  name: cosine
+  total_iters: 90000    # matches B0V2-KD-FEAT exactly, for a like-for-like curve
+  warmup_iters: 3000
+  min_lr: 1.0e-6
+
+train:
+  accum_steps: 2
+  ema_decay: 0.999
+  amp: true
+  val_every: 3000
+  ckpt_every: 3000
+  seeds: [0]
+  track_clamp_engagement: true
+
+loss:
+  name: charbonnier
+  eps: 1.0e-3
+
+distill:
+  teacher_task: all_in_one
+  weight: 1.0
+  feat_weight: 0.01
+
+eval:
+  harness: src/eval/evaluate.py
+  val_tasks:
+    # Leak-free sets. The former test/{derain,dehaze}/demo sets were carved out
+    # of the TRAINING corpora and multi-task runs never excluded them -- see
+    # scripts/fix_val_tasks.py. Training data is unchanged and still matches the
+    # published protocol (BSD400+WED / Rain100L-200 / OTS-72135).
+    denoise: test/denoise/bsd68      # 68 imgs; verified disjoint from BSD400+WED
+    derain:  test/derain/rain100L    # Rain100L TEST, 100 pairs; 0/200 content overlap
+    dehaze:  test/dehaze/sots_clean  # SOTS-outdoor minus the 75 scenes RESIDE leaks into OTS
+  test_sets: [bsd68, rain100L, sots_clean]

@@ -177,6 +177,9 @@ class StudentV3(nn.Module):
         pafb_spatial: bool = False,
         pafb_feat_sizes: dict | None = None,
         pafb_para1_init: float = 1.0e-3,
+        pafb_v2: bool = False,
+        pafb_v2_gain_init: float = 0.1,
+        pafb_v2_padding: str = "zeros",
         use_separable_band_gate: bool = False,
         sbg_levels: int = 3,
         sbg_kernel: int = 5,
@@ -223,12 +226,33 @@ class StudentV3(nn.Module):
         if isinstance(mdta_stages, str):
             mdta_stages = [s.strip() for s in mdta_stages.split(",") if s.strip()]
         self._mdta_stages = set(mdta_stages or [])
+        # Validate the names. Unknown names used to be SILENTLY IGNORED, so a typo
+        # like "dec_1", "latent" or "enc4" left SCA in place and the arm quietly
+        # tested nothing. pafb_stages and task_routing_sites already raise; this now
+        # matches them. A named stage with zero blocks would be the same silent
+        # no-op, so it is refused too.
+        _stage_blocks = {**{f"enc{i}": n for i, n in enumerate(enc_blk_nums)},
+                         "mid": middle_blk_num,
+                         **{f"dec{i}": n for i, n in enumerate(dec_blk_nums)}}
+        _unknown = sorted(self._mdta_stages - set(_stage_blocks))
+        if _unknown:
+            raise ValueError(f"mdta_stages has unknown stage(s) {_unknown}; "
+                             f"valid names are {sorted(_stage_blocks)}")
+        _empty = sorted(st for st in self._mdta_stages if _stage_blocks[st] == 0)
+        if _empty:
+            raise ValueError(f"mdta_stages names stage(s) with no blocks: {_empty}")
+        self._mdta_expected = sum(_stage_blocks[st] for st in self._mdta_stages)
         if isinstance(pafb_stages, str):
             pafb_stages = [s.strip() for s in pafb_stages.split(",") if s.strip()]
         self._pafb_stages = list(pafb_stages or [])
         self._pafb_spatial = bool(pafb_spatial)
         self._pafb_feat_sizes = dict(pafb_feat_sizes or {})
         self._pafb_para1_init = float(pafb_para1_init)
+        # PAFB-V2: signed oriented high-pass corrections on the low band. Output is
+        # identical to V1 at initialisation, so V1-vs-V2 is a one-variable contrast.
+        self._pafb_v2 = bool(pafb_v2)
+        self._pafb_v2_gain_init = float(pafb_v2_gain_init)
+        self._pafb_v2_padding = str(pafb_v2_padding)
         self.use_oriented_streak = use_oriented_streak
         self.use_reparam_oriented = use_reparam_oriented
         self.enc_clamp_stages = tuple(enc_clamp_stages or (3,))
@@ -440,6 +464,11 @@ class StudentV3(nn.Module):
                 _g[s] = PAFB(decoder_channels[_i], feat_size=_fs,
                              mode="spatial" if self._pafb_spatial else "scalar",
                              para1_init=self._pafb_para1_init)
+                if self._pafb_v2:
+                    from src.models.pafb_v2 import upgrade_mining_to_v2
+                    upgrade_mining_to_v2(_g[s].block.mining, decoder_channels[_i],
+                                         gain_init=self._pafb_v2_gain_init,
+                                         padding_mode=self._pafb_v2_padding)
             self.pafb = nn.ModuleDict(_g)
 
         self.use_task_film = use_task_film
@@ -482,6 +511,16 @@ class StudentV3(nn.Module):
             self.reparam_stages = ()
             self.reparam_blocks = None
             self.mid_reparam = None
+
+        # Confirm the names actually took effect: every block in a named stage must
+        # have been built as MDTA. A mismatch means a code path (e.g. a replaced
+        # middle stack) bypassed `blk()` and the arm would not be testing MDTA.
+        self.mdta_block_count = sum(
+            1 for m in self.modules() if getattr(m, "_attn_transforms", False))
+        if self.mdta_block_count != self._mdta_expected:
+            raise RuntimeError(f"mdta_stages {sorted(self._mdta_stages)} should yield "
+                               f"{self._mdta_expected} MDTA blocks, built "
+                               f"{self.mdta_block_count}")
 
         self.padder_size = 2 ** len(enc_blk_nums)
 

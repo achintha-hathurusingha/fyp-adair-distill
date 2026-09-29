@@ -86,3 +86,87 @@ def spectrum_loss(pred: torch.Tensor, target: torch.Tensor, *,
     if mode == "magnitude":
         return torch.mean(torch.abs(torch.abs(fp) - torch.abs(ft)))
     return torch.mean(torch.abs(torch.view_as_real(fp) - torch.view_as_real(ft)))
+
+
+# ---------------------------------------------------------------------------
+# Weighted spectral loss against the CLEAN target (S39 and later).
+# ---------------------------------------------------------------------------
+
+def radial_weight(h: int, w: int, alpha: float, *, device=None) -> torch.Tensor:
+    """Mean-normalised radial frequency weight for an ``rfft2`` grid, shape (h, w//2+1).
+
+    ``weight = r**alpha / mean(r**alpha)`` with ``r`` the radial frequency in cycles
+    per pixel. Normalising by the mean cancels any choice of ``r_max`` and makes the
+    loss independent of patch size under ``norm="ortho"``; ``alpha=0`` gives a weight
+    of exactly 1 everywhere, which reproduces :func:`spectrum_loss` in complex mode.
+    For ``alpha > 0`` the DC weight is exactly 0, leaving the mean to the pixel loss.
+    """
+    fy = torch.fft.fftfreq(h, device=device)
+    fx = torch.fft.rfftfreq(w, device=device)
+    r = torch.sqrt(fy[:, None] ** 2 + fx[None, :] ** 2)
+    weight = r ** alpha if alpha != 0 else torch.ones_like(r)
+    return weight / weight.mean()
+
+
+def weighted_spectrum_loss(pred: torch.Tensor, target: torch.Tensor, *,
+                           weighting: str = "focal", alpha: float = 1.0,
+                           mode: str = "complex", eps: float = 1e-8) -> torch.Tensor:
+    """Frequency-weighted L1 between the spectra of ``pred`` and ``target``.
+
+    Unlike :func:`spectrum_loss`, this is meant to be used against the CLEAN target,
+    as a training-only term: the FFT never enters the deployed graph, so it adds no
+    NPU cost and no compile risk.
+
+    WHY A WEIGHTING AT ALL. By Parseval's theorem an unweighted spectral L2 equals
+    the pixel L2 exactly, and an unweighted L1 is close to redundant with the
+    Charbonnier term already present -- which is the documented reason the earlier
+    teacher-matched ``freq_weight`` run was null. A non-uniform weighting is a
+    genuinely different norm of the error, so it changes what the student is pushed
+    to fix rather than restating the pixel loss.
+
+    Args:
+        weighting:
+            ``"focal"`` (the default, and S39's choice) weights each coefficient by
+            its own error, ``|dF|**alpha``, normalised to a maximum of 1 per sample
+            and channel and DETACHED so no gradient flows through the weight. It
+            up-weights whichever frequencies the student currently gets most wrong,
+            wherever they are -- which matters here because 75.2% of the student's
+            derain error sits in the two LOWEST bands
+            (cvpr2027/theory/sequential_band_removal.md:542). This follows Focal
+            Frequency Loss (Jiang et al., ICCV 2021), on an L1 rather than L2 base
+            to stay consistent with the L1-like Charbonnier term.
+            ``"radial"`` weights by frequency, ``|omega|**alpha`` (see
+            :func:`radial_weight`). It fixes an emphasis in advance, so with
+            ``alpha > 0`` it would DE-emphasise the bands where derain error lives.
+        alpha: exponent of the weight.
+        mode: ``"complex"`` compares real and imaginary parts (phase included);
+            ``"magnitude"`` compares ``|F|`` only.
+        eps: floor on the focal normaliser, so an exact match gives weight 0 rather
+            than NaN.
+
+    Raises:
+        ValueError: on a shape mismatch or an unknown ``weighting``/``mode`` -- a
+            silent fallback would make the configured arm test something else.
+    """
+    if pred.shape != target.shape:
+        raise ValueError(f"shape mismatch: {pred.shape} vs {target.shape}")
+    if weighting not in ("focal", "radial"):
+        raise ValueError(f"weighting must be 'focal' or 'radial', got {weighting!r}")
+    if mode not in ("magnitude", "complex"):
+        raise ValueError(f"mode must be 'magnitude' or 'complex', got {mode!r}")
+
+    fp = torch.fft.rfft2(pred.float(), norm="ortho")
+    ft = torch.fft.rfft2(target.float(), norm="ortho")
+    if mode == "complex":
+        dist = torch.abs(torch.view_as_real(fp) - torch.view_as_real(ft))   # (..., h, w', 2)
+        coeff_err = torch.abs(fp - ft)                                       # (..., h, w')
+    else:
+        coeff_err = torch.abs(torch.abs(fp) - torch.abs(ft))
+        dist = coeff_err.unsqueeze(-1)
+
+    if weighting == "radial":
+        weight = radial_weight(pred.shape[-2], pred.shape[-1], alpha, device=pred.device)
+    else:
+        raw = coeff_err.detach() ** alpha
+        weight = raw / raw.amax(dim=(-2, -1), keepdim=True).clamp_min(eps)
+    return torch.mean(weight.unsqueeze(-1) * dist)

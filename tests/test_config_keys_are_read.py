@@ -31,6 +31,16 @@ TRAINING_CONFIGS = [
     "configs/train/b0_qa_control.yaml",
     "configs/train/b0_fixc.yaml",
     "configs/train/b0v2_multitask.yaml",
+    # S39-S46 -- the post-S34/S36 queue. A mistyped new key (hf_spec_wieght,
+    # teacher_by_tsk) would otherwise silently switch its term off.
+    "configs/train/s39_focalfreq.yaml",
+    "configs/train/s40_kd_teacherctrl.yaml",
+    "configs/train/s41_kd_dehazespec.yaml",
+    "configs/train/s42_mdta_dec1.yaml",
+    "configs/train/s43_cont_base.yaml",
+    "configs/train/s44_cont_mse.yaml",
+    "configs/train/s45_cont_kddecay.yaml",
+    "configs/train/s46_cont_mse_kddecay.yaml",
 ]
 
 #: Source consuming those configs. A key must appear in at least one of these.

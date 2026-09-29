@@ -36,8 +36,10 @@ if crit is None:
     crit = Charb()
     print("  criterion: local Charbonnier fallback (build_loss not importable)")
 
-# a bare object carrying only what _gt_loss touches, bound to the REAL method
-stub = types.SimpleNamespace(criterion=crit, loss_task_weights=None)
+# a bare object carrying only what _gt_loss touches, bound to the REAL method.
+# `gt_criterion` is the same object as `criterion`, exactly as on a real Trainer
+# whose config sets no `loss.gt_name`.
+stub = types.SimpleNamespace(criterion=crit, gt_criterion=crit, loss_task_weights=None)
 gt = Trainer._gt_loss.__get__(stub, type(stub))
 
 torch.manual_seed(0)
