@@ -439,6 +439,31 @@ class Trainer:
                              f"got {self.hf_spec_mode!r}")
         self._hf_spec_last = 0.0
 
+        # Wavelet-subband loss against the CLEAN target (S47). Adds weight to the
+        # orthonormal-Haar subbands where reports/residual_localisation/results.md
+        # located the derain gap: vertical detail at levels 1-3, on rain-covered
+        # pixels, derain samples only. Training-only; weight 0 = absent, byte-identical.
+        self.wav_weight = float(_l.get("wav_weight", 0.0))
+        self.wav_bands = list(_l.get("wav_bands", ["L1V", "L2V", "L3V"]))
+        _wmt = _l.get("wav_mask_thresh", 8 / 255)
+        self.wav_mask_thresh = None if _wmt is None else float(_wmt)
+        _wtasks = _l.get("wav_tasks", ["derain"])
+        self.wav_task_ids = None
+        self._wav_last = 0.0
+        if self.wav_weight < 0:
+            raise ValueError(f"loss.wav_weight must be >= 0, got {self.wav_weight}")
+        if self.wav_weight > 0:
+            from src.data.build import TASK_IDS
+            from src.losses.wavelet import parse_bands
+            parse_bands(self.wav_bands)
+            _unknown = set(_wtasks) - set(TASK_IDS)
+            if _unknown or not _wtasks:
+                raise ValueError(f"loss.wav_tasks must be a non-empty subset of "
+                                 f"{sorted(TASK_IDS)}, got {_wtasks!r}")
+            self.wav_task_ids = sorted(TASK_IDS[t] for t in _wtasks)
+            self.log.info(f"wavelet-subband loss: weight {self.wav_weight} on {self.wav_bands} "
+                          f"for {sorted(_wtasks)}, mask threshold {self.wav_mask_thresh}")
+
         # Per-task weight on the GT reconstruction term. Distinct from
         # data.task_weights, which is a SAMPLER weight -- this one leaves batch
         # composition byte-identical and changes only the reduction. Absent or
@@ -683,6 +708,7 @@ class Trainer:
                 f"{self._task_names[t]} {g:.5f}" for t, g in gaps.items()))
             self._route_logged = True
         return out
+
 
     def _kd_scale(self, it: int) -> float:
         """Multiplier on both KD weights at optimizer step `it` (1.0 when unscheduled)."""
@@ -1108,6 +1134,29 @@ class Trainer:
                                 alpha=self.hf_spec_alpha, mode=self.hf_spec_mode)
                         loss = loss + self.hf_spec_weight * hs
                         self._hf_spec_last = float(hs)
+                    if self.wav_weight > 0:
+                        # fp32, restricted to the configured tasks' samples. A
+                        # micro-batch with none of them adds an exact zero rather
+                        # than skipping, so the graph never changes shape.
+                        from src.losses.wavelet import wavelet_subband_loss
+                        if isinstance(_provenance, dict):
+                            _tid = _provenance["task"].to(self.device, non_blocking=True)
+                            _sel = torch.zeros_like(_tid, dtype=torch.bool)
+                            for _t in self.wav_task_ids:
+                                _sel |= (_tid == _t)
+                        else:            # single-task loader: every sample is that task
+                            _sel = torch.ones(pred.shape[0], dtype=torch.bool,
+                                              device=pred.device)
+                        with torch.autocast("cuda", enabled=False):
+                            if bool(_sel.any()):
+                                wv = wavelet_subband_loss(
+                                    pred.float()[_sel], clean.float()[_sel], self.wav_bands,
+                                    degraded=degraded.float()[_sel],
+                                    mask_thresh=self.wav_mask_thresh)
+                            else:
+                                wv = pred.float().sum() * 0.0
+                        loss = loss + self.wav_weight * wv
+                        self._wav_last = float(wv)
                     if self.dfc_weight > 0:
                         # Supervise each DFMG gate's predicted band curve against
                         # the measured Degradation Frequency Curve of THIS batch.
@@ -1350,6 +1399,7 @@ class Trainer:
                         **({"dfc_last": self._dfc_last} if self.dfc_weight > 0 else {}),
                         **({"lf_last": self._lf_last} if self.lf_weight > 0 else {}),
                         **({"hf_spec_last": self._hf_spec_last} if self.hf_spec_weight > 0 else {}),
+                        **({"wav_last": self._wav_last} if self.wav_weight > 0 else {}),
                         **({"kd_scale": self._kd_scale_last} if self.kd_schedule else {}),
                         **{f"route_gap_{self._task_names[t]}": g
                            for t, g in self._route_gap_last.items()},
@@ -1364,6 +1414,7 @@ class Trainer:
                         + (f"feat {row['feat_last']:.5f}  " if "feat_last" in row else "")
                         + (f"aux {row['aux_last']:.5f}  " if "aux_last" in row else "")
                         + (f"hfspec {row['hf_spec_last']:.5f}  " if "hf_spec_last" in row else "")
+                        + (f"wav {row['wav_last']:.5f}  " if "wav_last" in row else "")
                         + f"clip {clip_hits}/{steps_since} ({row['clip_rate']:.1%})  "
                         f"skip {nonfinite_skips}  "
                         + (f"clampeng {row['clamp_engage_rate']:.2%} "
