@@ -29,6 +29,8 @@ import html
 import json
 import os
 import subprocess
+import re
+import time
 
 os.chdir("/home/minura/fyp-adair-distill")
 OUT_DIR = "reports/dashboard"
@@ -46,7 +48,11 @@ REMOTES = [("qbits", "minura@192.248.10.67", "~/.ssh/devon2qbits",
            ("qbits", "minura@192.248.10.67", "~/.ssh/devon2qbits",
             "/var/tmp/minura/fyp-flb", "~/miniforge3/envs/fyp/bin/python"),
            ("qbits", "minura@192.248.10.67", "~/.ssh/devon2qbits",
-            "/var/tmp/minura/fyp-s43", "~/miniforge3/envs/fyp/bin/python")]
+            "/var/tmp/minura/fyp-s43", "~/miniforge3/envs/fyp/bin/python"),
+           ("qbits", "minura@192.248.10.67", "~/.ssh/devon2qbits",
+            "/var/tmp/minura/fyp-fold", "~/miniforge3/envs/fyp/bin/python"),
+           ("qbits", "minura@192.248.10.67", "~/.ssh/devon2qbits",
+            "/var/tmp/minura/fyp-s48", "~/miniforge3/envs/fyp/bin/python")]
 # elgin removed 2026-09-28: training stopped there, its GPU 1 is faulty (see memory).
 LIVE_MIN = 150          # elgin checkpoints every ~90 min; 70 flagged healthy runs idle
 TARGET = 90000          # module-level default; set_target() overrides per arm
@@ -66,6 +72,24 @@ CONTROL_SEED1 = "runs/s11_w24_kd_s1/*/*/history.json"
 #: the live experiment only. Retired arms are deliberately absent.
 #: (name, colour, short, description, target_iters, control_arm)
 ARMS = [
+    ("S48-ENCKD", "#b5179e",
+     "E1: encoder/skip feature KD on top of S47 -- RESUMED on devon from 39k (2026-10-02 18:51; qbits offline)",
+     "Devon to 39k; resumed on qbits 09-30 (qbits went offline 10-02, that copy unreachable); restarted on devon 10-02 from the same 39k checkpoint, same code, env and bf16, seed 0. S47-WAVSUB plus ONE training-only term: student enc0/enc1 outputs "
+     "(the full- and half-res skips) matched through 1x1 adapters to the teacher's "
+     "encoder_level1/2, weight 0.5. Why: the encoder's gradient is 84-92 % dehaze even under "
+     "S47 (derain 5.7 % at enc0), the student's enc0 is task-blind, and the teacher routes at "
+     "encoder level 1 (reports/encoder_blocks/STATE_2026-09-28.md). Deployed graph = S11's. "
+     "PRE-REGISTERED vs S47 seed 0: derain >= 37.44 OR rain-region gap <= 0.70; denoise >= "
+     "30.94; veil-removed dehaze >= S47 - 0.10; enc0/enc1 derain gradient share >= 15 %. "
+     "WATCH: full-res pre-clamp max rising (71 at 18k, 159 at 21k vs ~12 in S47).",
+     90000, "S47-WAVSUB"),
+    ("FOLD-NAF", "#7048e8",
+     "FOLD-Net (FL-V3) + S11 NAFBlock -- STOPPED at 39k (failed: dehaze -1.15 vs S11-FL; kill rule hit at 18k)",
+     "qbits, bf16, seed 0, 90k schedule, launched 2026-09-29 16:31 next to S11-FL. S11-FL's recipe exactly, with the "
+     "FOLD-Net macro (reports/field_layer/v3/ARCH_DESIGN.md): global + local field, field trunk with its own capacity, "
+     "dark channel and strip pooling, packed compose, band-limited gain gradient; plus per-path targets (0.5 -> 0 by "
+     "20k). Pre-registered @30k: dn >= 30.85, dr >= 35.63, dh >= 29.18 and dh >= S11-FL + 0.5; kill @18k if dh < 28.10.",
+     90000, "S11-FL"),
     ("FL-V2", "#d6336c",
      "OUR ARCHITECTURE, refined -- STOPPED at 6k by user (behind S11; redesign in reports/field_layer/v3/)",
      "devon, bf16, seed 0, launched 2026-09-29 09:30, stopped ~15:20 at 6k (shared 4090: ~2.2 s/it). "
@@ -73,7 +97,7 @@ ARMS = [
      "res), S11-matched capacity (enc [2,2,4,8], 12 middle; 14.64M params), bottleneck feature KD + wavelet loss. "
      "Target: close the gap to arm B (S11-FL).", 90000, "S11-W24-KD"),
     ("S11-FL", "#0ca678",
-     "FL ablation arm B: S11 body + field/layer head",
+     "FL ablation arm B: S11 body + field/layer head -- STOPPED at 69k by user (dehaze behind S11)",
      "qbits, bf16, seed 0, 90k, launched 2026-09-29 05:12 alongside FL-V1. S11-W24-KD exactly (body, GT + response "
      "KD + feature KD) with the direct output head replaced by the FL-V1 field + layer head. Isolates the decomposition "
      "head from the BGBlocks: FL-V1 was ~3 dB behind S11 at 9k with field/layer cross-talk (fl_v1_progress.md).",
@@ -85,17 +109,6 @@ ARMS = [
      "(exact projector), BGBlocks, no NAFBlock, no LayerNorm, static graph. 10.5M params; v0 INT8 S24 3.52 ms "
      "at 256^2. Losses as S47 minus bottleneck feature KD. Per-path teacher targets (THEORY.md Alg. 1) = v2.",
      90000, "S11-W24-KD"),
-    ("S48-ENCKD", "#b5179e",
-     "E1: encoder/skip feature KD on top of S47 -- STOPPED at ~39k by user (devon given to FL-V2)",
-     "Devon, bf16, seed 0. S47-WAVSUB plus ONE training-only term: student enc0/enc1 outputs "
-     "(the full- and half-res skips) matched through 1x1 adapters to the teacher's "
-     "encoder_level1/2, weight 0.5. Why: the encoder's gradient is 84-92 % dehaze even under "
-     "S47 (derain 5.7 % at enc0), the student's enc0 is task-blind, and the teacher routes at "
-     "encoder level 1 (reports/encoder_blocks/STATE_2026-09-28.md). Deployed graph = S11's. "
-     "PRE-REGISTERED vs S47 seed 0: derain >= 37.44 OR rain-region gap <= 0.70; denoise >= "
-     "30.94; veil-removed dehaze >= S47 - 0.10; enc0/enc1 derain gradient share >= 15 %. "
-     "WATCH: full-res pre-clamp max rising (71 at 18k, 159 at 21k vs ~12 in S47).",
-     90000, "S47-WAVSUB"),
     ("S47-WAVSUB-s1", "#e07bc4",
      "S47 seed 1 -- STOPPED at 30k by user decision (qbits given to FL-V1)",
      "qbits (RTX 4080 SUPER, torch 2.13, bf16), fresh code copy in /var/tmp/minura/fyp-s47. "
@@ -449,6 +462,100 @@ code{background:#f2f4f7;padding:1px 6px;border-radius:4px;font-size:11.5px}
 """
 
 
+#: the shared FYP workspace (one folder per teammate) on devon
+_TEAM_ROOT = os.environ.get("FYP_WORKSPACE", os.path.join(os.path.expanduser("~"), "FYP", "Workspace"))
+#: teammates' jobs sharing our GPUs, shown read-only (their workspaces are never written to).
+#: (owner, host, match in the process command line, log file, run dir, description)
+TEAM_JOBS = [
+    ("Himeth", "devon", "train_scratch.py --out AdaIR/runs/scratch/S0_control",
+     os.path.join(_TEAM_ROOT, "Himeth/logs/scratch_S0_control.log"),
+     os.path.join(_TEAM_ROOT, "Himeth/AdaIR/runs/scratch/S0_control"),
+     "AdaIR trained FROM SCRATCH with the authors' recipe -- the from-scratch control every later "
+     "from-scratch variant is compared against. 28.8M params, fp32, L1 + AdamW 2e-4, batch 32 as "
+     "micro 2 x accum 16 at 128x128, 20 epochs (the paper's ablation length, schedule scaled 150 -> 20). "
+     "Shares devon's RTX 4090 with our jobs; while it runs ours train ~3-4x slower."),
+]
+_STEP_RE = re.compile(r"step\s+(\d+)/(\d+)\s+ep\s+(\d+)\s+loss\s+([\d.]+)\s+lr\s+([\d.e+-]+)\s+"
+                      r"([\d.]+)s/step\s+eta\s+([\d.]+)h\s+peak\s+([\d.]+)GB")
+
+
+def team_jobs():
+    """Last progress line of each teammate job (read-only), plus liveness and epoch-checkpoint times."""
+    try:
+        procs = subprocess.run(["ps", "-eo", "pid,etimes,args"], capture_output=True, text=True).stdout
+    except Exception:
+        procs = ""
+    out = []
+    for owner, host, match, log, rundir, desc in TEAM_JOBS:
+        j = {"owner": owner, "host": host, "desc": desc, "log": log}
+        line = next((l for l in procs.splitlines() if match in l and "grep" not in l), None)
+        j["live"] = line is not None
+        if line:
+            j["up_h"] = int(line.split()[1]) / 3600
+        try:
+            with open(log, "rb") as f:
+                f.seek(0, 2); f.seek(max(0, f.tell() - 20000))
+                tail = f.read().decode("utf8", "replace").splitlines()
+            m = next((_STEP_RE.search(l) for l in reversed(tail) if _STEP_RE.search(l)), None)
+            if m:
+                j.update(step=int(m[1]), total=int(m[2]), epoch=int(m[3]), loss=float(m[4]),
+                         lr=float(m[5]), sps=float(m[6]), eta_h=float(m[7]), peak=float(m[8]))
+            j["log_age_min"] = (time.time() - os.path.getmtime(log)) / 60
+        except OSError:
+            pass
+        j["epochs"] = sorted((os.path.basename(p), os.path.getmtime(p))
+                             for p in glob.glob(os.path.join(rundir, "epoch_*.pt")))
+        _cfg = os.path.join(rundir, "config.json")          # written once at launch
+        if os.path.exists(_cfg):
+            j["epochs"].insert(0, ("start (config.json)", os.path.getmtime(_cfg)))
+        out.append(j)
+    return out
+
+
+def team_section():
+    body = "<h2>Team jobs on our GPUs</h2>"
+    for j in team_jobs():
+        if j.get("step") is None:
+            st = "<span class='chip idle'>no progress line</span>"
+        elif j["live"]:
+            st = "<span class='chip run'>training</span>"
+        elif j["step"] >= j["total"]:
+            st = "<span class='chip done'>finished</span>"
+        else:
+            st = "<span class='chip dead'>not running</span>"
+        body += ("<div class='card'><div class='armhd'><h3>%s &middot; %s</h3>%s</div>"
+                 "<p class='note'>%s</p>" % (esc(j["owner"]), esc(j["host"]), st, esc(j["desc"])))
+        if j.get("step") is not None:
+            fin = datetime.datetime.now() + datetime.timedelta(hours=j["eta_h"])
+            ep_rows = ""
+            prev = None
+            for name, mt in j["epochs"]:
+                d = "" if prev is None else "%.1f h" % ((mt - prev) / 3600)
+                ep_rows += "<tr><td>%s</td><td>%s</td><td>%s</td></tr>" % (
+                    esc(name), datetime.datetime.fromtimestamp(mt).strftime("%m-%d %H:%M"), d)
+                prev = mt
+            body += ("<div class='tiles'>"
+                     "<div class='tile'><div class='k'>step</div><div class='v'>{:,}</div>"
+                     "<div class='s'>of {:,} &middot; epoch {} of 20</div>"
+                     "<div class='bar'><i style='width:{:.1f}%'></i></div></div>"
+                     "<div class='tile'><div class='k'>speed</div><div class='v'>{:.2f} s</div>"
+                     "<div class='s'>per step</div></div>"
+                     "<div class='tile'><div class='k'>eta</div><div class='v'>{:.0f} h</div>"
+                     "<div class='s'>~ {}</div></div>"
+                     "<div class='tile'><div class='k'>loss (L1)</div><div class='v'>{:.4f}</div>"
+                     "<div class='s'>lr {:.2e}</div></div>"
+                     "<div class='tile'><div class='k'>peak vram</div><div class='v'>{:.1f} GB</div>"
+                     "<div class='s'>log updated {:.0f} min ago</div></div>"
+                     "</div>").format(j["step"], j["total"], j["epoch"], 100.0 * j["step"] / j["total"],
+                                      j["sps"], j["eta_h"], fin.strftime("%a %m-%d %H:%M"), j["loss"],
+                                      j["lr"], j["peak"], j.get("log_age_min", 0))
+            if ep_rows:
+                body += ("<table><tr><th>epoch checkpoint</th><th>written</th><th>epoch time</th></tr>"
+                         "%s</table>" % ep_rows)
+        body += "<p class='note dim' style='margin-top:8px'>read-only from <code>%s</code></p></div>" % esc(j["log"])
+    return body
+
+
 def main():
     arms = gather()
     s11 = load_hist(CONTROL)            # devon S11-W24-KD seed 0 (bf16)
@@ -485,6 +592,9 @@ def main():
                     "{:,}".format(it), "{:,}".format(tgt), esc(short),
                     100.0 * it / TARGET, st))
     body += "</div>"
+
+    # ---- teammates' jobs sharing our GPUs (read-only)
+    body += team_section()
 
     # ---- per-arm charts
     for name, colour, short, desc, tgt, cname in ARMS:

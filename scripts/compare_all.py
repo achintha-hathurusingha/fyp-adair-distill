@@ -53,7 +53,23 @@ except Exception as e:
 # it the table cannot see the completed 90k S11-W24 GT-only arm or the fresh
 # B0V3 seed0/seed2 re-scores, i.e. exactly the rows that retract the capacity
 # claim the table prints.
+_PARAM_CACHE = {}
+
+
 def _params_for(name):
+    """Parameter count of the arm's model, built from its registered config. The old name-based guess (below)
+    returned 7.45M for every arm without 'w24' in its name, e.g. S47-WAVSUB and S31-PAFB (16.6M+)."""
+    arm = name.split(" ")[0]
+    if arm not in _PARAM_CACHE:
+        try:
+            from src.train.train import ARMS, build_config, build_model
+            if arm in ARMS:
+                m = build_model(build_config(arm, 10, 2, 1e-3))
+                _PARAM_CACHE[arm] = "%.2fM" % (sum(p.numel() for p in m.parameters()) / 1e6)
+        except Exception:
+            pass
+    if arm in _PARAM_CACHE:
+        return _PARAM_CACHE[arm]
     n = name.lower()
     if "w32" in n:
         return "29.46M"
