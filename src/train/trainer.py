@@ -127,6 +127,24 @@ def params_grad_norm(params) -> float:
     return total ** 0.5
 
 
+def read_name_list(path: Path) -> set[str]:
+    """Image names from a list file: first token per line; '#' starts a comment."""
+    names = set()
+    for line in Path(path).read_text(encoding="utf-8").splitlines():
+        line = line.split("#", 1)[0].strip()
+        if line:
+            names.add(line.split()[0])
+    if not names:
+        raise ValueError(f"{path} lists no image names")
+    return names
+
+
+def _in_name_list(name: str, names: set[str]) -> bool:
+    """Exact sample name, or its scene id (the part before the first '_', so a
+    dehaze list can name SOTS scenes like '0001' for hazy images '0001_0.8_0.2')."""
+    return name in names or name.split("_", 1)[0] in names
+
+
 class Trainer:
     """Fixed-iteration trainer with resumable state and diagnostic logging."""
 
@@ -265,6 +283,20 @@ class Trainer:
         # validating a dehaze model on BSD68 measures nothing it trains for.
         # Irrelevant when val_tasks is set (each task carries its own name).
         self.val_task = (cfg.get("eval") or {}).get("val_task", "denoise")
+        # Optional validation subsets: eval.val_lists = {task: list file}. Absent ->
+        # identical behaviour. A listed task reports psnr_<task> on the full set as
+        # before AND psnr_<task>_val on the subset, which then drives the mean used
+        # for best.pth (decision 2026-10-06: dehaze validates on clear-GT SOTS).
+        from src.utils.config import REPO_ROOT as _ROOT
+        self.val_lists: dict[str, set[str]] = {}
+        for _task, _rel in ((cfg.get("eval") or {}).get("val_lists") or {}).items():
+            if _task == "denoise":
+                raise ValueError("eval.val_lists does not support denoise (per-sigma sets)")
+            _p = Path(_rel) if Path(_rel).is_absolute() else _ROOT / _rel
+            self.val_lists[_task] = read_name_list(_p)
+        # Rain100L GTs that are pixel-identical to BSD400 denoise-training images.
+        _ov = _ROOT / "src" / "eval" / "lists" / "rain100L_bsd400_overlap.txt"
+        self._rain_overlap: set[str] = read_name_list(_ov) if _ov.exists() else set()
         self.log = get_logger("train", run_dir=run_dir)
 
         # Optional frozen teacher for response distillation. Absent by default,
@@ -1214,12 +1246,33 @@ class Trainer:
                     task_ssim = sum(sigma_ssim) / len(sigma_ssim)
                 else:
                     ds = build_dataset(task, root)
+                    subset = self.val_lists.get(task)
+                    noleak = (task == "derain" and self._rain_overlap
+                              and Path(root).name.lower() == "rain100l")
                     res = evaluate(self.model, iter(ds), name=task,
                                    config=ADAIR_DEFAULT, device=self.device,
-                                   keep_per_image=False)
+                                   keep_per_image=bool(subset or noleak))
                     task_psnr, task_ssim = res.psnr, res.ssim
+                    if noleak:
+                        # Rain100L GTs that are also BSD400 denoise-training images
+                        # are inherited from the AdaIR protocol; report the rest too
+                        # (decision 2026-10-06; pipeline review, finding 2).
+                        rows = [r for r in res.per_image if r["name"] not in self._rain_overlap]
+                        results["psnr_derain_noleak"] = sum(r["psnr"] for r in rows) / len(rows)
+                        results["ssim_derain_noleak"] = sum(r["ssim"] for r in rows) / len(rows)
                 results[f"psnr_{task}"] = task_psnr
                 results[f"ssim_{task}"] = task_ssim
+                if task != "denoise" and self.val_lists.get(task):
+                    # Validation subset (e.g. clear-GT SOTS): its score drives the
+                    # mean (and so best.pth); the full-set key above is unchanged.
+                    rows = [r for r in res.per_image
+                            if _in_name_list(r["name"], self.val_lists[task])]
+                    if not rows:
+                        raise ValueError(f"eval.val_lists[{task!r}] matches no image in {root}")
+                    task_psnr = sum(r["psnr"] for r in rows) / len(rows)
+                    task_ssim = sum(r["ssim"] for r in rows) / len(rows)
+                    results[f"psnr_{task}_val"] = task_psnr
+                    results[f"ssim_{task}_val"] = task_ssim
                 per_task_psnr.append(task_psnr)
                 per_task_ssim.append(task_ssim)
             results["psnr"] = sum(per_task_psnr) / len(per_task_psnr)
