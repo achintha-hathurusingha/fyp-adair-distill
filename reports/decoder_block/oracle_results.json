@@ -1,0 +1,33 @@
+{
+  "checkpoint_iteration": 90000,
+  "weights": "saved EMA mapping",
+  "tasks": {
+    "denoise": {
+      "psnr": 31.15179,
+      "k2": 34.11602,
+      "k4": 32.19315,
+      "share2": 0.48797,
+      "share4": 0.21005,
+      "n_images": 68
+    },
+    "derain": {
+      "psnr": 37.13394,
+      "k2": 43.0331,
+      "k4": 39.85188,
+      "share2": 0.73811,
+      "share4": 0.45998,
+      "streak_mse": 0.00068,
+      "streak_mse_k2": 0.00017,
+      "streak_mse_k4": 0.00035,
+      "n_images": 100
+    },
+    "dehaze": {
+      "psnr": 30.43346,
+      "k2": 46.61033,
+      "k4": 44.28118,
+      "share2": 0.96343,
+      "share4": 0.94008,
+      "n_images": 100
+    }
+  }
+}

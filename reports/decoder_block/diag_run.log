@@ -1,0 +1,4 @@
+device: cuda:0 | checkpoint iteration: 90000
+baseline PSNR: {'denoise': 31.1518, 'derain': 37.1339, 'dehaze': 30.4335}
+ablations: 21 | wrote: reports/decoder_block/diag_results.json
+EXIT 0

@@ -41,6 +41,8 @@ TRAINING_CONFIGS = [
     "configs/train/s44_cont_mse.yaml",
     "configs/train/s45_cont_kddecay.yaml",
     "configs/train/s46_cont_mse_kddecay.yaml",
+    "configs/train/s50_taskcond.yaml",
+    "configs/train/s51_gsca.yaml",
 ]
 
 #: Source consuming those configs. A key must appear in at least one of these.
@@ -50,6 +52,7 @@ CONSUMERS = [
     "src/data/build.py",
     "src/models/nafnet.py",
     "src/models/norms.py",
+    "src/models/student_v3.py",
     "src/losses/reconstruction.py",
 ]
 

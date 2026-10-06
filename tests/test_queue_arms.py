@@ -46,6 +46,8 @@ CASES = [
       "train.spike_dump_threshold", "train.trace_every"}),
     ("S48-ENCKD", "S47-WAVSUB",
      {"distill.enc_feat.weight", "distill.enc_feat.loss", "distill.enc_feat.pairs"}),
+    ("S50-TASKCOND", "S48-ENCKD", {"arch.task_cond", "distill.aux_weight", "train.amp"}),
+    ("S51-GSCA", "S48-ENCKD", {"arch.global_dec_sca"}),
     ("S11-W24-KD-ELGIN", "S11-W24-KD", {"train.amp"}),
     ("S47-WAVSUB-ELGIN", "S11-W24-KD-ELGIN",
      {"loss.wav_weight", "loss.wav_bands", "loss.wav_tasks", "loss.wav_mask_thresh",

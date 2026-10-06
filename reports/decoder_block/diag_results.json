@@ -1,0 +1,3400 @@
+{
+  "checkpoint": "runs/1p5b/S48-ENCKD/S48-ENCKD_seed0_20260928_195630/last.pth",
+  "iteration": 90000,
+  "weights": "saved EMA mapping",
+  "device": "cuda:0",
+  "sets": {
+    "denoise": "BSD68, all 68, sigma 25, filename-seeded noise",
+    "derain": "Rain100L, all 100",
+    "dehaze": "SOTS clean, first 100 sorted input filenames"
+  },
+  "student_stages": [
+    "dec_strip",
+    "decoders.1",
+    "streak_gates.2",
+    "streak_gates.3"
+  ],
+  "teacher_stages": [
+    "decoder_level3",
+    "decoder_level2",
+    "decoder_level1",
+    "refinement"
+  ],
+  "baseline": {
+    "denoise": {
+      "psnr": 31.151789337912845,
+      "ssim": 0.8872327759507522,
+      "n_images": 68
+    },
+    "derain": {
+      "psnr": 37.133943412460596,
+      "ssim": 0.9777850196928018,
+      "n_images": 100
+    },
+    "dehaze": {
+      "psnr": 30.43345520646941,
+      "ssim": 0.9775212735566429,
+      "n_images": 100
+    }
+  },
+  "ablations": {
+    "decoders.0.block.0": {
+      "denoise": {
+        "psnr": 30.918025776883944,
+        "delta_psnr": -0.23376356102890128,
+        "n_images": 68
+      },
+      "derain": {
+        "psnr": 36.124407721408055,
+        "delta_psnr": -1.009535691052541,
+        "n_images": 100
+      },
+      "dehaze": {
+        "psnr": 30.372297661328318,
+        "delta_psnr": -0.06115754514109284,
+        "n_images": 100
+      }
+    },
+    "decoders.0.block.1": {
+      "denoise": {
+        "psnr": 30.858561887977785,
+        "delta_psnr": -0.2932274499350598,
+        "n_images": 68
+      },
+      "derain": {
+        "psnr": 36.0316564096039,
+        "delta_psnr": -1.1022870028566985,
+        "n_images": 100
+      },
+      "dehaze": {
+        "psnr": 30.36526906952148,
+        "delta_psnr": -0.0681861369479293,
+        "n_images": 100
+      }
+    },
+    "decoders.0.whole_stage": {
+      "denoise": {
+        "psnr": 30.625069385392717,
+        "delta_psnr": -0.5267199525201285,
+        "n_images": 68
+      },
+      "derain": {
+        "psnr": 33.85397958619371,
+        "delta_psnr": -3.2799638262668864,
+        "n_images": 100
+      },
+      "dehaze": {
+        "psnr": 29.43026349396262,
+        "delta_psnr": -1.0031917125067906,
+        "n_images": 100
+      }
+    },
+    "skip.0": {
+      "denoise": {
+        "psnr": 30.857020314148706,
+        "delta_psnr": -0.2947690237641396,
+        "n_images": 68
+      },
+      "derain": {
+        "psnr": 35.96099451586213,
+        "delta_psnr": -1.172948896598463,
+        "n_images": 100
+      },
+      "dehaze": {
+        "psnr": 29.48963612657411,
+        "delta_psnr": -0.9438190798953023,
+        "n_images": 100
+      }
+    },
+    "decoders.1.block.0": {
+      "denoise": {
+        "psnr": 30.625560472927752,
+        "delta_psnr": -0.526228864985093,
+        "n_images": 68
+      },
+      "derain": {
+        "psnr": 35.11791987626471,
+        "delta_psnr": -2.0160235361958883,
+        "n_images": 100
+      },
+      "dehaze": {
+        "psnr": 30.13515832133895,
+        "delta_psnr": -0.29829688513046193,
+        "n_images": 100
+      }
+    },
+    "decoders.1.block.1": {
+      "denoise": {
+        "psnr": 30.371746697564618,
+        "delta_psnr": -0.7800426403482277,
+        "n_images": 68
+      },
+      "derain": {
+        "psnr": 34.2451187329582,
+        "delta_psnr": -2.888824679502399,
+        "n_images": 100
+      },
+      "dehaze": {
+        "psnr": 29.961880411887524,
+        "delta_psnr": -0.4715747945818869,
+        "n_images": 100
+      }
+    },
+    "decoders.1.whole_stage": {
+      "denoise": {
+        "psnr": 29.541490156639163,
+        "delta_psnr": -1.6102991812736818,
+        "n_images": 68
+      },
+      "derain": {
+        "psnr": 31.96660302778827,
+        "delta_psnr": -5.167340384672325,
+        "n_images": 100
+      },
+      "dehaze": {
+        "psnr": 28.99646887465789,
+        "delta_psnr": -1.4369863318115215,
+        "n_images": 100
+      }
+    },
+    "skip.1": {
+      "denoise": {
+        "psnr": 28.08503071188757,
+        "delta_psnr": -3.066758626025276,
+        "n_images": 68
+      },
+      "derain": {
+        "psnr": 26.589113572889506,
+        "delta_psnr": -10.54482983957109,
+        "n_images": 100
+      },
+      "dehaze": {
+        "psnr": 26.507543028936034,
+        "delta_psnr": -3.9259121775333767,
+        "n_images": 100
+      }
+    },
+    "decoders.2.block.0": {
+      "denoise": {
+        "psnr": 27.12049406894128,
+        "delta_psnr": -4.031295268971565,
+        "n_images": 68
+      },
+      "derain": {
+        "psnr": 30.678251227120686,
+        "delta_psnr": -6.45569218533991,
+        "n_images": 100
+      },
+      "dehaze": {
+        "psnr": 28.10338271008157,
+        "delta_psnr": -2.3300724963878423,
+        "n_images": 100
+      }
+    },
+    "decoders.2.block.1": {
+      "denoise": {
+        "psnr": 29.59976513477382,
+        "delta_psnr": -1.5520242031390268,
+        "n_images": 68
+      },
+      "derain": {
+        "psnr": 27.71004191531922,
+        "delta_psnr": -9.423901497141376,
+        "n_images": 100
+      },
+      "dehaze": {
+        "psnr": 28.363763334816536,
+        "delta_psnr": -2.069691871652875,
+        "n_images": 100
+      }
+    },
+    "decoders.2.whole_stage": {
+      "denoise": {
+        "psnr": 27.56387186938018,
+        "delta_psnr": -3.587917468532666,
+        "n_images": 68
+      },
+      "derain": {
+        "psnr": 26.483158816673036,
+        "delta_psnr": -10.65078459578756,
+        "n_images": 100
+      },
+      "dehaze": {
+        "psnr": 24.902807994471164,
+        "delta_psnr": -5.530647211998247,
+        "n_images": 100
+      }
+    },
+    "skip.2": {
+      "denoise": {
+        "psnr": 27.833125384842965,
+        "delta_psnr": -3.31866395306988,
+        "n_images": 68
+      },
+      "derain": {
+        "psnr": 27.15378799551177,
+        "delta_psnr": -9.980155416948826,
+        "n_images": 100
+      },
+      "dehaze": {
+        "psnr": 25.381960879674743,
+        "delta_psnr": -5.051494326794668,
+        "n_images": 100
+      }
+    },
+    "decoders.3.block.0": {
+      "denoise": {
+        "psnr": 26.658587744988566,
+        "delta_psnr": -4.4932015929242795,
+        "n_images": 68
+      },
+      "derain": {
+        "psnr": 28.14635260708464,
+        "delta_psnr": -8.987590805375955,
+        "n_images": 100
+      },
+      "dehaze": {
+        "psnr": 29.250148095836202,
+        "delta_psnr": -1.1833071106332085,
+        "n_images": 100
+      }
+    },
+    "decoders.3.block.1": {
+      "denoise": {
+        "psnr": 28.201844459397886,
+        "delta_psnr": -2.949944878514959,
+        "n_images": 68
+      },
+      "derain": {
+        "psnr": 27.085682930312093,
+        "delta_psnr": -10.048260482148503,
+        "n_images": 100
+      },
+      "dehaze": {
+        "psnr": 27.629763641553687,
+        "delta_psnr": -2.8036915649157237,
+        "n_images": 100
+      }
+    },
+    "decoders.3.whole_stage": {
+      "denoise": {
+        "psnr": 22.759646279206628,
+        "delta_psnr": -8.392143058706218,
+        "n_images": 68
+      },
+      "derain": {
+        "psnr": 19.956380207632236,
+        "delta_psnr": -17.17756320482836,
+        "n_images": 100
+      },
+      "dehaze": {
+        "psnr": 25.7463895660435,
+        "delta_psnr": -4.68706564042591,
+        "n_images": 100
+      }
+    },
+    "skip.3": {
+      "denoise": {
+        "psnr": 20.65277787399664,
+        "delta_psnr": -10.499011463916204,
+        "n_images": 68
+      },
+      "derain": {
+        "psnr": 32.98355426224343,
+        "delta_psnr": -4.1503891502171655,
+        "n_images": 100
+      },
+      "dehaze": {
+        "psnr": 27.79123794894401,
+        "delta_psnr": -2.6422172575254024,
+        "n_images": 100
+      }
+    },
+    "dec_strip": {
+      "denoise": {
+        "psnr": 31.144823506818398,
+        "delta_psnr": -0.006965831094447594,
+        "n_images": 68
+      },
+      "derain": {
+        "psnr": 37.123667928951996,
+        "delta_psnr": -0.010275483508600303,
+        "n_images": 100
+      },
+      "dehaze": {
+        "psnr": 30.37462032959354,
+        "delta_psnr": -0.058834876875870634,
+        "n_images": 100
+      }
+    },
+    "streak_gates.2": {
+      "denoise": {
+        "psnr": 30.786016379355573,
+        "delta_psnr": -0.36577295855727243,
+        "n_images": 68
+      },
+      "derain": {
+        "psnr": 35.069973443556094,
+        "delta_psnr": -2.0639699689045017,
+        "n_images": 100
+      },
+      "dehaze": {
+        "psnr": 30.400974815307478,
+        "delta_psnr": -0.03248039116193269,
+        "n_images": 100
+      }
+    },
+    "streak_gates.3": {
+      "denoise": {
+        "psnr": 29.741321383746712,
+        "delta_psnr": -1.4104679541661334,
+        "n_images": 68
+      },
+      "derain": {
+        "psnr": 33.878353763722124,
+        "delta_psnr": -3.2555896487384715,
+        "n_images": 100
+      },
+      "dehaze": {
+        "psnr": 28.68210690264596,
+        "delta_psnr": -1.7513483038234519,
+        "n_images": 100
+      }
+    },
+    "middle_blks.whole_stage": {
+      "denoise": {
+        "psnr": 29.88976568934989,
+        "delta_psnr": -1.2620236485629555,
+        "n_images": 68
+      },
+      "derain": {
+        "psnr": 35.71212362369807,
+        "delta_psnr": -1.4218197887625266,
+        "n_images": 100
+      },
+      "dehaze": {
+        "psnr": 28.274246274807968,
+        "delta_psnr": -2.1592089316614427,
+        "n_images": 100
+      }
+    },
+    "mid_strip": {
+      "denoise": {
+        "psnr": 31.15065648563474,
+        "delta_psnr": -0.0011328522781042238,
+        "n_images": 68
+      },
+      "derain": {
+        "psnr": 37.1365915092596,
+        "delta_psnr": 0.002648096799006794,
+        "n_images": 100
+      },
+      "dehaze": {
+        "psnr": 30.431440468091324,
+        "delta_psnr": -0.0020147383780866335,
+        "n_images": 100
+      }
+    }
+  },
+  "error_anatomy": {
+    "denoise": {
+      "radial_error_energy_share": {
+        "low_lt_1_8_nyquist": 0.07547709439992464,
+        "mid_1_8_to_1_2_nyquist": 0.3700222924713568,
+        "high_ge_1_2_nyquist": 0.5545006131287186
+      },
+      "radial_frequency_definition": "Euclidean cycles/pixel divided by 0.5; rFFT conjugate bins weighted by two"
+    },
+    "derain": {
+      "radial_error_energy_share": {
+        "low_lt_1_8_nyquist": 0.314052275942041,
+        "mid_1_8_to_1_2_nyquist": 0.5308362468850739,
+        "high_ge_1_2_nyquist": 0.15511147717288515
+      },
+      "radial_frequency_definition": "Euclidean cycles/pixel divided by 0.5; rFFT conjugate bins weighted by two",
+      "rain_pixels": {
+        "mask": "max RGB |input-GT| > 8/255, dilated 3x3",
+        "streak_mse": 0.0007052203651055378,
+        "other_mse": 0.00013247601795951237,
+        "streak_fraction": 0.34734186197916667
+      }
+    },
+    "dehaze": {
+      "radial_error_energy_share": {
+        "low_lt_1_8_nyquist": 0.9771138735634433,
+        "mid_1_8_to_1_2_nyquist": 0.014324899235000198,
+        "high_ge_1_2_nyquist": 0.008561227201556498
+      },
+      "radial_frequency_definition": "Euclidean cycles/pixel divided by 0.5; rFFT conjugate bins weighted by two",
+      "haze_pixels": {
+        "mask": "7x7 input dark channel; top/bottom 30% within each image",
+        "dense_mse": 0.001412977657427919,
+        "light_mse": 0.0014596879244629683
+      }
+    }
+  },
+  "representations": {
+    "protocol": "First 30 sorted images/task; 2000 random spatial draws with replacement per image and level for pooled linear CKA. Ridge fits on first 15 images using those draws; PSNR is per-image averaged over all pixels of the final 15. Teacher features are bilinearly aligned to each student level; clean targets are average-pooled to that resolution. Ridge lambda is 0.001 times mean centered feature variance.",
+    "tasks": {
+      "denoise": [
+        {
+          "student_module": "dec_strip",
+          "teacher_module": "decoder_level3",
+          "resolution": {
+            "student_hw": [
+              40,
+              60
+            ],
+            "teacher_native_hw": [
+              80,
+              120
+            ],
+            "comparison_hw": [
+              40,
+              60
+            ]
+          },
+          "linear_cka": 0.5738206279027699,
+          "readout_psnr": {
+            "student": 15.894307470524858,
+            "teacher": 23.163890626639024
+          },
+          "ridge_lambda": {
+            "student": 20.06396874493089,
+            "teacher": 22.696411633172048
+          }
+        },
+        {
+          "student_module": "decoders.1",
+          "teacher_module": "decoder_level2",
+          "resolution": {
+            "student_hw": [
+              80,
+              120
+            ],
+            "teacher_native_hw": [
+              160,
+              240
+            ],
+            "comparison_hw": [
+              80,
+              120
+            ]
+          },
+          "linear_cka": 0.785235313591125,
+          "readout_psnr": {
+            "student": 24.030680856711395,
+            "teacher": 20.366108865894656
+          },
+          "ridge_lambda": {
+            "student": 24.274788763463544,
+            "teacher": 1.2721971450736915
+          }
+        },
+        {
+          "student_module": "streak_gates.2",
+          "teacher_module": "decoder_level1",
+          "resolution": {
+            "student_hw": [
+              160,
+              240
+            ],
+            "teacher_native_hw": [
+              320,
+              480
+            ],
+            "comparison_hw": [
+              160,
+              240
+            ]
+          },
+          "linear_cka": 0.6402885486211985,
+          "readout_psnr": {
+            "student": 21.092910317904302,
+            "teacher": 29.740710543523118
+          },
+          "ridge_lambda": {
+            "student": 6.070846497389464,
+            "teacher": 0.022210991639446398
+          }
+        },
+        {
+          "student_module": "streak_gates.3",
+          "teacher_module": "refinement",
+          "resolution": {
+            "student_hw": [
+              320,
+              480
+            ],
+            "teacher_native_hw": [
+              320,
+              480
+            ],
+            "comparison_hw": [
+              320,
+              480
+            ]
+          },
+          "linear_cka": 0.7745227245251888,
+          "readout_psnr": {
+            "student": 15.115312796911873,
+            "teacher": 16.68070241922532
+          },
+          "ridge_lambda": {
+            "student": 0.4994043215176793,
+            "teacher": 0.030229891256215443
+          }
+        }
+      ],
+      "derain": [
+        {
+          "student_module": "dec_strip",
+          "teacher_module": "decoder_level3",
+          "resolution": {
+            "student_hw": [
+              60,
+              40
+            ],
+            "teacher_native_hw": [
+              120,
+              80
+            ],
+            "comparison_hw": [
+              60,
+              40
+            ]
+          },
+          "linear_cka": 0.3271693526687395,
+          "readout_psnr": {
+            "student": 16.15579194832896,
+            "teacher": 21.223701974464802
+          },
+          "ridge_lambda": {
+            "student": 24.184112596368646,
+            "teacher": 24.98147399565161
+          }
+        },
+        {
+          "student_module": "decoders.1",
+          "teacher_module": "decoder_level2",
+          "resolution": {
+            "student_hw": [
+              120,
+              80
+            ],
+            "teacher_native_hw": [
+              240,
+              160
+            ],
+            "comparison_hw": [
+              120,
+              80
+            ]
+          },
+          "linear_cka": 0.6689402019428872,
+          "readout_psnr": {
+            "student": 19.643851483618548,
+            "teacher": 20.378652881508785
+          },
+          "ridge_lambda": {
+            "student": 16.494676662277197,
+            "teacher": 1.1495790743238827
+          }
+        },
+        {
+          "student_module": "streak_gates.2",
+          "teacher_module": "decoder_level1",
+          "resolution": {
+            "student_hw": [
+              240,
+              160
+            ],
+            "teacher_native_hw": [
+              480,
+              320
+            ],
+            "comparison_hw": [
+              240,
+              160
+            ]
+          },
+          "linear_cka": 0.7356669599476197,
+          "readout_psnr": {
+            "student": 19.011484597516453,
+            "teacher": 21.62285969625624
+          },
+          "ridge_lambda": {
+            "student": 12.773570302295177,
+            "teacher": 0.009007773803228399
+          }
+        },
+        {
+          "student_module": "streak_gates.3",
+          "teacher_module": "refinement",
+          "resolution": {
+            "student_hw": [
+              480,
+              320
+            ],
+            "teacher_native_hw": [
+              480,
+              320
+            ],
+            "comparison_hw": [
+              480,
+              320
+            ]
+          },
+          "linear_cka": 0.8738106515828163,
+          "readout_psnr": {
+            "student": 13.5590808003914,
+            "teacher": 12.979370973523935
+          },
+          "ridge_lambda": {
+            "student": 0.2634100118538316,
+            "teacher": 0.008917529733389487
+          }
+        }
+      ],
+      "dehaze": [
+        {
+          "student_module": "dec_strip",
+          "teacher_module": "decoder_level3",
+          "resolution": {
+            "student_hw": [
+              50,
+              68
+            ],
+            "teacher_native_hw": [
+              100,
+              136
+            ],
+            "comparison_hw": [
+              50,
+              68
+            ]
+          },
+          "linear_cka": 0.3447555078960574,
+          "readout_psnr": {
+            "student": 14.504092232241772,
+            "teacher": 18.83921022657122
+          },
+          "ridge_lambda": {
+            "student": 62.324321709581945,
+            "teacher": 14.884141734170226
+          }
+        },
+        {
+          "student_module": "decoders.1",
+          "teacher_module": "decoder_level2",
+          "resolution": {
+            "student_hw": [
+              100,
+              136
+            ],
+            "teacher_native_hw": [
+              200,
+              272
+            ],
+            "comparison_hw": [
+              100,
+              136
+            ]
+          },
+          "linear_cka": 0.566878527604309,
+          "readout_psnr": {
+            "student": 20.777570042929735,
+            "teacher": 21.074907308025725
+          },
+          "ridge_lambda": {
+            "student": 11.894866712201901,
+            "teacher": 0.42461093266598887
+          }
+        },
+        {
+          "student_module": "streak_gates.2",
+          "teacher_module": "decoder_level1",
+          "resolution": {
+            "student_hw": [
+              200,
+              272
+            ],
+            "teacher_native_hw": [
+              400,
+              544
+            ],
+            "comparison_hw": [
+              200,
+              272
+            ]
+          },
+          "linear_cka": 0.915515879288974,
+          "readout_psnr": {
+            "student": 24.88937056306498,
+            "teacher": 29.031059410355613
+          },
+          "ridge_lambda": {
+            "student": 6.1744899041447034,
+            "teacher": 0.01900929607420818
+          }
+        },
+        {
+          "student_module": "streak_gates.3",
+          "teacher_module": "refinement",
+          "resolution": {
+            "student_hw": [
+              400,
+              544
+            ],
+            "teacher_native_hw": [
+              400,
+              544
+            ],
+            "comparison_hw": [
+              400,
+              544
+            ]
+          },
+          "linear_cka": 0.8374935969768814,
+          "readout_psnr": {
+            "student": 20.591962577596696,
+            "teacher": 22.523772548632316
+          },
+          "ridge_lambda": {
+            "student": 0.6204651938497271,
+            "teacher": 0.023050555723330975
+          }
+        }
+      ]
+    }
+  },
+  "receptive_field": {
+    "protocol": "First 20 sorted images/task; centred at-most-256x256 crop, multiple of 16. Gradient of each level's centre feature pixel summed over channels with respect to RGB input. Radius encloses 90% of absolute gradient mass inside crop. Border mass reports potential crop truncation.",
+    "tasks": {
+      "denoise": {
+        "per_image": [
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 114.00438690185547,
+                "border_8px_mass_fraction": 0.040501613169908524
+              },
+              {
+                "r90_pixels": 127.19276428222656,
+                "border_8px_mass_fraction": 0.055823445320129395
+              },
+              {
+                "r90_pixels": 113.56495666503906,
+                "border_8px_mass_fraction": 0.030528409406542778
+              },
+              {
+                "r90_pixels": 125.15989685058594,
+                "border_8px_mass_fraction": 0.048344820737838745
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 127.41271209716797,
+                "border_8px_mass_fraction": 0.049591340124607086
+              },
+              {
+                "r90_pixels": 124.72369384765625,
+                "border_8px_mass_fraction": 0.04435473307967186
+              },
+              {
+                "r90_pixels": 126.12692260742188,
+                "border_8px_mass_fraction": 0.0488089956343174
+              },
+              {
+                "r90_pixels": 126.30122375488281,
+                "border_8px_mass_fraction": 0.05105770006775856
+              }
+            ]
+          },
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 116.5203857421875,
+                "border_8px_mass_fraction": 0.04917431250214577
+              },
+              {
+                "r90_pixels": 127.76932525634766,
+                "border_8px_mass_fraction": 0.0623038150370121
+              },
+              {
+                "r90_pixels": 127.3930892944336,
+                "border_8px_mass_fraction": 0.053077757358551025
+              },
+              {
+                "r90_pixels": 122.7232666015625,
+                "border_8px_mass_fraction": 0.043242380023002625
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 125.76565551757812,
+                "border_8px_mass_fraction": 0.04598803445696831
+              },
+              {
+                "r90_pixels": 116.21101379394531,
+                "border_8px_mass_fraction": 0.033223677426576614
+              },
+              {
+                "r90_pixels": 121.49485778808594,
+                "border_8px_mass_fraction": 0.03988802060484886
+              },
+              {
+                "r90_pixels": 123.69316864013672,
+                "border_8px_mass_fraction": 0.04260919615626335
+              }
+            ]
+          },
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 116.29703521728516,
+                "border_8px_mass_fraction": 0.045821864157915115
+              },
+              {
+                "r90_pixels": 126.82665252685547,
+                "border_8px_mass_fraction": 0.05752420052886009
+              },
+              {
+                "r90_pixels": 119.05040740966797,
+                "border_8px_mass_fraction": 0.03822261840105057
+              },
+              {
+                "r90_pixels": 121.59358215332031,
+                "border_8px_mass_fraction": 0.041996706277132034
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 120.43255615234375,
+                "border_8px_mass_fraction": 0.036384906619787216
+              },
+              {
+                "r90_pixels": 117.83463287353516,
+                "border_8px_mass_fraction": 0.03303083777427673
+              },
+              {
+                "r90_pixels": 123.1787338256836,
+                "border_8px_mass_fraction": 0.04598873108625412
+              },
+              {
+                "r90_pixels": 126.28935241699219,
+                "border_8px_mass_fraction": 0.05124100297689438
+              }
+            ]
+          },
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 110.16351318359375,
+                "border_8px_mass_fraction": 0.03237235173583031
+              },
+              {
+                "r90_pixels": 127.06297302246094,
+                "border_8px_mass_fraction": 0.053133830428123474
+              },
+              {
+                "r90_pixels": 128.5768280029297,
+                "border_8px_mass_fraction": 0.05599045380949974
+              },
+              {
+                "r90_pixels": 116.66190338134766,
+                "border_8px_mass_fraction": 0.032987385988235474
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 120.91732788085938,
+                "border_8px_mass_fraction": 0.0372755229473114
+              },
+              {
+                "r90_pixels": 121.75385284423828,
+                "border_8px_mass_fraction": 0.03918249532580376
+              },
+              {
+                "r90_pixels": 127.4754867553711,
+                "border_8px_mass_fraction": 0.05248603969812393
+              },
+              {
+                "r90_pixels": 120.0333251953125,
+                "border_8px_mass_fraction": 0.038425564765930176
+              }
+            ]
+          },
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 114.52947235107422,
+                "border_8px_mass_fraction": 0.04443970322608948
+              },
+              {
+                "r90_pixels": 128.97286987304688,
+                "border_8px_mass_fraction": 0.0600772351026535
+              },
+              {
+                "r90_pixels": 128.31600952148438,
+                "border_8px_mass_fraction": 0.05510473996400833
+              },
+              {
+                "r90_pixels": 127.34991455078125,
+                "border_8px_mass_fraction": 0.05337386578321457
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 118.82760620117188,
+                "border_8px_mass_fraction": 0.035395652055740356
+              },
+              {
+                "r90_pixels": 117.32433319091797,
+                "border_8px_mass_fraction": 0.034364309161901474
+              },
+              {
+                "r90_pixels": 125.17188262939453,
+                "border_8px_mass_fraction": 0.04700285941362381
+              },
+              {
+                "r90_pixels": 128.84486389160156,
+                "border_8px_mass_fraction": 0.057189617305994034
+              }
+            ]
+          },
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 113.0,
+                "border_8px_mass_fraction": 0.03818724304437637
+              },
+              {
+                "r90_pixels": 126.92123413085938,
+                "border_8px_mass_fraction": 0.05019884556531906
+              },
+              {
+                "r90_pixels": 116.46887969970703,
+                "border_8px_mass_fraction": 0.03151335567235947
+              },
+              {
+                "r90_pixels": 101.51354217529297,
+                "border_8px_mass_fraction": 0.022403154522180557
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 115.27792358398438,
+                "border_8px_mass_fraction": 0.031471461057662964
+              },
+              {
+                "r90_pixels": 116.29703521728516,
+                "border_8px_mass_fraction": 0.032247696071863174
+              },
+              {
+                "r90_pixels": 123.43824005126953,
+                "border_8px_mass_fraction": 0.04380348324775696
+              },
+              {
+                "r90_pixels": 124.25779724121094,
+                "border_8px_mass_fraction": 0.04749389737844467
+              }
+            ]
+          },
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 115.00434875488281,
+                "border_8px_mass_fraction": 0.04271695762872696
+              },
+              {
+                "r90_pixels": 130.92364501953125,
+                "border_8px_mass_fraction": 0.06695254892110825
+              },
+              {
+                "r90_pixels": 133.71986389160156,
+                "border_8px_mass_fraction": 0.0712599828839302
+              },
+              {
+                "r90_pixels": 118.68024444580078,
+                "border_8px_mass_fraction": 0.03656122460961342
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 123.76187133789062,
+                "border_8px_mass_fraction": 0.0410032719373703
+              },
+              {
+                "r90_pixels": 119.50732421875,
+                "border_8px_mass_fraction": 0.035517964512109756
+              },
+              {
+                "r90_pixels": 124.08464813232422,
+                "border_8px_mass_fraction": 0.04392635449767113
+              },
+              {
+                "r90_pixels": 134.62911987304688,
+                "border_8px_mass_fraction": 0.07586812227964401
+              }
+            ]
+          },
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 115.84903717041016,
+                "border_8px_mass_fraction": 0.04290008172392845
+              },
+              {
+                "r90_pixels": 121.84005737304688,
+                "border_8px_mass_fraction": 0.04568467289209366
+              },
+              {
+                "r90_pixels": 125.87295532226562,
+                "border_8px_mass_fraction": 0.0495324470102787
+              },
+              {
+                "r90_pixels": 122.38463592529297,
+                "border_8px_mass_fraction": 0.042496293783187866
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 121.31364440917969,
+                "border_8px_mass_fraction": 0.03586343303322792
+              },
+              {
+                "r90_pixels": 117.13667297363281,
+                "border_8px_mass_fraction": 0.032438937574625015
+              },
+              {
+                "r90_pixels": 126.25371551513672,
+                "border_8px_mass_fraction": 0.050276849418878555
+              },
+              {
+                "r90_pixels": 125.25174713134766,
+                "border_8px_mass_fraction": 0.04809380695223808
+              }
+            ]
+          },
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 118.10588836669922,
+                "border_8px_mass_fraction": 0.053442586213350296
+              },
+              {
+                "r90_pixels": 129.27490234375,
+                "border_8px_mass_fraction": 0.0650281235575676
+              },
+              {
+                "r90_pixels": 127.66361999511719,
+                "border_8px_mass_fraction": 0.054426707327365875
+              },
+              {
+                "r90_pixels": 128.31600952148438,
+                "border_8px_mass_fraction": 0.05724884942173958
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 126.0634765625,
+                "border_8px_mass_fraction": 0.04750261828303337
+              },
+              {
+                "r90_pixels": 117.72000885009766,
+                "border_8px_mass_fraction": 0.03271005302667618
+              },
+              {
+                "r90_pixels": 129.03488159179688,
+                "border_8px_mass_fraction": 0.05642416328191757
+              },
+              {
+                "r90_pixels": 125.09996032714844,
+                "border_8px_mass_fraction": 0.046533554792404175
+              }
+            ]
+          },
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 112.01785278320312,
+                "border_8px_mass_fraction": 0.03667745366692543
+              },
+              {
+                "r90_pixels": 128.31991577148438,
+                "border_8px_mass_fraction": 0.05741596594452858
+              },
+              {
+                "r90_pixels": 122.80879211425781,
+                "border_8px_mass_fraction": 0.04101695865392685
+              },
+              {
+                "r90_pixels": 116.66190338134766,
+                "border_8px_mass_fraction": 0.03213755786418915
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 125.78155517578125,
+                "border_8px_mass_fraction": 0.04862407222390175
+              },
+              {
+                "r90_pixels": 122.4948959350586,
+                "border_8px_mass_fraction": 0.039586279541254044
+              },
+              {
+                "r90_pixels": 127.1377182006836,
+                "border_8px_mass_fraction": 0.05246087163686752
+              },
+              {
+                "r90_pixels": 122.61321258544922,
+                "border_8px_mass_fraction": 0.042607251554727554
+              }
+            ]
+          },
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 115.15641784667969,
+                "border_8px_mass_fraction": 0.044459305703639984
+              },
+              {
+                "r90_pixels": 123.79418182373047,
+                "border_8px_mass_fraction": 0.04696916788816452
+              },
+              {
+                "r90_pixels": 124.45883178710938,
+                "border_8px_mass_fraction": 0.047165606170892715
+              },
+              {
+                "r90_pixels": 128.08200073242188,
+                "border_8px_mass_fraction": 0.0567069873213768
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 124.90396118164062,
+                "border_8px_mass_fraction": 0.04299737140536308
+              },
+              {
+                "r90_pixels": 117.51595306396484,
+                "border_8px_mass_fraction": 0.03290678560733795
+              },
+              {
+                "r90_pixels": 114.4770736694336,
+                "border_8px_mass_fraction": 0.030503395944833755
+              },
+              {
+                "r90_pixels": 116.90166473388672,
+                "border_8px_mass_fraction": 0.0336473286151886
+              }
+            ]
+          },
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 109.2748794555664,
+                "border_8px_mass_fraction": 0.0339784249663353
+              },
+              {
+                "r90_pixels": 123.06502532958984,
+                "border_8px_mass_fraction": 0.04342170059680939
+              },
+              {
+                "r90_pixels": 128.968994140625,
+                "border_8px_mass_fraction": 0.05680825188755989
+              },
+              {
+                "r90_pixels": 124.90796661376953,
+                "border_8px_mass_fraction": 0.046183791011571884
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 113.53413391113281,
+                "border_8px_mass_fraction": 0.029392428696155548
+              },
+              {
+                "r90_pixels": 115.95257568359375,
+                "border_8px_mass_fraction": 0.03245825693011284
+              },
+              {
+                "r90_pixels": 125.39936065673828,
+                "border_8px_mass_fraction": 0.04795336350798607
+              },
+              {
+                "r90_pixels": 127.76932525634766,
+                "border_8px_mass_fraction": 0.054627925157547
+              }
+            ]
+          },
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 115.26057434082031,
+                "border_8px_mass_fraction": 0.04608564451336861
+              },
+              {
+                "r90_pixels": 128.3783416748047,
+                "border_8px_mass_fraction": 0.06062283739447594
+              },
+              {
+                "r90_pixels": 127.09445190429688,
+                "border_8px_mass_fraction": 0.052658163011074066
+              },
+              {
+                "r90_pixels": 128.4445343017578,
+                "border_8px_mass_fraction": 0.056363824754953384
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 122.4132308959961,
+                "border_8px_mass_fraction": 0.03740334510803223
+              },
+              {
+                "r90_pixels": 126.81088256835938,
+                "border_8px_mass_fraction": 0.05005447939038277
+              },
+              {
+                "r90_pixels": 126.3210220336914,
+                "border_8px_mass_fraction": 0.05047735944390297
+              },
+              {
+                "r90_pixels": 127.01181030273438,
+                "border_8px_mass_fraction": 0.0520416758954525
+              }
+            ]
+          },
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 113.43721008300781,
+                "border_8px_mass_fraction": 0.03762907162308693
+              },
+              {
+                "r90_pixels": 129.4179229736328,
+                "border_8px_mass_fraction": 0.05915403366088867
+              },
+              {
+                "r90_pixels": 129.4179229736328,
+                "border_8px_mass_fraction": 0.058060407638549805
+              },
+              {
+                "r90_pixels": 128.84486389160156,
+                "border_8px_mass_fraction": 0.05735883116722107
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 120.03749084472656,
+                "border_8px_mass_fraction": 0.037291575223207474
+              },
+              {
+                "r90_pixels": 127.098388671875,
+                "border_8px_mass_fraction": 0.04752925783395767
+              },
+              {
+                "r90_pixels": 124.32618713378906,
+                "border_8px_mass_fraction": 0.04439862444996834
+              },
+              {
+                "r90_pixels": 125.31958770751953,
+                "border_8px_mass_fraction": 0.048125166445970535
+              }
+            ]
+          },
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 117.27745056152344,
+                "border_8px_mass_fraction": 0.05133502930402756
+              },
+              {
+                "r90_pixels": 127.95311737060547,
+                "border_8px_mass_fraction": 0.06167345121502876
+              },
+              {
+                "r90_pixels": 129.5569305419922,
+                "border_8px_mass_fraction": 0.060340385884046555
+              },
+              {
+                "r90_pixels": 119.364990234375,
+                "border_8px_mass_fraction": 0.038360532373189926
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 135.0037078857422,
+                "border_8px_mass_fraction": 0.06575936079025269
+              },
+              {
+                "r90_pixels": 127.098388671875,
+                "border_8px_mass_fraction": 0.049444906413555145
+              },
+              {
+                "r90_pixels": 128.4562225341797,
+                "border_8px_mass_fraction": 0.05707189068198204
+              },
+              {
+                "r90_pixels": 126.57408905029297,
+                "border_8px_mass_fraction": 0.04982480779290199
+              }
+            ]
+          },
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 115.26057434082031,
+                "border_8px_mass_fraction": 0.042308393865823746
+              },
+              {
+                "r90_pixels": 125.89678192138672,
+                "border_8px_mass_fraction": 0.05049919709563255
+              },
+              {
+                "r90_pixels": 127.03543090820312,
+                "border_8px_mass_fraction": 0.05199328437447548
+              },
+              {
+                "r90_pixels": 117.39250183105469,
+                "border_8px_mass_fraction": 0.03444470465183258
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 119.43617248535156,
+                "border_8px_mass_fraction": 0.033568885177373886
+              },
+              {
+                "r90_pixels": 118.82760620117188,
+                "border_8px_mass_fraction": 0.03418002277612686
+              },
+              {
+                "r90_pixels": 127.34991455078125,
+                "border_8px_mass_fraction": 0.05132098123431206
+              },
+              {
+                "r90_pixels": 135.0,
+                "border_8px_mass_fraction": 0.07723654806613922
+              }
+            ]
+          },
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 117.443603515625,
+                "border_8px_mass_fraction": 0.050941452383995056
+              },
+              {
+                "r90_pixels": 125.41929626464844,
+                "border_8px_mass_fraction": 0.051075853407382965
+              },
+              {
+                "r90_pixels": 122.12288665771484,
+                "border_8px_mass_fraction": 0.042447779327631
+              },
+              {
+                "r90_pixels": 123.06908416748047,
+                "border_8px_mass_fraction": 0.0441645123064518
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 119.23086547851562,
+                "border_8px_mass_fraction": 0.04020367190241814
+              },
+              {
+                "r90_pixels": 119.364990234375,
+                "border_8px_mass_fraction": 0.038221921771764755
+              },
+              {
+                "r90_pixels": 125.01599884033203,
+                "border_8px_mass_fraction": 0.049340903759002686
+              },
+              {
+                "r90_pixels": 128.7633514404297,
+                "border_8px_mass_fraction": 0.058917075395584106
+              }
+            ]
+          },
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 116.10340118408203,
+                "border_8px_mass_fraction": 0.045040715485811234
+              },
+              {
+                "r90_pixels": 122.09013366699219,
+                "border_8px_mass_fraction": 0.04280301555991173
+              },
+              {
+                "r90_pixels": 124.06449890136719,
+                "border_8px_mass_fraction": 0.0441771000623703
+              },
+              {
+                "r90_pixels": 120.21646881103516,
+                "border_8px_mass_fraction": 0.03776300325989723
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 118.59595489501953,
+                "border_8px_mass_fraction": 0.03391050547361374
+              },
+              {
+                "r90_pixels": 120.91732788085938,
+                "border_8px_mass_fraction": 0.03897916525602341
+              },
+              {
+                "r90_pixels": 124.32618713378906,
+                "border_8px_mass_fraction": 0.046662818640470505
+              },
+              {
+                "r90_pixels": 125.60254669189453,
+                "border_8px_mass_fraction": 0.05256615951657295
+              }
+            ]
+          },
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 117.0,
+                "border_8px_mass_fraction": 0.04586634784936905
+              },
+              {
+                "r90_pixels": 129.61866760253906,
+                "border_8px_mass_fraction": 0.061367735266685486
+              },
+              {
+                "r90_pixels": 125.57467651367188,
+                "border_8px_mass_fraction": 0.04595695436000824
+              },
+              {
+                "r90_pixels": 123.42204284667969,
+                "border_8px_mass_fraction": 0.03888796269893646
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 123.49089050292969,
+                "border_8px_mass_fraction": 0.037975337356328964
+              },
+              {
+                "r90_pixels": 125.2397689819336,
+                "border_8px_mass_fraction": 0.0461261086165905
+              },
+              {
+                "r90_pixels": 125.01599884033203,
+                "border_8px_mass_fraction": 0.04986640065908432
+              },
+              {
+                "r90_pixels": 131.60546875,
+                "border_8px_mass_fraction": 0.07341356575489044
+              }
+            ]
+          },
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 118.51160430908203,
+                "border_8px_mass_fraction": 0.049953680485486984
+              },
+              {
+                "r90_pixels": 130.249755859375,
+                "border_8px_mass_fraction": 0.06230460852384567
+              },
+              {
+                "r90_pixels": 128.16004943847656,
+                "border_8px_mass_fraction": 0.048647645860910416
+              },
+              {
+                "r90_pixels": 123.40583801269531,
+                "border_8px_mass_fraction": 0.04384608194231987
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 128.8099365234375,
+                "border_8px_mass_fraction": 0.04855397343635559
+              },
+              {
+                "r90_pixels": 127.4754867553711,
+                "border_8px_mass_fraction": 0.048466574400663376
+              },
+              {
+                "r90_pixels": 124.81185913085938,
+                "border_8px_mass_fraction": 0.04506886005401611
+              },
+              {
+                "r90_pixels": 130.94273376464844,
+                "border_8px_mass_fraction": 0.06180884689092636
+              }
+            ]
+          }
+        ],
+        "mean_r90_pixels": {
+          "student": [
+            115.01088180541993,
+            127.0493782043457,
+            125.49450378417968,
+            121.90975952148438
+          ],
+          "teacher": [
+            122.55053367614747,
+            120.8652416229248,
+            124.9448455810547,
+            126.62521743774414
+          ]
+        }
+      },
+      "derain": {
+        "per_image": [
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 118.82760620117188,
+                "border_8px_mass_fraction": 0.04505643993616104
+              },
+              {
+                "r90_pixels": 121.67169189453125,
+                "border_8px_mass_fraction": 0.03743119165301323
+              },
+              {
+                "r90_pixels": 125.93649291992188,
+                "border_8px_mass_fraction": 0.046217165887355804
+              },
+              {
+                "r90_pixels": 122.5887451171875,
+                "border_8px_mass_fraction": 0.039462391287088394
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 125.31958770751953,
+                "border_8px_mass_fraction": 0.03912414610385895
+              },
+              {
+                "r90_pixels": 124.32618713378906,
+                "border_8px_mass_fraction": 0.04158775880932808
+              },
+              {
+                "r90_pixels": 125.78155517578125,
+                "border_8px_mass_fraction": 0.04242715612053871
+              },
+              {
+                "r90_pixels": 121.03718566894531,
+                "border_8px_mass_fraction": 0.03741007670760155
+              }
+            ]
+          },
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 112.75193786621094,
+                "border_8px_mass_fraction": 0.03376982361078262
+              },
+              {
+                "r90_pixels": 114.28472900390625,
+                "border_8px_mass_fraction": 0.029696250334382057
+              },
+              {
+                "r90_pixels": 114.17967987060547,
+                "border_8px_mass_fraction": 0.0300421342253685
+              },
+              {
+                "r90_pixels": 113.29607391357422,
+                "border_8px_mass_fraction": 0.029125919565558434
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 125.51493835449219,
+                "border_8px_mass_fraction": 0.04338363930583
+              },
+              {
+                "r90_pixels": 113.70136260986328,
+                "border_8px_mass_fraction": 0.027370408177375793
+              },
+              {
+                "r90_pixels": 117.88553619384766,
+                "border_8px_mass_fraction": 0.032331131398677826
+              },
+              {
+                "r90_pixels": 109.83624267578125,
+                "border_8px_mass_fraction": 0.026374327018857002
+              }
+            ]
+          },
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 119.10079956054688,
+                "border_8px_mass_fraction": 0.043208107352256775
+              },
+              {
+                "r90_pixels": 127.31849670410156,
+                "border_8px_mass_fraction": 0.04632779583334923
+              },
+              {
+                "r90_pixels": 119.85408020019531,
+                "border_8px_mass_fraction": 0.034162186086177826
+              },
+              {
+                "r90_pixels": 124.91997528076172,
+                "border_8px_mass_fraction": 0.04045413061976433
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 127.03543090820312,
+                "border_8px_mass_fraction": 0.04355268180370331
+              },
+              {
+                "r90_pixels": 124.03628540039062,
+                "border_8px_mass_fraction": 0.03647658973932266
+              },
+              {
+                "r90_pixels": 129.37542724609375,
+                "border_8px_mass_fraction": 0.04829812049865723
+              },
+              {
+                "r90_pixels": 127.56175231933594,
+                "border_8px_mass_fraction": 0.04581964388489723
+              }
+            ]
+          },
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 117.13667297363281,
+                "border_8px_mass_fraction": 0.040943775326013565
+              },
+              {
+                "r90_pixels": 131.54847717285156,
+                "border_8px_mass_fraction": 0.0582803450524807
+              },
+              {
+                "r90_pixels": 128.47178649902344,
+                "border_8px_mass_fraction": 0.049276843667030334
+              },
+              {
+                "r90_pixels": 132.92478942871094,
+                "border_8px_mass_fraction": 0.05776868015527725
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 126.53063201904297,
+                "border_8px_mass_fraction": 0.04114780202507973
+              },
+              {
+                "r90_pixels": 130.81666564941406,
+                "border_8px_mass_fraction": 0.05163886398077011
+              },
+              {
+                "r90_pixels": 127.40486907958984,
+                "border_8px_mass_fraction": 0.046320922672748566
+              },
+              {
+                "r90_pixels": 124.61540985107422,
+                "border_8px_mass_fraction": 0.0409541018307209
+              }
+            ]
+          },
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 115.44696044921875,
+                "border_8px_mass_fraction": 0.04103069379925728
+              },
+              {
+                "r90_pixels": 116.38728332519531,
+                "border_8px_mass_fraction": 0.034763120114803314
+              },
+              {
+                "r90_pixels": 117.61802673339844,
+                "border_8px_mass_fraction": 0.03480208292603493
+              },
+              {
+                "r90_pixels": 113.56495666503906,
+                "border_8px_mass_fraction": 0.030680375173687935
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 121.26417541503906,
+                "border_8px_mass_fraction": 0.03771035373210907
+              },
+              {
+                "r90_pixels": 109.55364227294922,
+                "border_8px_mass_fraction": 0.027700992301106453
+              },
+              {
+                "r90_pixels": 122.78436279296875,
+                "border_8px_mass_fraction": 0.04236578196287155
+              },
+              {
+                "r90_pixels": 114.94781494140625,
+                "border_8px_mass_fraction": 0.03244541212916374
+              }
+            ]
+          },
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 119.10499572753906,
+                "border_8px_mass_fraction": 0.0442076101899147
+              },
+              {
+                "r90_pixels": 122.4948959350586,
+                "border_8px_mass_fraction": 0.04109768196940422
+              },
+              {
+                "r90_pixels": 122.87391662597656,
+                "border_8px_mass_fraction": 0.04241421818733215
+              },
+              {
+                "r90_pixels": 114.69088745117188,
+                "border_8px_mass_fraction": 0.030871987342834473
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 122.78436279296875,
+                "border_8px_mass_fraction": 0.03950897231698036
+              },
+              {
+                "r90_pixels": 118.84864044189453,
+                "border_8px_mass_fraction": 0.03522254526615143
+              },
+              {
+                "r90_pixels": 125.06398010253906,
+                "border_8px_mass_fraction": 0.04733547940850258
+              },
+              {
+                "r90_pixels": 119.941650390625,
+                "border_8px_mass_fraction": 0.03739073872566223
+              }
+            ]
+          },
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 118.0169448852539,
+                "border_8px_mass_fraction": 0.043337173759937286
+              },
+              {
+                "r90_pixels": 124.35433197021484,
+                "border_8px_mass_fraction": 0.046520765870809555
+              },
+              {
+                "r90_pixels": 123.54756164550781,
+                "border_8px_mass_fraction": 0.04480629414319992
+              },
+              {
+                "r90_pixels": 117.34138488769531,
+                "border_8px_mass_fraction": 0.03493097424507141
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 118.60016632080078,
+                "border_8px_mass_fraction": 0.03389687463641167
+              },
+              {
+                "r90_pixels": 118.4609603881836,
+                "border_8px_mass_fraction": 0.03401554003357887
+              },
+              {
+                "r90_pixels": 119.20150756835938,
+                "border_8px_mass_fraction": 0.03673756122589111
+              },
+              {
+                "r90_pixels": 107.62899017333984,
+                "border_8px_mass_fraction": 0.025539465248584747
+              }
+            ]
+          },
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 117.42657470703125,
+                "border_8px_mass_fraction": 0.04259873181581497
+              },
+              {
+                "r90_pixels": 118.06777954101562,
+                "border_8px_mass_fraction": 0.036455556750297546
+              },
+              {
+                "r90_pixels": 121.14866638183594,
+                "border_8px_mass_fraction": 0.040197428315877914
+              },
+              {
+                "r90_pixels": 120.43255615234375,
+                "border_8px_mass_fraction": 0.0377996601164341
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 125.39936065673828,
+                "border_8px_mass_fraction": 0.05121760070323944
+              },
+              {
+                "r90_pixels": 124.57929229736328,
+                "border_8px_mass_fraction": 0.04732891544699669
+              },
+              {
+                "r90_pixels": 126.57408905029297,
+                "border_8px_mass_fraction": 0.0552414134144783
+              },
+              {
+                "r90_pixels": 120.10411834716797,
+                "border_8px_mass_fraction": 0.04021069407463074
+              }
+            ]
+          },
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 121.03718566894531,
+                "border_8px_mass_fraction": 0.046777013689279556
+              },
+              {
+                "r90_pixels": 131.48764038085938,
+                "border_8px_mass_fraction": 0.061012301594018936
+              },
+              {
+                "r90_pixels": 127.88275909423828,
+                "border_8px_mass_fraction": 0.048948708921670914
+              },
+              {
+                "r90_pixels": 132.25732421875,
+                "border_8px_mass_fraction": 0.06155335530638695
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 134.33168029785156,
+                "border_8px_mass_fraction": 0.06611938029527664
+              },
+              {
+                "r90_pixels": 128.70509338378906,
+                "border_8px_mass_fraction": 0.05250361189246178
+              },
+              {
+                "r90_pixels": 130.0,
+                "border_8px_mass_fraction": 0.05968455225229263
+              },
+              {
+                "r90_pixels": 122.78843688964844,
+                "border_8px_mass_fraction": 0.042612913995981216
+              }
+            ]
+          },
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 117.63077545166016,
+                "border_8px_mass_fraction": 0.04561410844326019
+              },
+              {
+                "r90_pixels": 123.32882690429688,
+                "border_8px_mass_fraction": 0.04382161423563957
+              },
+              {
+                "r90_pixels": 123.35720825195312,
+                "border_8px_mass_fraction": 0.04553426429629326
+              },
+              {
+                "r90_pixels": 120.066650390625,
+                "border_8px_mass_fraction": 0.037729356437921524
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 118.59595489501953,
+                "border_8px_mass_fraction": 0.031902652233839035
+              },
+              {
+                "r90_pixels": 125.09996032714844,
+                "border_8px_mass_fraction": 0.04629708081483841
+              },
+              {
+                "r90_pixels": 124.57929229736328,
+                "border_8px_mass_fraction": 0.044957030564546585
+              },
+              {
+                "r90_pixels": 121.19818115234375,
+                "border_8px_mass_fraction": 0.03822832927107811
+              }
+            ]
+          },
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 113.1591796875,
+                "border_8px_mass_fraction": 0.035291895270347595
+              },
+              {
+                "r90_pixels": 110.80162811279297,
+                "border_8px_mass_fraction": 0.028341000899672508
+              },
+              {
+                "r90_pixels": 112.37882232666016,
+                "border_8px_mass_fraction": 0.029928432777523994
+              },
+              {
+                "r90_pixels": 93.30059051513672,
+                "border_8px_mass_fraction": 0.01919184997677803
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 118.84864044189453,
+                "border_8px_mass_fraction": 0.032111454755067825
+              },
+              {
+                "r90_pixels": 111.6646728515625,
+                "border_8px_mass_fraction": 0.02666645683348179
+              },
+              {
+                "r90_pixels": 110.45361328125,
+                "border_8px_mass_fraction": 0.029609734192490578
+              },
+              {
+                "r90_pixels": 98.73702239990234,
+                "border_8px_mass_fraction": 0.023261824622750282
+              }
+            ]
+          },
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 116.03878784179688,
+                "border_8px_mass_fraction": 0.04075885936617851
+              },
+              {
+                "r90_pixels": 122.38055419921875,
+                "border_8px_mass_fraction": 0.0403374582529068
+              },
+              {
+                "r90_pixels": 118.2708740234375,
+                "border_8px_mass_fraction": 0.03505851700901985
+              },
+              {
+                "r90_pixels": 108.85311126708984,
+                "border_8px_mass_fraction": 0.025719327852129936
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 123.9072265625,
+                "border_8px_mass_fraction": 0.04296892508864403
+              },
+              {
+                "r90_pixels": 115.5724868774414,
+                "border_8px_mass_fraction": 0.03135765716433525
+              },
+              {
+                "r90_pixels": 125.09996032714844,
+                "border_8px_mass_fraction": 0.04941391944885254
+              },
+              {
+                "r90_pixels": 118.2708740234375,
+                "border_8px_mass_fraction": 0.04020494222640991
+              }
+            ]
+          },
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 120.0,
+                "border_8px_mass_fraction": 0.04385173320770264
+              },
+              {
+                "r90_pixels": 118.71394348144531,
+                "border_8px_mass_fraction": 0.03584199398756027
+              },
+              {
+                "r90_pixels": 117.72000885009766,
+                "border_8px_mass_fraction": 0.03386291489005089
+              },
+              {
+                "r90_pixels": 111.2339859008789,
+                "border_8px_mass_fraction": 0.027014048770070076
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 123.40583801269531,
+                "border_8px_mass_fraction": 0.04180263727903366
+              },
+              {
+                "r90_pixels": 110.16805267333984,
+                "border_8px_mass_fraction": 0.026564335450530052
+              },
+              {
+                "r90_pixels": 115.27792358398438,
+                "border_8px_mass_fraction": 0.03224891051650047
+              },
+              {
+                "r90_pixels": 107.70329284667969,
+                "border_8px_mass_fraction": 0.02595200017094612
+              }
+            ]
+          },
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 113.84638977050781,
+                "border_8px_mass_fraction": 0.03555998206138611
+              },
+              {
+                "r90_pixels": 121.01652526855469,
+                "border_8px_mass_fraction": 0.04045245051383972
+              },
+              {
+                "r90_pixels": 115.108642578125,
+                "border_8px_mass_fraction": 0.03344614431262016
+              },
+              {
+                "r90_pixels": 110.30865478515625,
+                "border_8px_mass_fraction": 0.02901642769575119
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 121.7579574584961,
+                "border_8px_mass_fraction": 0.03900676593184471
+              },
+              {
+                "r90_pixels": 120.48651123046875,
+                "border_8px_mass_fraction": 0.03831535205245018
+              },
+              {
+                "r90_pixels": 124.39051055908203,
+                "border_8px_mass_fraction": 0.04493140056729317
+              },
+              {
+                "r90_pixels": 115.31695556640625,
+                "border_8px_mass_fraction": 0.031808022409677505
+              }
+            ]
+          },
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 116.73046112060547,
+                "border_8px_mass_fraction": 0.04229216277599335
+              },
+              {
+                "r90_pixels": 126.28935241699219,
+                "border_8px_mass_fraction": 0.053098928183317184
+              },
+              {
+                "r90_pixels": 119.43617248535156,
+                "border_8px_mass_fraction": 0.03840194270014763
+              },
+              {
+                "r90_pixels": 117.0042724609375,
+                "border_8px_mass_fraction": 0.03470659255981445
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 120.60265350341797,
+                "border_8px_mass_fraction": 0.03989243134856224
+              },
+              {
+                "r90_pixels": 120.28299713134766,
+                "border_8px_mass_fraction": 0.036642592400312424
+              },
+              {
+                "r90_pixels": 121.01652526855469,
+                "border_8px_mass_fraction": 0.041335999965667725
+              },
+              {
+                "r90_pixels": 111.57060241699219,
+                "border_8px_mass_fraction": 0.02931329607963562
+              }
+            ]
+          },
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 117.99152374267578,
+                "border_8px_mass_fraction": 0.03874893859028816
+              },
+              {
+                "r90_pixels": 123.9758071899414,
+                "border_8px_mass_fraction": 0.039043933153152466
+              },
+              {
+                "r90_pixels": 128.5496063232422,
+                "border_8px_mass_fraction": 0.05035076290369034
+              },
+              {
+                "r90_pixels": 123.19902801513672,
+                "border_8px_mass_fraction": 0.037184763699769974
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 125.89678192138672,
+                "border_8px_mass_fraction": 0.03789805248379707
+              },
+              {
+                "r90_pixels": 128.1405487060547,
+                "border_8px_mass_fraction": 0.044253166764974594
+              },
+              {
+                "r90_pixels": 128.16004943847656,
+                "border_8px_mass_fraction": 0.043868716806173325
+              },
+              {
+                "r90_pixels": 121.69634246826172,
+                "border_8px_mass_fraction": 0.035290155559778214
+              }
+            ]
+          },
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 117.88129425048828,
+                "border_8px_mass_fraction": 0.044031862169504166
+              },
+              {
+                "r90_pixels": 122.1024169921875,
+                "border_8px_mass_fraction": 0.041173242032527924
+              },
+              {
+                "r90_pixels": 114.61238861083984,
+                "border_8px_mass_fraction": 0.03043201193213463
+              },
+              {
+                "r90_pixels": 120.92973327636719,
+                "border_8px_mass_fraction": 0.03882896155118942
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 119.8832778930664,
+                "border_8px_mass_fraction": 0.03311058133840561
+              },
+              {
+                "r90_pixels": 116.4001693725586,
+                "border_8px_mass_fraction": 0.030390216037631035
+              },
+              {
+                "r90_pixels": 118.18629455566406,
+                "border_8px_mass_fraction": 0.03406478464603424
+              },
+              {
+                "r90_pixels": 109.04127502441406,
+                "border_8px_mass_fraction": 0.02651567943394184
+              }
+            ]
+          },
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 112.60994720458984,
+                "border_8px_mass_fraction": 0.033958837389945984
+              },
+              {
+                "r90_pixels": 117.90250396728516,
+                "border_8px_mass_fraction": 0.032921675592660904
+              },
+              {
+                "r90_pixels": 98.73702239990234,
+                "border_8px_mass_fraction": 0.020150937139987946
+              },
+              {
+                "r90_pixels": 109.17874908447266,
+                "border_8px_mass_fraction": 0.02700190804898739
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 100.80674743652344,
+                "border_8px_mass_fraction": 0.019047606736421585
+              },
+              {
+                "r90_pixels": 110.47624206542969,
+                "border_8px_mass_fraction": 0.026018045842647552
+              },
+              {
+                "r90_pixels": 116.92733001708984,
+                "border_8px_mass_fraction": 0.032835353165864944
+              },
+              {
+                "r90_pixels": 107.33592224121094,
+                "border_8px_mass_fraction": 0.02474774792790413
+              }
+            ]
+          },
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 120.76837158203125,
+                "border_8px_mass_fraction": 0.04551813006401062
+              },
+              {
+                "r90_pixels": 126.92123413085938,
+                "border_8px_mass_fraction": 0.052112799137830734
+              },
+              {
+                "r90_pixels": 122.09013366699219,
+                "border_8px_mass_fraction": 0.04026702791452408
+              },
+              {
+                "r90_pixels": 114.75626373291016,
+                "border_8px_mass_fraction": 0.031710486859083176
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 116.5203857421875,
+                "border_8px_mass_fraction": 0.0321773923933506
+              },
+              {
+                "r90_pixels": 123.30855560302734,
+                "border_8px_mass_fraction": 0.041909102350473404
+              },
+              {
+                "r90_pixels": 124.80785369873047,
+                "border_8px_mass_fraction": 0.045556724071502686
+              },
+              {
+                "r90_pixels": 118.2708740234375,
+                "border_8px_mass_fraction": 0.035394087433815
+              }
+            ]
+          },
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 120.6150894165039,
+                "border_8px_mass_fraction": 0.0522414967417717
+              },
+              {
+                "r90_pixels": 123.40583801269531,
+                "border_8px_mass_fraction": 0.04422469437122345
+              },
+              {
+                "r90_pixels": 124.03628540039062,
+                "border_8px_mass_fraction": 0.04492767155170441
+              },
+              {
+                "r90_pixels": 124.25779724121094,
+                "border_8px_mass_fraction": 0.044271428138017654
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 125.39936065673828,
+                "border_8px_mass_fraction": 0.04260953888297081
+              },
+              {
+                "r90_pixels": 119.2182846069336,
+                "border_8px_mass_fraction": 0.03520094230771065
+              },
+              {
+                "r90_pixels": 117.38824462890625,
+                "border_8px_mass_fraction": 0.03332793340086937
+              },
+              {
+                "r90_pixels": 109.20164489746094,
+                "border_8px_mass_fraction": 0.026971349492669106
+              }
+            ]
+          }
+        ],
+        "mean_r90_pixels": {
+          "student": [
+            117.3060749053955,
+            122.22269783020019,
+            119.79050674438477,
+            117.25527648925781
+          ],
+          "teacher": [
+            122.1202579498291,
+            119.69233055114746,
+            122.51794624328613,
+            115.34022941589356
+          ]
+        }
+      },
+      "dehaze": {
+        "per_image": [
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 123.8466796875,
+                "border_8px_mass_fraction": 0.055601831525564194
+              },
+              {
+                "r90_pixels": 122.05326843261719,
+                "border_8px_mass_fraction": 0.04895377159118652
+              },
+              {
+                "r90_pixels": 120.5985107421875,
+                "border_8px_mass_fraction": 0.042701348662376404
+              },
+              {
+                "r90_pixels": 127.0157470703125,
+                "border_8px_mass_fraction": 0.06245361268520355
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 129.9576873779297,
+                "border_8px_mass_fraction": 0.05287313833832741
+              },
+              {
+                "r90_pixels": 130.29965209960938,
+                "border_8px_mass_fraction": 0.05396666005253792
+              },
+              {
+                "r90_pixels": 136.00367736816406,
+                "border_8px_mass_fraction": 0.07159952819347382
+              },
+              {
+                "r90_pixels": 130.0,
+                "border_8px_mass_fraction": 0.052577704191207886
+              }
+            ]
+          },
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 117.4776611328125,
+                "border_8px_mass_fraction": 0.04131368547677994
+              },
+              {
+                "r90_pixels": 122.14745330810547,
+                "border_8px_mass_fraction": 0.04682064428925514
+              },
+              {
+                "r90_pixels": 119.10499572753906,
+                "border_8px_mass_fraction": 0.03990888595581055
+              },
+              {
+                "r90_pixels": 126.40016174316406,
+                "border_8px_mass_fraction": 0.05749661847949028
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 121.67169189453125,
+                "border_8px_mass_fraction": 0.03727954253554344
+              },
+              {
+                "r90_pixels": 126.84636688232422,
+                "border_8px_mass_fraction": 0.046186383813619614
+              },
+              {
+                "r90_pixels": 136.05880737304688,
+                "border_8px_mass_fraction": 0.07020238786935806
+              },
+              {
+                "r90_pixels": 132.3782501220703,
+                "border_8px_mass_fraction": 0.05868609622120857
+              }
+            ]
+          },
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 124.90796661376953,
+                "border_8px_mass_fraction": 0.05530394986271858
+              },
+              {
+                "r90_pixels": 126.90547943115234,
+                "border_8px_mass_fraction": 0.05349822714924812
+              },
+              {
+                "r90_pixels": 122.34786224365234,
+                "border_8px_mass_fraction": 0.039823394268751144
+              },
+              {
+                "r90_pixels": 130.3610382080078,
+                "border_8px_mass_fraction": 0.05994994193315506
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 123.56779479980469,
+                "border_8px_mass_fraction": 0.04417439177632332
+              },
+              {
+                "r90_pixels": 127.12985229492188,
+                "border_8px_mass_fraction": 0.05715817213058472
+              },
+              {
+                "r90_pixels": 130.249755859375,
+                "border_8px_mass_fraction": 0.06862440705299377
+              },
+              {
+                "r90_pixels": 130.50669860839844,
+                "border_8px_mass_fraction": 0.06995980441570282
+              }
+            ]
+          },
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 114.98260498046875,
+                "border_8px_mass_fraction": 0.03638700768351555
+              },
+              {
+                "r90_pixels": 117.66053009033203,
+                "border_8px_mass_fraction": 0.03306816145777702
+              },
+              {
+                "r90_pixels": 107.91200256347656,
+                "border_8px_mass_fraction": 0.024234069511294365
+              },
+              {
+                "r90_pixels": 123.3693618774414,
+                "border_8px_mass_fraction": 0.04461827129125595
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 115.55085754394531,
+                "border_8px_mass_fraction": 0.027015332132577896
+              },
+              {
+                "r90_pixels": 125.09996032714844,
+                "border_8px_mass_fraction": 0.04147868975996971
+              },
+              {
+                "r90_pixels": 128.03515625,
+                "border_8px_mass_fraction": 0.05240555480122566
+              },
+              {
+                "r90_pixels": 130.81666564941406,
+                "border_8px_mass_fraction": 0.060582634061574936
+              }
+            ]
+          },
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 120.70211029052734,
+                "border_8px_mass_fraction": 0.04802064225077629
+              },
+              {
+                "r90_pixels": 124.66354370117188,
+                "border_8px_mass_fraction": 0.04987715557217598
+              },
+              {
+                "r90_pixels": 122.00409698486328,
+                "border_8px_mass_fraction": 0.04089334234595299
+              },
+              {
+                "r90_pixels": 133.12400817871094,
+                "border_8px_mass_fraction": 0.06872620433568954
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 124.06449890136719,
+                "border_8px_mass_fraction": 0.04098230600357056
+              },
+              {
+                "r90_pixels": 131.7649383544922,
+                "border_8px_mass_fraction": 0.06141017749905586
+              },
+              {
+                "r90_pixels": 136.12493896484375,
+                "border_8px_mass_fraction": 0.07337410002946854
+              },
+              {
+                "r90_pixels": 129.031005859375,
+                "border_8px_mass_fraction": 0.054431334137916565
+              }
+            ]
+          },
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 118.59595489501953,
+                "border_8px_mass_fraction": 0.045651234686374664
+              },
+              {
+                "r90_pixels": 127.098388671875,
+                "border_8px_mass_fraction": 0.05464530363678932
+              },
+              {
+                "r90_pixels": 123.40583801269531,
+                "border_8px_mass_fraction": 0.04833950102329254
+              },
+              {
+                "r90_pixels": 122.53978729248047,
+                "border_8px_mass_fraction": 0.047910235822200775
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 125.31958770751953,
+                "border_8px_mass_fraction": 0.04598323255777359
+              },
+              {
+                "r90_pixels": 140.16062927246094,
+                "border_8px_mass_fraction": 0.0742928683757782
+              },
+              {
+                "r90_pixels": 147.32276916503906,
+                "border_8px_mass_fraction": 0.1022234708070755
+              },
+              {
+                "r90_pixels": 143.17820739746094,
+                "border_8px_mass_fraction": 0.10382388532161713
+              }
+            ]
+          },
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 123.04470825195312,
+                "border_8px_mass_fraction": 0.0504654161632061
+              },
+              {
+                "r90_pixels": 121.01652526855469,
+                "border_8px_mass_fraction": 0.03836042433977127
+              },
+              {
+                "r90_pixels": 121.82774353027344,
+                "border_8px_mass_fraction": 0.04472919553518295
+              },
+              {
+                "r90_pixels": 127.81627655029297,
+                "border_8px_mass_fraction": 0.05525071546435356
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 111.8659896850586,
+                "border_8px_mass_fraction": 0.02802090533077717
+              },
+              {
+                "r90_pixels": 120.76837158203125,
+                "border_8px_mass_fraction": 0.03624032065272331
+              },
+              {
+                "r90_pixels": 128.12884521484375,
+                "border_8px_mass_fraction": 0.048579469323158264
+              },
+              {
+                "r90_pixels": 120.95040130615234,
+                "border_8px_mass_fraction": 0.038804177194833755
+              }
+            ]
+          },
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 116.21101379394531,
+                "border_8px_mass_fraction": 0.03927065432071686
+              },
+              {
+                "r90_pixels": 123.9758071899414,
+                "border_8px_mass_fraction": 0.04862860590219498
+              },
+              {
+                "r90_pixels": 114.28472900390625,
+                "border_8px_mass_fraction": 0.033681634813547134
+              },
+              {
+                "r90_pixels": 121.07848358154297,
+                "border_8px_mass_fraction": 0.03977383300662041
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 127.00393676757812,
+                "border_8px_mass_fraction": 0.04745280742645264
+              },
+              {
+                "r90_pixels": 122.70289611816406,
+                "border_8px_mass_fraction": 0.04217752069234848
+              },
+              {
+                "r90_pixels": 126.12692260742188,
+                "border_8px_mass_fraction": 0.05080264061689377
+              },
+              {
+                "r90_pixels": 120.10411834716797,
+                "border_8px_mass_fraction": 0.038027599453926086
+              }
+            ]
+          },
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 112.72089385986328,
+                "border_8px_mass_fraction": 0.03461727499961853
+              },
+              {
+                "r90_pixels": 115.43396759033203,
+                "border_8px_mass_fraction": 0.032802022993564606
+              },
+              {
+                "r90_pixels": 114.84336853027344,
+                "border_8px_mass_fraction": 0.03254485875368118
+              },
+              {
+                "r90_pixels": 115.00434875488281,
+                "border_8px_mass_fraction": 0.03385835140943527
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 117.15374755859375,
+                "border_8px_mass_fraction": 0.03174076974391937
+              },
+              {
+                "r90_pixels": 121.75385284423828,
+                "border_8px_mass_fraction": 0.036837778985500336
+              },
+              {
+                "r90_pixels": 124.27791595458984,
+                "border_8px_mass_fraction": 0.0419282466173172
+              },
+              {
+                "r90_pixels": 119.2518310546875,
+                "border_8px_mass_fraction": 0.034221161156892776
+              }
+            ]
+          },
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 119.41942596435547,
+                "border_8px_mass_fraction": 0.04521583393216133
+              },
+              {
+                "r90_pixels": 127.42448425292969,
+                "border_8px_mass_fraction": 0.056922029703855515
+              },
+              {
+                "r90_pixels": 126.64912414550781,
+                "border_8px_mass_fraction": 0.05530441179871559
+              },
+              {
+                "r90_pixels": 130.41856384277344,
+                "border_8px_mass_fraction": 0.06971146166324615
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 119.40267944335938,
+                "border_8px_mass_fraction": 0.03347313031554222
+              },
+              {
+                "r90_pixels": 124.03628540039062,
+                "border_8px_mass_fraction": 0.04235885664820671
+              },
+              {
+                "r90_pixels": 147.0850067138672,
+                "border_8px_mass_fraction": 0.11232373863458633
+              },
+              {
+                "r90_pixels": 131.2097625732422,
+                "border_8px_mass_fraction": 0.05284401774406433
+              }
+            ]
+          },
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 118.60016632080078,
+                "border_8px_mass_fraction": 0.03795061632990837
+              },
+              {
+                "r90_pixels": 124.01612854003906,
+                "border_8px_mass_fraction": 0.04365572705864906
+              },
+              {
+                "r90_pixels": 114.58621215820312,
+                "border_8px_mass_fraction": 0.0316653698682785
+              },
+              {
+                "r90_pixels": 123.00406646728516,
+                "border_8px_mass_fraction": 0.04162564501166344
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 124.47087860107422,
+                "border_8px_mass_fraction": 0.039376597851514816
+              },
+              {
+                "r90_pixels": 136.821044921875,
+                "border_8px_mass_fraction": 0.07462325692176819
+              },
+              {
+                "r90_pixels": 128.88754272460938,
+                "border_8px_mass_fraction": 0.04998223856091499
+              },
+              {
+                "r90_pixels": 126.1784439086914,
+                "border_8px_mass_fraction": 0.04666835814714432
+              }
+            ]
+          },
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 119.40686798095703,
+                "border_8px_mass_fraction": 0.041716333478689194
+              },
+              {
+                "r90_pixels": 128.39002990722656,
+                "border_8px_mass_fraction": 0.050000641494989395
+              },
+              {
+                "r90_pixels": 118.96638488769531,
+                "border_8px_mass_fraction": 0.03317776694893837
+              },
+              {
+                "r90_pixels": 134.82582092285156,
+                "border_8px_mass_fraction": 0.05799815431237221
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 126.82270812988281,
+                "border_8px_mass_fraction": 0.04563318192958832
+              },
+              {
+                "r90_pixels": 129.8653106689453,
+                "border_8px_mass_fraction": 0.04612913355231285
+              },
+              {
+                "r90_pixels": 135.60235595703125,
+                "border_8px_mass_fraction": 0.06918027251958847
+              },
+              {
+                "r90_pixels": 134.30189514160156,
+                "border_8px_mass_fraction": 0.05992277339100838
+              }
+            ]
+          },
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 119.10499572753906,
+                "border_8px_mass_fraction": 0.04379447177052498
+              },
+              {
+                "r90_pixels": 123.35720825195312,
+                "border_8px_mass_fraction": 0.05347984656691551
+              },
+              {
+                "r90_pixels": 121.14866638183594,
+                "border_8px_mass_fraction": 0.041268084198236465
+              },
+              {
+                "r90_pixels": 120.74767303466797,
+                "border_8px_mass_fraction": 0.042874179780483246
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 123.04470825195312,
+                "border_8px_mass_fraction": 0.03926301375031471
+              },
+              {
+                "r90_pixels": 143.2096405029297,
+                "border_8px_mass_fraction": 0.08325056731700897
+              },
+              {
+                "r90_pixels": 127.12198638916016,
+                "border_8px_mass_fraction": 0.04860970005393028
+              },
+              {
+                "r90_pixels": 129.63409423828125,
+                "border_8px_mass_fraction": 0.05340348556637764
+              }
+            ]
+          },
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 119.364990234375,
+                "border_8px_mass_fraction": 0.040300000458955765
+              },
+              {
+                "r90_pixels": 124.33824920654297,
+                "border_8px_mass_fraction": 0.045514799654483795
+              },
+              {
+                "r90_pixels": 121.59358215332031,
+                "border_8px_mass_fraction": 0.04209674522280693
+              },
+              {
+                "r90_pixels": 132.8231964111328,
+                "border_8px_mass_fraction": 0.06742639094591141
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 120.60265350341797,
+                "border_8px_mass_fraction": 0.03601238876581192
+              },
+              {
+                "r90_pixels": 129.24781799316406,
+                "border_8px_mass_fraction": 0.05902004614472389
+              },
+              {
+                "r90_pixels": 138.13037109375,
+                "border_8px_mass_fraction": 0.09085594862699509
+              },
+              {
+                "r90_pixels": 135.41787719726562,
+                "border_8px_mass_fraction": 0.07282556593418121
+              }
+            ]
+          },
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 118.2708740234375,
+                "border_8px_mass_fraction": 0.042713671922683716
+              },
+              {
+                "r90_pixels": 125.19584655761719,
+                "border_8px_mass_fraction": 0.0435052327811718
+              },
+              {
+                "r90_pixels": 128.06248474121094,
+                "border_8px_mass_fraction": 0.045899808406829834
+              },
+              {
+                "r90_pixels": 135.1480712890625,
+                "border_8px_mass_fraction": 0.07215739786624908
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 121.8072280883789,
+                "border_8px_mass_fraction": 0.03417642042040825
+              },
+              {
+                "r90_pixels": 126.00396728515625,
+                "border_8px_mass_fraction": 0.04259292781352997
+              },
+              {
+                "r90_pixels": 130.96946716308594,
+                "border_8px_mass_fraction": 0.05741913244128227
+              },
+              {
+                "r90_pixels": 120.26637268066406,
+                "border_8px_mass_fraction": 0.03481968492269516
+              }
+            ]
+          },
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 118.1524429321289,
+                "border_8px_mass_fraction": 0.041665658354759216
+              },
+              {
+                "r90_pixels": 131.2097625732422,
+                "border_8px_mass_fraction": 0.08314693719148636
+              },
+              {
+                "r90_pixels": 126.19429779052734,
+                "border_8px_mass_fraction": 0.06260892003774643
+              },
+              {
+                "r90_pixels": 139.01438903808594,
+                "border_8px_mass_fraction": 0.11419118940830231
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 130.91983032226562,
+                "border_8px_mass_fraction": 0.053170155733823776
+              },
+              {
+                "r90_pixels": 136.88316345214844,
+                "border_8px_mass_fraction": 0.07754113525152206
+              },
+              {
+                "r90_pixels": 133.54400634765625,
+                "border_8px_mass_fraction": 0.07286088913679123
+              },
+              {
+                "r90_pixels": 129.76902770996094,
+                "border_8px_mass_fraction": 0.058389708399772644
+              }
+            ]
+          },
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 114.2716064453125,
+                "border_8px_mass_fraction": 0.037681419402360916
+              },
+              {
+                "r90_pixels": 118.4609603881836,
+                "border_8px_mass_fraction": 0.039576198905706406
+              },
+              {
+                "r90_pixels": 116.70903778076172,
+                "border_8px_mass_fraction": 0.03869404271245003
+              },
+              {
+                "r90_pixels": 128.7982940673828,
+                "border_8px_mass_fraction": 0.058505233377218246
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 123.22743225097656,
+                "border_8px_mass_fraction": 0.04629557579755783
+              },
+              {
+                "r90_pixels": 122.78843688964844,
+                "border_8px_mass_fraction": 0.04270396754145622
+              },
+              {
+                "r90_pixels": 123.43419647216797,
+                "border_8px_mass_fraction": 0.047197502106428146
+              },
+              {
+                "r90_pixels": 121.07848358154297,
+                "border_8px_mass_fraction": 0.04023325815796852
+              }
+            ]
+          },
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 121.14866638183594,
+                "border_8px_mass_fraction": 0.042834434658288956
+              },
+              {
+                "r90_pixels": 125.87295532226562,
+                "border_8px_mass_fraction": 0.046963538974523544
+              },
+              {
+                "r90_pixels": 123.10971069335938,
+                "border_8px_mass_fraction": 0.04053430259227753
+              },
+              {
+                "r90_pixels": 127.90621185302734,
+                "border_8px_mass_fraction": 0.05233794078230858
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 123.10971069335938,
+                "border_8px_mass_fraction": 0.04039784148335457
+              },
+              {
+                "r90_pixels": 134.08206176757812,
+                "border_8px_mass_fraction": 0.06704284250736237
+              },
+              {
+                "r90_pixels": 128.7982940673828,
+                "border_8px_mass_fraction": 0.054947178810834885
+              },
+              {
+                "r90_pixels": 123.8466796875,
+                "border_8px_mass_fraction": 0.045000866055488586
+              }
+            ]
+          },
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 115.80155181884766,
+                "border_8px_mass_fraction": 0.038472969084978104
+              },
+              {
+                "r90_pixels": 118.37651824951172,
+                "border_8px_mass_fraction": 0.039022333920001984
+              },
+              {
+                "r90_pixels": 117.068359375,
+                "border_8px_mass_fraction": 0.03674263879656792
+              },
+              {
+                "r90_pixels": 119.01680755615234,
+                "border_8px_mass_fraction": 0.04351319000124931
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 117.15374755859375,
+                "border_8px_mass_fraction": 0.032956887036561966
+              },
+              {
+                "r90_pixels": 123.30855560302734,
+                "border_8px_mass_fraction": 0.0417158305644989
+              },
+              {
+                "r90_pixels": 139.0863037109375,
+                "border_8px_mass_fraction": 0.08043739944696426
+              },
+              {
+                "r90_pixels": 129.0658721923828,
+                "border_8px_mass_fraction": 0.04846340790390968
+              }
+            ]
+          },
+          {
+            "crop_hw": [
+              256,
+              256
+            ],
+            "student": [
+              {
+                "r90_pixels": 121.03718566894531,
+                "border_8px_mass_fraction": 0.04450509697198868
+              },
+              {
+                "r90_pixels": 123.54756164550781,
+                "border_8px_mass_fraction": 0.04710036516189575
+              },
+              {
+                "r90_pixels": 125.15989685058594,
+                "border_8px_mass_fraction": 0.051355913281440735
+              },
+              {
+                "r90_pixels": 122.0,
+                "border_8px_mass_fraction": 0.0426688976585865
+              }
+            ],
+            "teacher": [
+              {
+                "r90_pixels": 122.9837417602539,
+                "border_8px_mass_fraction": 0.03797125816345215
+              },
+              {
+                "r90_pixels": 128.70509338378906,
+                "border_8px_mass_fraction": 0.053152576088905334
+              },
+              {
+                "r90_pixels": 127.88275909423828,
+                "border_8px_mass_fraction": 0.04958310350775719
+              },
+              {
+                "r90_pixels": 126.37246704101562,
+                "border_8px_mass_fraction": 0.043072350323200226
+              }
+            ]
+          }
+        ],
+        "mean_r90_pixels": {
+          "student": [
+            118.85341835021973,
+            123.55723342895507,
+            120.27884521484376,
+            127.02061538696289
+          ],
+          "teacher": [
+            122.48505554199218,
+            129.07389488220215,
+            132.64355392456054,
+            128.16790771484375
+          ]
+        }
+      }
+    }
+  },
+  "decoder_cost": {
+    "input_shape": [
+      1,
+      3,
+      256,
+      256
+    ],
+    "mac_definition": "Conv2d only: kh*kw*(cin/groups)*cout*Hout*Wout",
+    "stages": [
+      {
+        "stage": 0,
+        "modules": [
+          "ups.0",
+          "decoders.0",
+          "dec_strip"
+        ],
+        "parameters": 855936,
+        "conv2d_macs": 554950656
+      },
+      {
+        "stage": 1,
+        "modules": [
+          "ups.1",
+          "decoders.1"
+        ],
+        "parameters": 209088,
+        "conv2d_macs": 542656512
+      },
+      {
+        "stage": 2,
+        "modules": [
+          "ups.2",
+          "decoders.2",
+          "streak_gates.2"
+        ],
+        "parameters": 59232,
+        "conv2d_macs": 626005632
+      },
+      {
+        "stage": 3,
+        "modules": [
+          "ups.3",
+          "decoders.3",
+          "streak_gates.3"
+        ],
+        "parameters": 15936,
+        "conv2d_macs": 676332960
+      }
+    ]
+  }
+}

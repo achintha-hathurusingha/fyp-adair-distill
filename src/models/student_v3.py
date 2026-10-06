@@ -201,6 +201,16 @@ class StudentV3(nn.Module):
         # (same size, same fuse, same deployed cost, no oriented structure).
         # S3.3 needs both or a win cannot be attributed to orientation.
         reparam_variant: str = "oriented",
+        # S50: InstructIR-style condition block after every encoder and decoder stage,
+        # driven by a task predicted from the input (src/models/task_condition.py).
+        # Default OFF -> no modules built, every existing arm is byte-identical.
+        task_cond: bool = False,
+        task_cond_emb: int = 64,
+        global_dec_sca: bool = False,
+        # Phase-Locked Decoder path (reports/decoder_block/DESIGN.md). Default OFF -> no modules
+        # built, every existing arm is byte-identical. pldb_hidden: stage index -> path width.
+        pldb_stages: list[int] | None = None,
+        pldb_hidden: dict | None = None,
     ) -> None:
         super().__init__()
         enc_blk_nums = enc_blk_nums or [2, 2, 4, 8]
@@ -357,6 +367,19 @@ class StudentV3(nn.Module):
             self.decoders.append(nn.Sequential(
                 *[blk(chan_d, nt, "dec%d" % i) for _ in range(n)]))
 
+        # Phase-Locked Decoder path after the NAFBlock pair of the named stages. A separate
+        # ModuleDict (not a wrapper) so decoders.<i>.0/.1 keep their names and an S48 checkpoint
+        # loads unchanged; the zero-initialised projection makes it the identity at init.
+        self.pldb = None
+        if pldb_stages:
+            from src.models.phase_locked_decoder import PhaseLockedPath
+            hidden = {int(k): int(v) for k, v in (pldb_hidden or {2: 160, 3: 64}).items()}
+            bad = [i for i in pldb_stages if not 0 <= int(i) < len(dec_blk_nums) or int(i) not in hidden]
+            if bad:
+                raise ValueError(f"pldb_stages {bad} out of range or without a pldb_hidden width")
+            self.pldb = nn.ModuleDict({str(int(i)): PhaseLockedPath(decoder_channels[int(i)], hidden[int(i)])
+                                       for i in pldb_stages})
+
         # Global context propagated once into the coarsest decoder stage --
         # haze is a whole-image phenomenon, so the estimate should reach the
         # decoder, not only live at the bottleneck.
@@ -512,6 +535,28 @@ class StudentV3(nn.Module):
             self.reparam_blocks = None
             self.mid_reparam = None
 
+        # S50 task conditioning. Built LAST so that every module above consumes the RNG
+        # exactly as in the control arm: at a fixed seed the shared part of the network
+        # starts identical to S48's, and the condition blocks start as the identity.
+        self.task_encoder = None
+        self.enc_cond = self.dec_cond = None
+        if task_cond:
+            from src.models.task_condition import TaskConditionBlock, TaskEncoder
+            self.task_encoder = TaskEncoder(img_channels, n_tasks=3, emb_dim=task_cond_emb)
+            self.enc_cond = nn.ModuleList(
+                TaskConditionBlock(blk(width * 2 ** i, stage_norm(i, n_stages, decoder=False)),
+                                   width * 2 ** i, task_cond_emb)
+                for i in range(n_stages))
+            self.dec_cond = nn.ModuleList(
+                TaskConditionBlock(blk(c, stage_norm(i, len(dec_blk_nums), decoder=True)),
+                                   c, task_cond_emb)
+                for i, c in enumerate(decoder_channels))
+
+        self.global_dec_sca = None
+        if global_dec_sca:
+            from src.models.global_dec_sca import GlobalDecoderSCA
+            self.global_dec_sca = GlobalDecoderSCA(chan, decoder_channels)
+
         # Confirm the names actually took effect: every block in a named stage must
         # have been built as MDTA. A mismatch means a code path (e.g. a replaced
         # middle stack) bypassed `blk()` and the arm would not be testing MDTA.
@@ -533,9 +578,16 @@ class StudentV3(nn.Module):
         else:
             x = self.intro(inp)
 
+        task_e = None
+        if self.task_encoder is not None:
+            logits, task_e = self.task_encoder(inp)
+            self.last_degradation_logits = logits
+
         skips = []
         for _ei, (enc, down) in enumerate(zip(self.encoders, self.downs)):
             x = enc(x)
+            if task_e is not None:
+                x = self.enc_cond[_ei](x, task_e)
             if self.task_routing is not None and ("enc%d" % _ei) in self.task_routing:
                 x = self.task_routing["enc%d" % _ei](x)
             skips.append(x)
@@ -549,6 +601,10 @@ class StudentV3(nn.Module):
         if self.mid_reparam is not None:
             x = self.mid_reparam(x)
 
+        global_v = None
+        if self.global_dec_sca is not None:
+            global_v = self.global_dec_sca.descriptor(x)
+
         film_cond = None
         if self.task_film is not None:
             logits, film_cond = self.task_film.classify(x)
@@ -558,6 +614,8 @@ class StudentV3(nn.Module):
             x = up(x)
             x = x + skip
             x = dec(x)
+            if self.pldb is not None and str(i) in self.pldb:
+                x = self.pldb[str(i)](x)
             if i == 0 and self.dec_strip is not None:
                 x = self.dec_strip(x)
             if self.streak_gates is not None and str(i) in self.streak_gates:
@@ -574,6 +632,10 @@ class StudentV3(nn.Module):
                 x = self.task_routing["dec%d" % i](x)
             if self.pafb is not None and ("dec%d" % i) in self.pafb:
                 x = self.pafb["dec%d" % i](x)
+            if self.global_dec_sca is not None:
+                x = self.global_dec_sca(x, global_v, i)
+            if task_e is not None:
+                x = self.dec_cond[i](x, task_e)
 
         x = self.ending(x)
         x = x + inp
@@ -625,6 +687,11 @@ def build_student_v3(cfg: dict, **overrides) -> StudentV3:
         use_global_context=cfg.get("use_global_context", False),
 
         gctx_scales=tuple(cfg.get("gctx_scales", (1, 2, 4))),
+        task_cond=cfg.get("task_cond", False),
+        task_cond_emb=cfg.get("task_cond_emb", 64),
+        global_dec_sca=cfg.get("global_dec_sca", False),
+        pldb_stages=cfg.get("pldb_stages"),
+        pldb_hidden=cfg.get("pldb_hidden"),
     )
     kwargs.update(overrides)
     m = StudentV3(**kwargs)
