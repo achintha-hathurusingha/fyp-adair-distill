@@ -1,0 +1,2 @@
+Agent B, 2026-10-05 01:00: DONE. 25/25 open-weight entries resolved: 17 papers tested (+2 official NAFNet sanity checks), 1 failed (SFAFNet redacted code), 2 Baidu-only, 5 skipped with reasons. 0% left. tested.json + TESTED.md written.
+Harness validated (S11 within 0.001 dB; NAFNet SIDD/GoPro within 0.04 dB); sub-input BSD68 numbers of official NAFNet are genuine AWGN divergence, shown in png/nafnet_official_awgn_divergence.png.

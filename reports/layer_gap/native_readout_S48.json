@@ -1,0 +1,697 @@
+{
+  "model": "S48",
+  "protocol": "First 40 sorted 256x256 centre crops/task, fit 20 images using 512 sampled native-resolution spatial rows/image/stage, test last 20 images on all native stage pixels; target average-pooled to stage resolution. Ridge lambda from diag_decoder.Moments.ridge (0.001 \u00d7 mean centred feature variance). Clean predictions clipped to [0,1]; degradation-layer predictions unbounded.",
+  "tasks": {
+    "derain": {
+      "student": {
+        "intro": {
+          "clean": 26.338247966766357,
+          "layer": 26.355583000183106,
+          "clean_constant": 13.285725784301757,
+          "layer_constant": 25.912677669525145
+        },
+        "enc0": {
+          "clean": 26.07865924835205,
+          "layer": 26.312523746490477,
+          "clean_constant": 13.285949230194092,
+          "layer_constant": 25.924439907073975
+        },
+        "enc1": {
+          "clean": 26.90418119430542,
+          "layer": 28.40191831588745,
+          "clean_constant": 13.525461578369141,
+          "layer_constant": 26.739099311828614
+        },
+        "enc2": {
+          "clean": 27.72519998550415,
+          "layer": 32.503677177429196,
+          "clean_constant": 13.819770097732544,
+          "layer_constant": 28.363781452178955
+        },
+        "enc3": {
+          "clean": 28.11842861175537,
+          "layer": 36.113995456695555,
+          "clean_constant": 14.16826868057251,
+          "layer_constant": 30.557793045043944
+        },
+        "middle": {
+          "clean": 26.275468349456787,
+          "layer": 36.8987868309021,
+          "clean_constant": 14.634972667694091,
+          "layer_constant": 33.15631332397461
+        },
+        "dec0": {
+          "clean": 16.659208297729492,
+          "layer": 32.809396266937256,
+          "clean_constant": 14.168320035934448,
+          "layer_constant": 30.486589241027833
+        },
+        "dec1": {
+          "clean": 19.87892723083496,
+          "layer": 33.364912033081055,
+          "clean_constant": 13.815584897994995,
+          "layer_constant": 28.34334526062012
+        },
+        "dec2": {
+          "clean": 19.475564002990723,
+          "layer": 34.03675394058227,
+          "clean_constant": 13.528044939041138,
+          "layer_constant": 26.741637134552
+        },
+        "dec3": {
+          "clean": 14.227783727645875,
+          "layer": 34.90563316345215,
+          "clean_constant": 13.285702800750732,
+          "layer_constant": 25.945316505432128
+        },
+        "pre_ending": {
+          "clean": 14.203481245040894,
+          "layer": 34.867479133605954,
+          "clean_constant": 13.284360599517822,
+          "layer_constant": 25.88435764312744
+        }
+      },
+      "teacher": {
+        "encoder_level1": {
+          "clean": 25.941753578186034,
+          "layer": 25.861909103393554,
+          "clean_constant": 13.287207126617432,
+          "layer_constant": 25.904984760284425
+        },
+        "encoder_level2": {
+          "clean": 25.1977801322937,
+          "layer": 28.56532516479492,
+          "clean_constant": 13.527502346038819,
+          "layer_constant": 26.783705520629884
+        },
+        "encoder_level3": {
+          "clean": 24.806759738922118,
+          "layer": 30.98505334854126,
+          "clean_constant": 13.815511178970336,
+          "layer_constant": 28.369924449920653
+        },
+        "latent": {
+          "clean": 22.445706176757813,
+          "layer": 32.65151042938233,
+          "clean_constant": 14.167523717880249,
+          "layer_constant": 30.50393533706665
+        },
+        "decoder_level3": {
+          "clean": 20.63001585006714,
+          "layer": 31.30778350830078,
+          "clean_constant": 13.818096780776978,
+          "layer_constant": 28.32165946960449
+        },
+        "decoder_level2": {
+          "clean": 18.947798824310304,
+          "layer": 32.30120296478272,
+          "clean_constant": 13.524600744247437,
+          "layer_constant": 26.767352676391603
+        },
+        "decoder_level1": {
+          "clean": 20.346051502227784,
+          "layer": 34.895905113220216,
+          "clean_constant": 13.286977529525757,
+          "layer_constant": 25.874230194091798
+        },
+        "refinement": {
+          "clean": 13.67975640296936,
+          "layer": 37.7333797454834,
+          "clean_constant": 13.286648511886597,
+          "layer_constant": 25.891477584838867
+        },
+        "fre1": {
+          "clean": 22.227262020111084,
+          "layer": 32.905357360839844,
+          "clean_constant": 14.166077995300293,
+          "layer_constant": 30.552717876434325
+        },
+        "fre2": {
+          "clean": 20.616378211975096,
+          "layer": 31.306338787078857,
+          "clean_constant": 13.819737768173217,
+          "layer_constant": 28.32528781890869
+        },
+        "fre3": {
+          "clean": 18.858677196502686,
+          "layer": 32.2728832244873,
+          "clean_constant": 13.524462032318116,
+          "layer_constant": 26.76134834289551
+        }
+      }
+    },
+    "denoise15": {
+      "student": {
+        "intro": {
+          "clean": 29.832827854156495,
+          "layer": 29.71689100265503,
+          "clean_constant": 12.607307147979736,
+          "layer_constant": 24.84637060165405
+        },
+        "enc0": {
+          "clean": 29.323789501190184,
+          "layer": 29.68739824295044,
+          "clean_constant": 12.60983350276947,
+          "layer_constant": 24.845674133300783
+        },
+        "enc1": {
+          "clean": 31.566947269439698,
+          "layer": 33.04792604446411,
+          "clean_constant": 12.899196100234985,
+          "layer_constant": 30.77911901473999
+        },
+        "enc2": {
+          "clean": 31.497564601898194,
+          "layer": 38.14037094116211,
+          "clean_constant": 13.244731307029724,
+          "layer_constant": 36.53337516784668
+        },
+        "enc3": {
+          "clean": 32.08239336013794,
+          "layer": 43.25852680206299,
+          "clean_constant": 13.670919251441955,
+          "layer_constant": 41.860633277893065
+        },
+        "middle": {
+          "clean": 31.345453357696535,
+          "layer": 47.66540107727051,
+          "clean_constant": 14.277668666839599,
+          "layer_constant": 46.52544174194336
+        },
+        "dec0": {
+          "clean": 18.120856189727782,
+          "layer": 42.357978630065915,
+          "clean_constant": 13.687627267837524,
+          "layer_constant": 41.86994533538818
+        },
+        "dec1": {
+          "clean": 24.103531265258788,
+          "layer": 38.01129417419433,
+          "clean_constant": 13.25098762512207,
+          "layer_constant": 36.53418521881103
+        },
+        "dec2": {
+          "clean": 21.414148139953614,
+          "layer": 32.36965751647949,
+          "clean_constant": 12.902290797233581,
+          "layer_constant": 30.781829261779784
+        },
+        "dec3": {
+          "clean": 15.981024885177613,
+          "layer": 31.281410694122314,
+          "clean_constant": 12.619427251815797,
+          "layer_constant": 24.8463173866272
+        },
+        "pre_ending": {
+          "clean": 16.036007738113405,
+          "layer": 31.27252311706543,
+          "clean_constant": 12.612662982940673,
+          "layer_constant": 24.84640951156616
+        }
+      },
+      "teacher": {
+        "encoder_level1": {
+          "clean": 30.069366645812988,
+          "layer": 30.425391292572023,
+          "clean_constant": 12.608374047279359,
+          "layer_constant": 24.845496273040773
+        },
+        "encoder_level2": {
+          "clean": 30.659446144104002,
+          "layer": 33.53600492477417,
+          "clean_constant": 12.900532436370849,
+          "layer_constant": 30.77884998321533
+        },
+        "encoder_level3": {
+          "clean": 30.910039710998536,
+          "layer": 38.28910961151123,
+          "clean_constant": 13.256765413284302,
+          "layer_constant": 36.53519134521484
+        },
+        "latent": {
+          "clean": 29.24477891921997,
+          "layer": 42.86106567382812,
+          "clean_constant": 13.679765892028808,
+          "layer_constant": 41.87936668395996
+        },
+        "decoder_level3": {
+          "clean": 21.453737449645995,
+          "layer": 37.87985248565674,
+          "clean_constant": 13.241606187820434,
+          "layer_constant": 36.53361511230469
+        },
+        "decoder_level2": {
+          "clean": 19.063360118865965,
+          "layer": 32.37448711395264,
+          "clean_constant": 12.8951810836792,
+          "layer_constant": 30.77877531051636
+        },
+        "decoder_level1": {
+          "clean": 28.03979949951172,
+          "layer": 32.87438039779663,
+          "clean_constant": 12.617752981185912,
+          "layer_constant": 24.846035861968993
+        },
+        "refinement": {
+          "clean": 16.367190504074095,
+          "layer": 32.886723327636716,
+          "clean_constant": 12.613894844055176,
+          "layer_constant": 24.84591112136841
+        },
+        "fre1": {
+          "clean": 28.246428203582763,
+          "layer": 42.82299995422363,
+          "clean_constant": 13.674910163879394,
+          "layer_constant": 41.86749267578125
+        },
+        "fre2": {
+          "clean": 21.242270755767823,
+          "layer": 37.85015316009522,
+          "clean_constant": 13.25133411884308,
+          "layer_constant": 36.536400413513185
+        },
+        "fre3": {
+          "clean": 19.143565464019776,
+          "layer": 32.396175384521484,
+          "clean_constant": 12.899157118797302,
+          "layer_constant": 30.781200218200684
+        }
+      }
+    },
+    "denoise25": {
+      "student": {
+        "intro": {
+          "clean": 26.61964330673218,
+          "layer": 26.45853548049927,
+          "clean_constant": 12.607307147979736,
+          "layer_constant": 20.559123706817626
+        },
+        "enc0": {
+          "clean": 26.519740867614747,
+          "layer": 26.54239673614502,
+          "clean_constant": 12.60983350276947,
+          "layer_constant": 20.55834550857544
+        },
+        "enc1": {
+          "clean": 29.71903600692749,
+          "layer": 29.745613288879394,
+          "clean_constant": 12.899196100234985,
+          "layer_constant": 26.44487590789795
+        },
+        "enc2": {
+          "clean": 31.193804836273195,
+          "layer": 34.45451469421387,
+          "clean_constant": 13.244731307029724,
+          "layer_constant": 32.06602830886841
+        },
+        "enc3": {
+          "clean": 32.27898912429809,
+          "layer": 39.31479053497314,
+          "clean_constant": 13.670919251441955,
+          "layer_constant": 37.09788475036621
+        },
+        "middle": {
+          "clean": 32.29052076339722,
+          "layer": 43.53728199005127,
+          "clean_constant": 14.277668666839599,
+          "layer_constant": 41.28221321105957
+        },
+        "dec0": {
+          "clean": 17.693642711639406,
+          "layer": 38.04473438262939,
+          "clean_constant": 13.687627267837524,
+          "layer_constant": 37.11137161254883
+        },
+        "dec1": {
+          "clean": 24.384928035736085,
+          "layer": 34.12909622192383,
+          "clean_constant": 13.25098762512207,
+          "layer_constant": 32.06767053604126
+        },
+        "dec2": {
+          "clean": 21.172433185577393,
+          "layer": 28.818546485900878,
+          "clean_constant": 12.902290797233581,
+          "layer_constant": 26.44788703918457
+        },
+        "dec3": {
+          "clean": 15.593558263778686,
+          "layer": 28.244201755523683,
+          "clean_constant": 12.619427251815797,
+          "layer_constant": 20.558985805511476
+        },
+        "pre_ending": {
+          "clean": 15.617305326461793,
+          "layer": 28.237841892242432,
+          "clean_constant": 12.612662982940673,
+          "layer_constant": 20.559024333953857
+        }
+      },
+      "teacher": {
+        "encoder_level1": {
+          "clean": 27.164403247833253,
+          "layer": 27.40457468032837,
+          "clean_constant": 12.608374047279359,
+          "layer_constant": 20.558108615875245
+        },
+        "encoder_level2": {
+          "clean": 29.17463607788086,
+          "layer": 30.25484447479248,
+          "clean_constant": 12.900532436370849,
+          "layer_constant": 26.44370307922363
+        },
+        "encoder_level3": {
+          "clean": 31.001042556762695,
+          "layer": 34.48857231140137,
+          "clean_constant": 13.256765413284302,
+          "layer_constant": 32.0695987701416
+        },
+        "latent": {
+          "clean": 30.423498821258544,
+          "layer": 38.85059814453125,
+          "clean_constant": 13.679765892028808,
+          "layer_constant": 37.122860717773435
+        },
+        "decoder_level3": {
+          "clean": 21.449099159240724,
+          "layer": 33.933095169067386,
+          "clean_constant": 13.241606187820434,
+          "layer_constant": 32.06627712249756
+        },
+        "decoder_level2": {
+          "clean": 19.020208072662353,
+          "layer": 28.305691146850585,
+          "clean_constant": 12.8951810836792,
+          "layer_constant": 26.44346227645874
+        },
+        "decoder_level1": {
+          "clean": 27.20110664367676,
+          "layer": 30.15236692428589,
+          "clean_constant": 12.617752981185912,
+          "layer_constant": 20.559172058105467
+        },
+        "refinement": {
+          "clean": 17.08736228942871,
+          "layer": 30.10050764083862,
+          "clean_constant": 12.613894844055176,
+          "layer_constant": 20.558424949645996
+        },
+        "fre1": {
+          "clean": 29.42775077819824,
+          "layer": 38.79380836486816,
+          "clean_constant": 13.674910163879394,
+          "layer_constant": 37.10689468383789
+        },
+        "fre2": {
+          "clean": 21.163618755340575,
+          "layer": 33.88601226806641,
+          "clean_constant": 13.25133411884308,
+          "layer_constant": 32.07043046951294
+        },
+        "fre3": {
+          "clean": 19.08274974822998,
+          "layer": 28.330219078063966,
+          "clean_constant": 12.899157118797302,
+          "layer_constant": 26.44685287475586
+        }
+      }
+    },
+    "denoise50": {
+      "student": {
+        "intro": {
+          "clean": 22.85950288772583,
+          "layer": 22.607403659820555,
+          "clean_constant": 12.607307147979736,
+          "layer_constant": 15.02311305999756
+        },
+        "enc0": {
+          "clean": 22.808793354034425,
+          "layer": 22.66523447036743,
+          "clean_constant": 12.60983350276947,
+          "layer_constant": 15.02130937576294
+        },
+        "enc1": {
+          "clean": 26.04751052856445,
+          "layer": 25.605301284790038,
+          "clean_constant": 12.899196100234985,
+          "layer_constant": 20.783473396301268
+        },
+        "enc2": {
+          "clean": 29.427528858184814,
+          "layer": 29.81893653869629,
+          "clean_constant": 13.244731307029724,
+          "layer_constant": 26.062719535827636
+        },
+        "enc3": {
+          "clean": 31.495584201812743,
+          "layer": 34.24946975708008,
+          "clean_constant": 13.670919251441955,
+          "layer_constant": 30.363018035888672
+        },
+        "middle": {
+          "clean": 32.80014123916626,
+          "layer": 38.51773586273193,
+          "clean_constant": 14.277668666839599,
+          "layer_constant": 33.500115394592285
+        },
+        "dec0": {
+          "clean": 19.289424896240234,
+          "layer": 33.06484975814819,
+          "clean_constant": 13.687627267837524,
+          "layer_constant": 30.383234596252443
+        },
+        "dec1": {
+          "clean": 25.064094829559327,
+          "layer": 29.269035053253173,
+          "clean_constant": 13.25098762512207,
+          "layer_constant": 26.06535110473633
+        },
+        "dec2": {
+          "clean": 20.685363483428954,
+          "layer": 24.39254970550537,
+          "clean_constant": 12.902290797233581,
+          "layer_constant": 20.78779535293579
+        },
+        "dec3": {
+          "clean": 15.673484086990356,
+          "layer": 24.354292392730713,
+          "clean_constant": 12.619427251815797,
+          "layer_constant": 15.022591018676758
+        },
+        "pre_ending": {
+          "clean": 15.660868740081787,
+          "layer": 24.349700927734375,
+          "clean_constant": 12.612662982940673,
+          "layer_constant": 15.022339010238648
+        }
+      },
+      "teacher": {
+        "encoder_level1": {
+          "clean": 23.454040145874025,
+          "layer": 23.666399192810058,
+          "clean_constant": 12.608374047279359,
+          "layer_constant": 15.021252202987672
+        },
+        "encoder_level2": {
+          "clean": 25.93951530456543,
+          "layer": 25.887008285522462,
+          "clean_constant": 12.900532436370849,
+          "layer_constant": 20.78157243728638
+        },
+        "encoder_level3": {
+          "clean": 29.29828815460205,
+          "layer": 29.67468481063843,
+          "clean_constant": 13.256765413284302,
+          "layer_constant": 26.06893539428711
+        },
+        "latent": {
+          "clean": 30.484683322906495,
+          "layer": 33.87278995513916,
+          "clean_constant": 13.679765892028808,
+          "layer_constant": 30.396843433380127
+        },
+        "decoder_level3": {
+          "clean": 21.686180973052977,
+          "layer": 28.921254253387453,
+          "clean_constant": 13.241606187820434,
+          "layer_constant": 26.064000511169432
+        },
+        "decoder_level2": {
+          "clean": 18.843579149246217,
+          "layer": 23.343841648101808,
+          "clean_constant": 12.8951810836792,
+          "layer_constant": 20.7809850692749
+        },
+        "decoder_level1": {
+          "clean": 25.67036428451538,
+          "layer": 26.775738525390626,
+          "clean_constant": 12.617752981185912,
+          "layer_constant": 15.023293924331664
+        },
+        "refinement": {
+          "clean": 19.341049480438233,
+          "layer": 26.681304836273192,
+          "clean_constant": 12.613894844055176,
+          "layer_constant": 15.0213134765625
+        },
+        "fre1": {
+          "clean": 29.83108949661255,
+          "layer": 33.80429210662842,
+          "clean_constant": 13.674910163879394,
+          "layer_constant": 30.373440742492676
+        },
+        "fre2": {
+          "clean": 21.321742439270018,
+          "layer": 28.887942123413087,
+          "clean_constant": 13.25133411884308,
+          "layer_constant": 26.07087297439575
+        },
+        "fre3": {
+          "clean": 18.881493663787843,
+          "layer": 23.364932250976562,
+          "clean_constant": 12.899157118797302,
+          "layer_constant": 20.786104583740233
+        }
+      }
+    },
+    "dehaze": {
+      "student": {
+        "intro": {
+          "clean": 21.11468939781189,
+          "layer": 20.89191942214966,
+          "clean_constant": 11.861407852172851,
+          "layer_constant": 18.964138078689576
+        },
+        "enc0": {
+          "clean": 24.57967653274536,
+          "layer": 23.983487844467163,
+          "clean_constant": 11.87398829460144,
+          "layer_constant": 18.9751296043396
+        },
+        "enc1": {
+          "clean": 24.505703592300414,
+          "layer": 24.207311058044432,
+          "clean_constant": 12.076817035675049,
+          "layer_constant": 19.128681468963624
+        },
+        "enc2": {
+          "clean": 25.17732629776001,
+          "layer": 25.58010950088501,
+          "clean_constant": 12.315344619750977,
+          "layer_constant": 19.324206399917603
+        },
+        "enc3": {
+          "clean": 26.67171792984009,
+          "layer": 26.947259998321535,
+          "clean_constant": 12.638607025146484,
+          "layer_constant": 19.553750610351564
+        },
+        "middle": {
+          "clean": 22.322030544281006,
+          "layer": 24.04567642211914,
+          "clean_constant": 13.117328882217407,
+          "layer_constant": 19.898719358444215
+        },
+        "dec0": {
+          "clean": 14.629195928573608,
+          "layer": 21.303224563598633,
+          "clean_constant": 12.674610376358032,
+          "layer_constant": 19.578391981124877
+        },
+        "dec1": {
+          "clean": 19.793720054626466,
+          "layer": 28.406883430480956,
+          "clean_constant": 12.317382287979125,
+          "layer_constant": 19.31971745491028
+        },
+        "dec2": {
+          "clean": 24.286557483673096,
+          "layer": 31.264634895324708,
+          "clean_constant": 12.054419565200806,
+          "layer_constant": 19.121812868118287
+        },
+        "dec3": {
+          "clean": 19.142077445983887,
+          "layer": 30.114878273010255,
+          "clean_constant": 11.871411514282226,
+          "layer_constant": 18.96855502128601
+        },
+        "pre_ending": {
+          "clean": 19.11502389907837,
+          "layer": 30.10978479385376,
+          "clean_constant": 11.864828300476074,
+          "layer_constant": 18.966866970062256
+        }
+      },
+      "teacher": {
+        "encoder_level1": {
+          "clean": 24.13744764328003,
+          "layer": 23.868144273757935,
+          "clean_constant": 11.862640285491944,
+          "layer_constant": 18.96605429649353
+        },
+        "encoder_level2": {
+          "clean": 23.800029611587526,
+          "layer": 24.358992767333984,
+          "clean_constant": 12.07677116394043,
+          "layer_constant": 19.12652792930603
+        },
+        "encoder_level3": {
+          "clean": 21.99378800392151,
+          "layer": 23.255580377578735,
+          "clean_constant": 12.29707612991333,
+          "layer_constant": 19.312810564041136
+        },
+        "latent": {
+          "clean": 19.424104499816895,
+          "layer": 23.347071170806885,
+          "clean_constant": 12.664554500579834,
+          "layer_constant": 19.57323751449585
+        },
+        "decoder_level3": {
+          "clean": 16.988950204849242,
+          "layer": 21.994752502441408,
+          "clean_constant": 12.308549785614014,
+          "layer_constant": 19.313529348373415
+        },
+        "decoder_level2": {
+          "clean": 19.304963397979737,
+          "layer": 25.522328090667724,
+          "clean_constant": 12.083086109161377,
+          "layer_constant": 19.127682733535767
+        },
+        "decoder_level1": {
+          "clean": 29.759762668609618,
+          "layer": 30.692044258117676,
+          "clean_constant": 11.863456869125367,
+          "layer_constant": 18.963927459716796
+        },
+        "refinement": {
+          "clean": 24.12267541885376,
+          "layer": 32.87964868545532,
+          "clean_constant": 11.851481199264526,
+          "layer_constant": 18.958922147750854
+        },
+        "fre1": {
+          "clean": 18.74335460662842,
+          "layer": 22.73943519592285,
+          "clean_constant": 12.65669493675232,
+          "layer_constant": 19.568958854675294
+        },
+        "fre2": {
+          "clean": 16.86555595397949,
+          "layer": 21.887056732177733,
+          "clean_constant": 12.336633539199829,
+          "layer_constant": 19.323426246643066
+        },
+        "fre3": {
+          "clean": 19.358246326446533,
+          "layer": 25.560602378845214,
+          "clean_constant": 12.075710487365722,
+          "layer_constant": 19.129596614837645
+        }
+      }
+    }
+  },
+  "runtime_s": 21.508744611404836
+}

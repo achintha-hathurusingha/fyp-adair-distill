@@ -1,0 +1,226 @@
+[
+ {
+  "name": "0273_0.85_0.2",
+  "Hazy input": {
+   "psnr": 17.62,
+   "too_dark_by_255": -24.5
+  },
+  "S11-W24-KD (3-seed avg)": {
+   "psnr": 17.81,
+   "too_dark_by_255": 29.6
+  },
+  "S47-WAVSUB 90k": {
+   "psnr": 17.0,
+   "too_dark_by_255": 32.7
+  },
+  "S48-ENCKD 84k": {
+   "psnr": 17.73,
+   "too_dark_by_255": 30.6
+  },
+  "AdaIR teacher (KD)": {
+   "psnr": 17.46,
+   "too_dark_by_255": 31.0
+  },
+  "s11_seed_psnrs": [
+   19.29,
+   17.08,
+   17.15
+  ]
+ },
+ {
+  "name": "0337_0.8_0.08",
+  "Hazy input": {
+   "psnr": 25.61,
+   "too_dark_by_255": -7.8
+  },
+  "S11-W24-KD (3-seed avg)": {
+   "psnr": 18.0,
+   "too_dark_by_255": 27.2
+  },
+  "S47-WAVSUB 90k": {
+   "psnr": 17.17,
+   "too_dark_by_255": 31.0
+  },
+  "S48-ENCKD 84k": {
+   "psnr": 18.02,
+   "too_dark_by_255": 28.4
+  },
+  "AdaIR teacher (KD)": {
+   "psnr": 17.15,
+   "too_dark_by_255": 32.2
+  },
+  "s11_seed_psnrs": [
+   19.11,
+   17.76,
+   17.19
+  ]
+ },
+ {
+  "name": "0161_0.85_0.08",
+  "Hazy input": {
+   "psnr": 22.13,
+   "too_dark_by_255": -14.0
+  },
+  "S11-W24-KD (3-seed avg)": {
+   "psnr": 18.35,
+   "too_dark_by_255": 24.6
+  },
+  "S47-WAVSUB 90k": {
+   "psnr": 17.36,
+   "too_dark_by_255": 28.2
+  },
+  "S48-ENCKD 84k": {
+   "psnr": 20.04,
+   "too_dark_by_255": 19.3
+  },
+  "AdaIR teacher (KD)": {
+   "psnr": 18.91,
+   "too_dark_by_255": 21.9
+  },
+  "s11_seed_psnrs": [
+   20.53,
+   17.86,
+   16.85
+  ]
+ },
+ {
+  "name": "0333_0.95_0.2",
+  "Hazy input": {
+   "psnr": 10.2,
+   "too_dark_by_255": -68.5
+  },
+  "S11-W24-KD (3-seed avg)": {
+   "psnr": 22.44,
+   "too_dark_by_255": 10.5
+  },
+  "S47-WAVSUB 90k": {
+   "psnr": 20.35,
+   "too_dark_by_255": 13.5
+  },
+  "S48-ENCKD 84k": {
+   "psnr": 21.32,
+   "too_dark_by_255": 11.9
+  },
+  "AdaIR teacher (KD)": {
+   "psnr": 23.44,
+   "too_dark_by_255": 8.2
+  },
+  "s11_seed_psnrs": [
+   21.93,
+   23.15,
+   22.06
+  ]
+ },
+ {
+  "name": "0399_0.8_0.08",
+  "Hazy input": {
+   "psnr": 19.5,
+   "too_dark_by_255": -19.3
+  },
+  "S11-W24-KD (3-seed avg)": {
+   "psnr": 30.03,
+   "too_dark_by_255": 7.4
+  },
+  "S47-WAVSUB 90k": {
+   "psnr": 27.79,
+   "too_dark_by_255": 9.7
+  },
+  "S48-ENCKD 84k": {
+   "psnr": 30.55,
+   "too_dark_by_255": 6.7
+  },
+  "AdaIR teacher (KD)": {
+   "psnr": 28.06,
+   "too_dark_by_255": 8.6
+  },
+  "s11_seed_psnrs": [
+   30.7,
+   28.59,
+   30.73
+  ]
+ },
+ {
+  "name": "0073_0.8_0.16",
+  "Hazy input": {
+   "psnr": 15.67,
+   "too_dark_by_255": -28.6
+  },
+  "S11-W24-KD (3-seed avg)": {
+   "psnr": 32.75,
+   "too_dark_by_255": 3.7
+  },
+  "S47-WAVSUB 90k": {
+   "psnr": 29.6,
+   "too_dark_by_255": 6.0
+  },
+  "S48-ENCKD 84k": {
+   "psnr": 32.66,
+   "too_dark_by_255": 3.4
+  },
+  "AdaIR teacher (KD)": {
+   "psnr": 41.22,
+   "too_dark_by_255": 1.0
+  },
+  "s11_seed_psnrs": [
+   36.36,
+   31.83,
+   30.64
+  ]
+ },
+ {
+  "name": "0382_0.9_0.08",
+  "Hazy input": {
+   "psnr": 18.84,
+   "too_dark_by_255": -23.5
+  },
+  "S11-W24-KD (3-seed avg)": {
+   "psnr": 35.13,
+   "too_dark_by_255": 1.6
+  },
+  "S47-WAVSUB 90k": {
+   "psnr": 36.03,
+   "too_dark_by_255": 1.0
+  },
+  "S48-ENCKD 84k": {
+   "psnr": 35.57,
+   "too_dark_by_255": 0.8
+  },
+  "AdaIR teacher (KD)": {
+   "psnr": 34.5,
+   "too_dark_by_255": 2.5
+  },
+  "s11_seed_psnrs": [
+   36.03,
+   33.17,
+   35.41
+  ]
+ },
+ {
+  "name": "1722_0.95_0.16",
+  "Hazy input": {
+   "psnr": 13.2,
+   "too_dark_by_255": -48.1
+  },
+  "S11-W24-KD (3-seed avg)": {
+   "psnr": 37.1,
+   "too_dark_by_255": -1.7
+  },
+  "S47-WAVSUB 90k": {
+   "psnr": 36.21,
+   "too_dark_by_255": -2.5
+  },
+  "S48-ENCKD 84k": {
+   "psnr": 34.74,
+   "too_dark_by_255": -3.1
+  },
+  "AdaIR teacher (KD)": {
+   "psnr": 37.94,
+   "too_dark_by_255": -0.4
+  },
+  "s11_seed_psnrs": [
+   36.04,
+   36.46,
+   37.25
+  ]
+ }
+]

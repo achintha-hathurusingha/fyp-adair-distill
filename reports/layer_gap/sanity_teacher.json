@@ -1,0 +1,36 @@
+{
+  "model": "teacher",
+  "checkpoint": "/home/minura/fyp-adair-distill/weights_stable/models/adair3d.ckpt",
+  "gpu_free_gib_initial": 22.35113525390625,
+  "scores": {
+    "derain": {
+      "psnr": 38.64124390276169,
+      "n": 100,
+      "reference": 38.641,
+      "difference": 0.00024390276168873015,
+      "tolerance": 0.01,
+      "pass": true,
+      "runtime_s": 16.215662322938442
+    },
+    "denoise25": {
+      "psnr": 31.456816744351688,
+      "n": 68,
+      "reference": 31.46,
+      "difference": -0.0031832556483131214,
+      "tolerance": 0.05,
+      "pass": true,
+      "runtime_s": 10.123412096872926
+    },
+    "dehaze": {
+      "psnr": 30.071874920515707,
+      "n": 424,
+      "reference": 30.072,
+      "difference": -0.00012507948429174576,
+      "tolerance": 0.01,
+      "pass": true,
+      "runtime_s": 103.76587046217173
+    }
+  },
+  "start_unix": 1791294753.9662428,
+  "pass": true
+}

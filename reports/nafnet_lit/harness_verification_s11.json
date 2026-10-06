@@ -1,0 +1,67 @@
+{
+  "rows": [
+    {
+      "set": "bsd68_s15",
+      "task": "denoise",
+      "psnr": 33.7950076444986,
+      "ssim": 0.931817606398627,
+      "n_images": 68,
+      "frac_pixels_out_of_range": 2.655228758169935e-05,
+      "input_psnr": 24.82975769879631,
+      "our_protocol": true,
+      "sigma": 15
+    },
+    {
+      "set": "bsd68_s25",
+      "task": "denoise",
+      "psnr": 31.157935768752,
+      "ssim": 0.8866120101918537,
+      "n_images": 68,
+      "frac_pixels_out_of_range": 4.557291666666667e-05,
+      "input_psnr": 20.535316082820756,
+      "our_protocol": true,
+      "sigma": 25
+    },
+    {
+      "set": "bsd68_s50",
+      "task": "denoise",
+      "psnr": 27.92322563393235,
+      "ssim": 0.795080643492451,
+      "n_images": 68,
+      "frac_pixels_out_of_range": 8.584814133986926e-05,
+      "input_psnr": 15.001270416349708,
+      "our_protocol": true,
+      "sigma": 50
+    },
+    {
+      "set": "rain100L",
+      "task": "derain",
+      "psnr": 36.22270766039092,
+      "ssim": 0.9733036193430828,
+      "n_images": 100,
+      "frac_pixels_out_of_range": 1.0112847222222222e-05,
+      "input_psnr": 25.523371446519022,
+      "our_protocol": true
+    },
+    {
+      "set": "sots_clean",
+      "task": "dehaze",
+      "psnr": 30.37113077717465,
+      "ssim": 0.974926603607009,
+      "n_images": 424,
+      "frac_pixels_out_of_range": 1.9628975350249797e-05,
+      "input_psnr": 15.859855258681725,
+      "our_protocol": true
+    }
+  ],
+  "known": {
+    "denoise_mean": 30.959,
+    "rain100L": 36.222,
+    "sots_clean": 30.372
+  },
+  "got": {
+    "denoise_mean": 30.958723015727646,
+    "rain100L": 36.22270766039092,
+    "sots_clean": 30.37113077717465
+  }
+}

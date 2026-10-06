@@ -1,0 +1,132 @@
+{
+  "source": "frozen released AdaIR all_in_one checkpoint",
+  "prior": "reports/dehaze_dataset_comparison.md: released masks are empty, but other FreModule attention operations may still matter",
+  "baseline": {
+    "derain": 38.64124390276169,
+    "denoise25": 31.456816744351688,
+    "dehaze": 33.193230382742726
+  },
+  "ablations": {
+    "fre1": {
+      "bypass": "identity on decoder feature y",
+      "tasks": {
+        "derain": {
+          "n": 100,
+          "psnr": 20.868430077583255,
+          "dpsnr": -17.77281382517843
+        },
+        "denoise25": {
+          "n": 68,
+          "psnr": 28.818657086526798,
+          "dpsnr": -2.6381596578248896
+        },
+        "dehaze": {
+          "n": 91,
+          "psnr": 13.754511118951983,
+          "dpsnr": -19.438719263790745
+        }
+      }
+    },
+    "fre2": {
+      "bypass": "identity on decoder feature y",
+      "tasks": {
+        "derain": {
+          "n": 100,
+          "psnr": 19.634649869579285,
+          "dpsnr": -19.006594033182402
+        },
+        "denoise25": {
+          "n": 68,
+          "psnr": 19.44014861935324,
+          "dpsnr": -12.016668124998446
+        },
+        "dehaze": {
+          "n": 91,
+          "psnr": 17.464563011015496,
+          "dpsnr": -15.72866737172723
+        }
+      }
+    },
+    "fre3": {
+      "bypass": "identity on decoder feature y",
+      "tasks": {
+        "derain": {
+          "n": 100,
+          "psnr": 10.168723898575145,
+          "dpsnr": -28.472520004186542
+        },
+        "denoise25": {
+          "n": 68,
+          "psnr": 9.125787535828637,
+          "dpsnr": -22.33102920852305
+        },
+        "dehaze": {
+          "n": 91,
+          "psnr": 10.727945291626234,
+          "dpsnr": -22.465285091116492
+        }
+      }
+    },
+    "fre1.frequency_refine": {
+      "bypass": "low + high (remove learned spatial/channel gates and projection)",
+      "tasks": {
+        "derain": {
+          "n": 100,
+          "psnr": 38.643704577435194,
+          "dpsnr": 0.0024606746735074125
+        },
+        "denoise25": {
+          "n": 68,
+          "psnr": 31.45685109821636,
+          "dpsnr": 3.435386467387502e-05
+        },
+        "dehaze": {
+          "n": 91,
+          "psnr": 33.20675248769665,
+          "dpsnr": 0.013522104953921144
+        }
+      }
+    },
+    "fre2.frequency_refine": {
+      "bypass": "low + high (remove learned spatial/channel gates and projection)",
+      "tasks": {
+        "derain": {
+          "n": 100,
+          "psnr": 38.58941304184512,
+          "dpsnr": -0.05183086091656719
+        },
+        "denoise25": {
+          "n": 68,
+          "psnr": 31.456103235058517,
+          "dpsnr": -0.0007135092931704889
+        },
+        "dehaze": {
+          "n": 91,
+          "psnr": 33.24993842290716,
+          "dpsnr": 0.05670804016443043
+        }
+      }
+    },
+    "fre3.frequency_refine": {
+      "bypass": "low + high (remove learned spatial/channel gates and projection)",
+      "tasks": {
+        "derain": {
+          "n": 100,
+          "psnr": 38.64123390239845,
+          "dpsnr": -1.0000363239726084e-05
+        },
+        "denoise25": {
+          "n": 68,
+          "psnr": 31.456816757734064,
+          "dpsnr": 1.3382376096160442e-08
+        },
+        "dehaze": {
+          "n": 91,
+          "psnr": 33.193229763277394,
+          "dpsnr": -6.194653323632338e-07
+        }
+      }
+    }
+  },
+  "runtime_s": 303.83999279420823
+}

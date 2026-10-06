@@ -1,0 +1,23 @@
+== 1. 200 batches through the real DataLoader (provenance labels) ==
+  micro-batch size 16; compositions (dn,dr,dh): {(6, 5, 5): 67, (5, 6, 5): 67, (5, 5, 6): 66}
+  totals over 200 micro-batches: denoise 1067 (33.34%), derain 1067 (33.34%), dehaze 1066 (33.31%)
+  per optimizer step (accum 2 -> 32 samples): {(np.int64(11), np.int64(11), np.int64(10)): 34, (np.int64(11), np.int64(10), np.int64(11)): 33, (np.int64(10), np.int64(11), np.int64(11)): 33}
+  denoise sigma counts: {15.0: 356, 25.0: 341, 50.0: 370}
+
+== 2. full sampler plan (180,000 micro-batches, indices only) ==
+  plan shape (180000, 16); task shares denoise 33.333%, derain 33.333%, dehaze 33.333%
+  files per task {'denoise': 5144, 'derain': 200, 'dehaze': 72135}; stream_length 960000
+  [uninterrupted 90k (= S47 control)] micro-batches 180000, samples 2880000, distinct samples 2880000 (100.0% fresh, 0.0% exact replays)
+     denoise  visits/file mean    186.6 [min 186 max 187]  distinct crops/file mean    186.6  files never seen 0
+     derain   visits/file mean   4800.0 [min 4800 max 4800]  distinct crops/file mean   4800.0  files never seen 0
+     dehaze   visits/file mean     13.3 [min 13 max 14]  distinct crops/file mean     13.3  files never seen 0  | per clear scene mean 466 [min 455 max 490]
+  [S48 actual, 3 resumes] micro-batches 180000, samples 2880000, distinct samples 1248000 (43.3% fresh, 56.7% exact replays)
+     denoise  visits/file mean    186.6 [min 130 max 249]  distinct crops/file mean     80.9  files never seen 0
+     derain   visits/file mean   4800.0 [min 4523 max 5079]  distinct crops/file mean   2080.0  files never seen 0
+     dehaze   visits/file mean     13.3 [min 0 max 38]  distinct crops/file mean      5.8  files never seen 44  | per clear scene mean 466 [min 376 max 572]
+  S48: sampler batches consumed k times: {1: 12000, 2: 42000, 3: 12000, 4: 12000}; never consumed: 102000 (batches 78000..179999)
+  S48 steps 57k-90k (final cosine tail) re-used sampler batches 0..65999 = the data of steps 0..32999
+
+== 4. AdaIR reference mixture (dataset_utils.py:155-168 multipliers) ==
+  AdaIR per-epoch: denoise 46296 (32.5%), derain 24000 (16.9%), dehaze 72135 (50.6%)
+  this repo: 33.3% / 33.3% / 33.3% per optimizer step (balanced sampler) -> derain x1.98, dehaze x0.66, denoise x1.03 relative to AdaIR

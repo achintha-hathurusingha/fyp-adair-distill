@@ -1,0 +1,27 @@
+eval set                     train set                       n  >=.95  >=.90  >=.80 pixel-identical  top-3 matches
+bsd68                        denoise(BSD400+WED)            68      0      3      8               0  223061.jpg->55067.jpg:0.930; 167062.jpg->00489.bmp:0.912; 253055.jpg->04039.bmp:0.905
+bsd68                        derain target(R100L-train)     68      0      0      3               0  223061.jpg->rain-119.png:0.862; 253055.jpg->rain-119.png:0.846; 167062.jpg->rain-110.png:0.816
+bsd68                        derain input(R100L-train)      68      0      0      3               0  223061.jpg->rain-119.png:0.862; 253055.jpg->rain-119.png:0.847; 167062.jpg->rain-110.png:0.811
+bsd68                        dehaze clear(OTS)              68      0      1      8               0  167062.jpg->0987.jpg:0.901; 253055.jpg->6879.jpg:0.899; 241004.jpg->2588.jpg:0.857
+rain100L target              denoise(BSD400+WED)           100     75     77     79              75  rain-044.png->22093.jpg:1.000; rain-016.png->189003.jpg:1.000; rain-085.png->26031.jpg:1.000
+rain100L target              derain target(R100L-train)    100      0      0      4               0  rain-045.png->rain-119.png:0.862; rain-079.png->rain-119.png:0.846; rain-089.png->rain-119.png:0.813
+rain100L target              derain input(R100L-train)     100      0      0      3               0  rain-045.png->rain-119.png:0.862; rain-079.png->rain-119.png:0.847; rain-089.png->rain-119.png:0.811
+rain100L target              dehaze clear(OTS)             100      0      1     10               0  rain-089.png->7358.jpg:0.917; rain-079.png->6879.jpg:0.899; rain-078.png->3659.jpg:0.886
+rain100L input               denoise(BSD400+WED)           100     72     75     78               0  rain-098.png->286092.jpg:0.999; rain-049.png->227046.jpg:0.999; rain-017.png->189011.jpg:0.999
+rain100L input               derain target(R100L-train)    100      0      0      3               0  rain-045.png->rain-119.png:0.860; rain-079.png->rain-119.png:0.849; rain-089.png->rain-119.png:0.813
+rain100L input               derain input(R100L-train)     100      0      0      3               0  rain-045.png->rain-119.png:0.861; rain-079.png->rain-119.png:0.850; rain-089.png->rain-119.png:0.812
+rain100L input               dehaze clear(OTS)             100      0      2     10               0  rain-089.png->7358.jpg:0.915; rain-079.png->6879.jpg:0.900; rain-078.png->3659.jpg:0.882
+sots_clean target            denoise(BSD400+WED)           417     10     75    237               0  1007.png->01276.bmp:0.976; 1038.png->04039.bmp:0.967; 0338.png->04039.bmp:0.959
+sots_clean target            derain target(R100L-train)    417      0      0     91               0  0300.png->rain-164.png:0.888; 0338.png->rain-119.png:0.878; 1924.png->rain-164.png:0.876
+sots_clean target            derain input(R100L-train)     417      0      0     86               0  0300.png->rain-164.png:0.886; 0338.png->rain-119.png:0.878; 1037.png->rain-119.png:0.873
+sots_clean target            dehaze clear(OTS)             417      2     74    247               0  1007.png->0506.jpg:0.963; 0292.png->0506.jpg:0.954; 1882.png->0506.jpg:0.948
+SOTS-outdoor(full) target    denoise(BSD400+WED)           492     10     78    258               0  1007.png->01276.bmp:0.976; 1038.png->04039.bmp:0.967; 0338.png->04039.bmp:0.959
+SOTS-outdoor(full) target    derain target(R100L-train)    492      0      0     96               0  0300.png->rain-164.png:0.888; 0338.png->rain-119.png:0.878; 1924.png->rain-164.png:0.876
+SOTS-outdoor(full) target    derain input(R100L-train)     492      0      0     90               0  0300.png->rain-164.png:0.886; 0338.png->rain-119.png:0.878; 1037.png->rain-119.png:0.873
+SOTS-outdoor(full) target    dehaze clear(OTS)             492     77    149    322              75  1889.png->1889.jpg:1.000; 1832.png->1832.jpg:1.000; 0256.png->0256.jpg:1.000
+
+BSD68 ids ∩ BSD400 ids (filename): 0
+SOTS-outdoor target ids 492; ∩ OTS clear ids 75; sots_clean ids 417; sots_clean ∩ OTS ids 0; excluded = True
+SOTS hazy 500 -> sots_clean hazy 424 (removed 76)
+
+wrote /home/minura/FYP/Workspace/Achintha/fyp-adair-distill/reports/pipeline_review/leakage_top_matches.png (10 pairs)

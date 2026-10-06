@@ -1,0 +1,27 @@
+{
+  "model": "S48",
+  "checkpoint": "/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/runs/1p5b/S48-ENCKD/S48-ENCKD_seed0_20260928_195630/last.pth",
+  "gpu_free_gib_initial": 22.35113525390625,
+  "scores": {
+    "derain": {
+      "psnr": 37.133943412460596,
+      "n": 100,
+      "reference": 37.134,
+      "difference": -5.6587539404517884e-05,
+      "tolerance": 0.01,
+      "pass": true,
+      "runtime_s": 3.435541390441358
+    },
+    "dehaze": {
+      "psnr": 30.29359908348459,
+      "n": 424,
+      "reference": 30.294,
+      "difference": -0.0004009165154101879,
+      "tolerance": 0.01,
+      "pass": true,
+      "runtime_s": 13.195600329898298
+    }
+  },
+  "start_unix": 1791294732.6239212,
+  "pass": true
+}

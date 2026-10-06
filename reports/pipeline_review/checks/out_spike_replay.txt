@@ -1,0 +1,20 @@
+dataset len 2880000  stream_length 960000  sampler batches 180000
+
+step_31480_gn_3.119e+02.pt: step 31480, segment start 0, 2 micro-batches
+  restart@resume  sampler batches 62958,62959: no match  [deg eq=False maxdiff=1.0000 | clean eq=False maxdiff=1.0000]  [deg eq=False maxdiff=1.0000 | clean eq=False maxdiff=1.0000]
+  restart@resume  sampler batches 62960,62961: BIT-EXACT MATCH  [deg eq=True maxdiff=0.0000 | clean eq=True maxdiff=0.0000]  [deg eq=True maxdiff=0.0000 | clean eq=True maxdiff=0.0000]
+     tasks in the spike step: {'denoise': 11, 'derain': 10, 'dehaze': 11}
+  restart@resume  sampler batches 62962,62963: no match  [deg eq=False maxdiff=1.0000 | clean eq=False maxdiff=1.0000]  [deg eq=False maxdiff=1.0000 | clean eq=False maxdiff=1.0000]
+  continuous      sampler batches 62958,62959: no match  [deg eq=False maxdiff=1.0000 | clean eq=False maxdiff=1.0000]  [deg eq=False maxdiff=1.0000 | clean eq=False maxdiff=1.0000]
+  continuous      sampler batches 62960,62961: BIT-EXACT MATCH  [deg eq=True maxdiff=0.0000 | clean eq=True maxdiff=0.0000]  [deg eq=True maxdiff=0.0000 | clean eq=True maxdiff=0.0000]
+     tasks in the spike step: {'denoise': 11, 'derain': 10, 'dehaze': 11}
+  continuous      sampler batches 62962,62963: no match  [deg eq=False maxdiff=1.0000 | clean eq=False maxdiff=1.0000]  [deg eq=False maxdiff=1.0000 | clean eq=False maxdiff=1.0000]
+
+step_79948_gn_2.000e+02.pt: step 79948, segment start 57000, 2 micro-batches
+  restart@resume  sampler batches 45894,45895: no match  [deg eq=False maxdiff=1.0000 | clean eq=False maxdiff=1.0000]  [deg eq=False maxdiff=1.0000 | clean eq=False maxdiff=1.0000]
+  restart@resume  sampler batches 45896,45897: BIT-EXACT MATCH  [deg eq=True maxdiff=0.0000 | clean eq=True maxdiff=0.0000]  [deg eq=True maxdiff=0.0000 | clean eq=True maxdiff=0.0000]
+     tasks in the spike step: {'denoise': 11, 'derain': 10, 'dehaze': 11}
+  restart@resume  sampler batches 45898,45899: no match  [deg eq=False maxdiff=1.0000 | clean eq=False maxdiff=1.0000]  [deg eq=False maxdiff=1.0000 | clean eq=False maxdiff=1.0000]
+  continuous      sampler batches 159894,159895: no match  [deg eq=False maxdiff=1.0000 | clean eq=False maxdiff=1.0000]  [deg eq=False maxdiff=1.0000 | clean eq=False maxdiff=1.0000]
+  continuous      sampler batches 159896,159897: no match  [deg eq=False maxdiff=1.0000 | clean eq=False maxdiff=1.0000]  [deg eq=False maxdiff=1.0000 | clean eq=False maxdiff=1.0000]
+  continuous      sampler batches 159898,159899: no match  [deg eq=False maxdiff=1.0000 | clean eq=False maxdiff=1.0000]  [deg eq=False maxdiff=1.0000 | clean eq=False maxdiff=1.0000]

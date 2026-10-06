@@ -1,0 +1,273 @@
+{
+  "comparisons": {
+    "S48": {
+      "derain": {
+        "psnr_minus_teacher": -1.5073004903010911,
+        "extra_band_error_energy": {
+          "low": 749.3398212194443,
+          "mid": 2776.0336360931396,
+          "high": 622.0769884586334
+        },
+        "extra_band_fraction_of_net_difference": {
+          "low": 0.18067480998681462,
+          "mid": 0.6693349739533625,
+          "high": 0.14999021605982282
+        }
+      },
+      "denoise15": {
+        "psnr_minus_teacher": -0.32550650034458073,
+        "extra_band_error_energy": {
+          "low": 95.19803380966187,
+          "mid": 372.6433172225952,
+          "high": 498.67419624328613
+        },
+        "extra_band_fraction_of_net_difference": {
+          "low": 0.09849612256937852,
+          "mid": 0.3855533604948401,
+          "high": 0.5159505169357813
+        }
+      },
+      "denoise25": {
+        "psnr_minus_teacher": -0.3050274064388425,
+        "extra_band_error_energy": {
+          "low": 181.7021827697754,
+          "mid": 656.0636081695557,
+          "high": 837.598518371582
+        },
+        "extra_band_fraction_of_net_difference": {
+          "low": 0.10845532625946326,
+          "mid": 0.3915945949925353,
+          "high": 0.49995007874800146
+        }
+      },
+      "denoise50": {
+        "psnr_minus_teacher": -0.27874619755827723,
+        "extra_band_error_energy": {
+          "low": 481.00564193725586,
+          "mid": 1337.2406578063965,
+          "high": 1373.1547546386719
+        },
+        "extra_band_fraction_of_net_difference": {
+          "low": 0.1507192714863446,
+          "mid": 0.4190136667311502,
+          "high": 0.43026706178250523
+        }
+      },
+      "dehaze": {
+        "psnr_minus_teacher": -0.8937074766152335,
+        "extra_band_error_energy": {
+          "low": 5579.6584396362305,
+          "mid": 1036.5926666259766,
+          "high": 554.7405607700348
+        },
+        "extra_band_fraction_of_net_difference": {
+          "low": 0.7780874248241046,
+          "mid": 0.14455360077903656,
+          "high": 0.07735897439685877
+        }
+      }
+    },
+    "S47": {
+      "derain": {
+        "psnr_minus_teacher": -1.398721171056259,
+        "extra_band_error_energy": {
+          "low": 1364.5999547243118,
+          "mid": 4053.279047012329,
+          "high": 627.3832399845123
+        },
+        "extra_band_fraction_of_net_difference": {
+          "low": 0.22573048118683353,
+          "mid": 0.6704885387831109,
+          "high": 0.10378098003005563
+        }
+      },
+      "denoise15": {
+        "psnr_minus_teacher": -0.31912071430404154,
+        "extra_band_error_energy": {
+          "low": 92.8851580619812,
+          "mid": 376.99652671813965,
+          "high": 470.8880958557129
+        },
+        "extra_band_fraction_of_net_difference": {
+          "low": 0.09873314382951728,
+          "mid": 0.40073196915757725,
+          "high": 0.5005348870129055
+        }
+      },
+      "denoise25": {
+        "psnr_minus_teacher": -0.30042629191231995,
+        "extra_band_error_energy": {
+          "low": 178.9706802368164,
+          "mid": 661.9566459655762,
+          "high": 795.4483280181885
+        },
+        "extra_band_fraction_of_net_difference": {
+          "low": 0.10937016801442306,
+          "mid": 0.40452609048432187,
+          "high": 0.48610374150125507
+        }
+      },
+      "denoise50": {
+        "psnr_minus_teacher": -0.27912725909064307,
+        "extra_band_error_energy": {
+          "low": 486.1440658569336,
+          "mid": 1377.3426055908203,
+          "high": 1344.6315383911133
+        },
+        "extra_band_fraction_of_net_difference": {
+          "low": 0.15153558380922347,
+          "mid": 0.42933037858975887,
+          "high": 0.4191340376010177
+        }
+      },
+      "dehaze": {
+        "psnr_minus_teacher": -1.0706295157054697,
+        "extra_band_error_energy": {
+          "low": 7508.964157104492,
+          "mid": 771.7479076385498,
+          "high": 391.38093638420105
+        },
+        "extra_band_fraction_of_net_difference": {
+          "low": 0.8658768023046384,
+          "mid": 0.08899211615214851,
+          "high": 0.04513108154321308
+        }
+      }
+    },
+    "S11": {
+      "derain": {
+        "psnr_minus_teacher": -2.4176122611743907,
+        "extra_band_error_energy": {
+          "low": 1093.7480682134628,
+          "mid": 3237.0510759353638,
+          "high": 1118.4288506507874
+        },
+        "extra_band_fraction_of_net_difference": {
+          "low": 0.20071615084875588,
+          "mid": 0.5940384727936863,
+          "high": 0.2052453763575579
+        }
+      },
+      "denoise15": {
+        "psnr_minus_teacher": -0.3215849240355695,
+        "extra_band_error_energy": {
+          "low": 93.74556303024292,
+          "mid": 362.3552551269531,
+          "high": 494.78021907806396
+        },
+        "extra_band_fraction_of_net_difference": {
+          "low": 0.09858810866900175,
+          "mid": 0.38107317418014913,
+          "high": 0.5203387171508491
+        }
+      },
+      "denoise25": {
+        "psnr_minus_teacher": -0.2993573063740378,
+        "extra_band_error_energy": {
+          "low": 177.44538497924805,
+          "mid": 647.9004211425781,
+          "high": 815.4996042251587
+        },
+        "extra_band_fraction_of_net_difference": {
+          "low": 0.10814265857118385,
+          "mid": 0.39485768559121515,
+          "high": 0.49699965583760103
+        }
+      },
+      "denoise50": {
+        "psnr_minus_teacher": -0.2640646980007446,
+        "extra_band_error_energy": {
+          "low": 488.0160713195801,
+          "mid": 1303.0569686889648,
+          "high": 1264.1475524902344
+        },
+        "extra_band_fraction_of_net_difference": {
+          "low": 0.15973186110284934,
+          "mid": 0.42650176288031333,
+          "high": 0.4137663760168373
+        }
+      },
+      "dehaze": {
+        "psnr_minus_teacher": -0.4123150844829482,
+        "extra_band_error_energy": {
+          "low": -862.4690895080566,
+          "mid": 620.904043674469,
+          "high": 332.29153275489807
+        },
+        "extra_band_fraction_of_net_difference": {
+          "low": -9.506254664705576,
+          "mid": 6.843691018401232,
+          "high": 3.662563646304344
+        }
+      }
+    },
+    "S54": {
+      "derain": {
+        "psnr_minus_teacher": -1.5439959847250933,
+        "extra_band_error_energy": {
+          "low": 507.7327879667282,
+          "mid": 2009.705714225769,
+          "high": 547.1121711730957
+        },
+        "extra_band_fraction_of_net_difference": {
+          "low": 0.16567935794943764,
+          "mid": 0.6557913144306543,
+          "high": 0.17852932761990803
+        }
+      },
+      "denoise15": {
+        "psnr_minus_teacher": -0.30450511519566703,
+        "extra_band_error_energy": {
+          "low": 83.61966466903687,
+          "mid": 347.26393127441406,
+          "high": 473.0227699279785
+        },
+        "extra_band_fraction_of_net_difference": {
+          "low": 0.09250921093848212,
+          "mid": 0.3841813094651979,
+          "high": 0.5233094795963199
+        }
+      },
+      "denoise25": {
+        "psnr_minus_teacher": -0.2855465902460743,
+        "extra_band_error_energy": {
+          "low": 164.16136264801025,
+          "mid": 608.7878360748291,
+          "high": 793.4534358978271
+        },
+        "extra_band_fraction_of_net_difference": {
+          "low": 0.10480151081191522,
+          "mid": 0.3886534806692651,
+          "high": 0.5065450085188197
+        }
+      },
+      "denoise50": {
+        "psnr_minus_teacher": -0.2637211080404498,
+        "extra_band_error_energy": {
+          "low": 423.25302505493164,
+          "mid": 1272.3941612243652,
+          "high": 1330.018051147461
+        },
+        "extra_band_fraction_of_net_difference": {
+          "low": 0.1398875922621553,
+          "mid": 0.42053368809118497,
+          "high": 0.43957871964665973
+        }
+      },
+      "dehaze": {
+        "psnr_minus_teacher": -0.1404815631664249,
+        "extra_band_error_energy": {
+          "low": -6345.024112701416,
+          "mid": 620.8484129905701,
+          "high": 402.3218615055084
+        },
+        "extra_band_fraction_of_net_difference": {
+          "low": 1.1922582441386849,
+          "mid": -0.11666017742417663,
+          "high": -0.07559806671450817
+        }
+      }
+    }
+  },
+  "runtime_s": 133.1305519202724
+}

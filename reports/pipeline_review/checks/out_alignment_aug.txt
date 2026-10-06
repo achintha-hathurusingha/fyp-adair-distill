@@ -1,0 +1,32 @@
+/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/reports/pipeline_review/checks/check_alignment_aug.py:153: RuntimeWarning: Mean of empty slice
+  f"mean away from clip range {np.nanmean(a[:,2]):+6.3f}  frac saturated (0 or 255) {np.mean(a[:,3]):.4f}")
+== A. independent re-derivation (byte equality with dataset[idx]) ==
+  denoise  degraded equal 60/60   clean equal 60/60   (tensor dtype torch.float32, shape (3, 128, 128), range [0.000,1.000], prov {'task': 0, 'sigma': 50.0})
+  derain   degraded equal 60/60   clean equal 60/60   (tensor dtype torch.float32, shape (3, 128, 128), range [0.000,1.000], prov {'task': 1, 'sigma': -1.0})
+  dehaze   degraded equal 60/60   clean equal 60/60   (tensor dtype torch.float32, shape (3, 128, 128), range [0.227,0.890], prov {'task': 2, 'sigma': -1.0})
+
+== B. code-independent alignment search (derain/dehaze; shifts +-4 x 8 dihedral) ==
+  derain   best alignment: {'identity,(0,0)': 40}   gradient-corr at best: median 0.918 min 0.107
+  dehaze   best alignment: {'identity,(0,0)': 40}   gradient-corr at best: median 0.997 min 0.925
+
+== C. augmentation statistics over 30,000 indices (RNG draws replicated) ==
+  hflip rate 0.498; rot90 k: {'k=0': '0.247', 'k=1': '0.249', 'k=2': '0.255', 'k=3': '0.249'}; crop top/left mean 0.503/0.501 (uniform -> 0.5)
+  => 8 dihedral ops each with p = 1/8; no colour, scale, noise-level or mixup augmentation.
+
+== D. denoise residual statistics (degraded - clean, 0-255 units) ==
+  sigma   15: n=199  residual std  14.41  mean -0.443  mean away from clip range -0.498  frac saturated (0 or 255) 0.0606
+  sigma   25: n=198  residual std  23.65  mean -0.103  mean away from clip range -0.473  frac saturated (0 or 255) 0.0782
+  sigma   50: n=203  residual std  44.28  mean +1.059  mean away from clip range   +nan  frac saturated (0 or 255) 0.1559
+  sigma share among 600 denoise samples: {15.0: 199, 25.0: 198, 50.0: 203}
+
+== E. worker independence + noise duplication ==
+  first 6 batches identical at num_workers=0 vs 3: True
+  batch tensor: degraded (16, 3, 128, 128) torch.float32, clean (16, 3, 128, 128), meta task [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2] sigma [25.0, 25.0, 15.0, 50.0, 50.0, 25.0, -1.0, -1.0, -1.0, -1.0, -1.0, -1.0, -1.0, -1.0, -1.0, -1.0]
+  32 denoise samples across 6 batches/3 workers: max |corr| between noise fields 0.0208
+
+== F. validation noise (BSD68, seed_mode='filename') ==
+  sigma 15: first image 101085, deterministic re-draw equal: True, residual std 14.64, seed 3275230802
+  sigma 25: first image 101085, deterministic re-draw equal: True, residual std 23.96, seed 3275230802
+  sigma 50: first image 101085, deterministic re-draw equal: True, residual std 44.74, seed 3275230802
+  corr(noise field sigma15, sigma50) on the same image = 0.9768  (1.0 => same N(0,1) field rescaled)
+  model input at validation: (3, 480, 320) (CHW) vs training 128x128

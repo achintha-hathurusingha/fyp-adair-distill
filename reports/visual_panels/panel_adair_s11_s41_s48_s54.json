@@ -1,0 +1,88 @@
+{
+  "iterations": {
+    "S11": 90000,
+    "S41": 90000,
+    "S48": 90000,
+    "S54": 21000
+  },
+  "examples": [
+    {
+      "task": "denoise (BSD68, sigma 50)",
+      "image": "304034",
+      "kind": "typical",
+      "psnr": {
+        "AdaIR": 25.504,
+        "S11": 25.344,
+        "S41": 25.361,
+        "S48": 25.349,
+        "S54": 25.359,
+        "Input": 14.929
+      }
+    },
+    {
+      "task": "denoise (BSD68, sigma 50)",
+      "image": "253027",
+      "kind": "biggest change",
+      "psnr": {
+        "AdaIR": 27.606,
+        "S11": 27.178,
+        "S41": 27.221,
+        "S48": 27.159,
+        "S54": 27.192,
+        "Input": 14.671
+      }
+    },
+    {
+      "task": "derain (Rain100L)",
+      "image": "rain-066",
+      "kind": "typical",
+      "psnr": {
+        "AdaIR": 42.09,
+        "S11": 40.501,
+        "S41": 40.505,
+        "S48": 41.047,
+        "S54": 41.021,
+        "Input": 30.481
+      }
+    },
+    {
+      "task": "derain (Rain100L)",
+      "image": "rain-050",
+      "kind": "biggest change",
+      "psnr": {
+        "AdaIR": 43.768,
+        "S11": 40.787,
+        "S41": 40.191,
+        "S48": 42.026,
+        "S54": 42.339,
+        "Input": 25.534
+      }
+    },
+    {
+      "task": "dehaze (SOTS, unseen scenes)",
+      "image": "1938_0.85_0.12",
+      "kind": "typical",
+      "psnr": {
+        "AdaIR": 28.735,
+        "S11": 35.54,
+        "S41": 36.222,
+        "S48": 35.581,
+        "S54": 36.006,
+        "Input": 19.505
+      }
+    },
+    {
+      "task": "dehaze (SOTS, unseen scenes)",
+      "image": "0331_0.95_0.12",
+      "kind": "biggest change",
+      "psnr": {
+        "AdaIR": 29.626,
+        "S11": 30.867,
+        "S41": 32.125,
+        "S48": 30.11,
+        "S54": 32.665,
+        "Input": 13.387
+      }
+    }
+  ]
+}

@@ -13,6 +13,10 @@
 # reports keep their .md (committed) but not large attached artifacts
 /reports/**/*.png
 /reports/**/*.onnx
+/reports/**/*.jpg
+/reports/**/*.zip
+# dataset images copied for the hazy-GT labelling kit (RESIDE; not ours to redistribute)
+/reports/dehaze_brightness/labelling/img/
 
 # local paths override (contains machine-specific absolute paths)
 configs/paths.local.yaml

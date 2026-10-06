@@ -1,0 +1,23 @@
+== TRAINING (as listed by MultiTaskTrainDataset) ==
+denoise clean                n=  5144  H[265..401..768]  W[278..500..800]  <128: 0  modes={'RGB': 5135, 'RGBA': 9}  fmt={'BMP': 4744, 'JPEG': 400}  common: 321x481:272, 480x640:218, 375x500:140, 481x321:129
+   denoise suffixes {'.bmp': 4744, '.jpg': 400}
+derain input                 n=   200  H[321..321..481]  W[321..481..481]  <128: 0  modes={'RGB': 200}  fmt={'PNG': 200}  common: 321x481:134, 481x321:66
+derain target(unique)        n=   200  H[321..321..481]  W[321..481..481]  <128: 0  modes={'RGB': 200}  fmt={'PNG': 200}  common: 321x481:134, 481x321:66
+   derain: pairs=200 unique targets=200 targets on disk=200  shape mismatches=0 []
+dehaze input                 n= 72135  H[242..413..1005]  W[500..550..560]  <128: 0  modes={'RGB': 72135}  fmt={'JPEG': 72135}  common: 413x550:24290, 344x550:8785, 309x550:7000, 412x550:3045
+dehaze target(unique)        n=  2061  H[242..413..1005]  W[500..550..560]  <128: 0  modes={'RGB': 1951, 'RGBA': 110}  fmt={'JPEG': 1679, 'PNG': 382}  common: 413x550:694, 344x550:251, 309x550:200, 412x550:87
+   dehaze: pairs=72135 unique targets=2061 targets on disk=2061  shape mismatches=0 []
+   dehaze hazy-per-clear: min 35 max 35 distinct counts [(35, 2061)]
+   dehaze target suffixes {'.jpg': 2061} (rule looks for <id>.png first, then falls back)
+   hazy names not of form id_A_beta: 0 []
+   hazy per part dir: {'part1': 18200, 'part2': 18200, 'part3': 18200, 'part4': 17535}
+
+== EVALUATION (as built by datasets.build_dataset, base=16 centre crop) ==
+denoise val (test/denoise/bsd68) n=    68  H[321..321..481]  W[321..481..481]  <128: 0  modes={'RGB': 68}  fmt={'JPEG': 68}  common: 321x481:53, 481x321:15
+   model input after crop_to_multiple(16): 320x480:53, 480x320:15  | pixels dropped per image: mean 801 (0.52%)
+derain val (test/derain/rain100L) n=   100  H[321..321..481]  W[321..481..481]  <128: 0  modes={'RGB': 100}  fmt={'PNG': 100}  common: 321x481:66, 481x321:34
+   model input after crop_to_multiple(16): 320x480:66, 480x320:34  | pixels dropped per image: mean 801 (0.52%)
+   derain val: 100 inputs -> 100 unique targets
+dehaze val (test/dehaze/sots_clean) n=   424  H[309..413..975]  W[540..550..560]  <128: 0  modes={'RGB': 424}  fmt={'JPEG': 424}  common: 413x550:228, 411x550:57, 733x550:33, 309x550:11
+   model input after crop_to_multiple(16): 400x544:294, 720x544:39, 304x544:14, 544x544:10, 736x544:10  | pixels dropped per image: mean 8932 (3.60%)
+   dehaze val: 424 inputs -> 417 unique targets

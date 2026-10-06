@@ -1,0 +1,65 @@
+model                    O-HAZE                NH-HAZE
+S11           16.31 dB ( -17.3)      12.17 dB ( -18.8)
+S41           16.15 dB ( -19.5)      12.10 dB ( -20.4)
+S48           16.45 dB ( -16.1)      12.21 dB ( -18.8)
+S54           16.38 dB ( -16.3)      12.16 dB ( -19.2)
+S53           16.54 dB ( -13.9)      12.22 dB ( -17.7)
+S56           16.61 dB ( -18.1)      12.34 dB ( -17.9)
+Traceback (most recent call last):
+  File "/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/reports/haze_crop_brightness/measure_real_haze.py", line 75, in <module>
+    main()
+  File "/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/utils/_contextlib.py", line 116, in decorate_context
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/reports/haze_crop_brightness/measure_real_haze.py", line 58, in main
+    pred = model(deg[None].to(device))[0]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/nn/modules/module.py", line 1736, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/nn/modules/module.py", line 1747, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/utils/_contextlib.py", line 116, in decorate_context
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/src/models/teacher_wrapper.py", line 146, in forward
+    out = self.net(x.to(self.device))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/nn/modules/module.py", line 1736, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/nn/modules/module.py", line 1747, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/third_party/AdaIR/net/model.py", line 470, in forward
+    out_dec_level1 = self.refinement(out_dec_level1)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/nn/modules/module.py", line 1736, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/nn/modules/module.py", line 1747, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/nn/modules/container.py", line 250, in forward
+    input = module(input)
+            ^^^^^^^^^^^^^
+  File "/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/nn/modules/module.py", line 1736, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/nn/modules/module.py", line 1747, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/third_party/AdaIR/net/model.py", line 167, in forward
+    x = x + self.ffn(self.norm2(x))
+            ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/nn/modules/module.py", line 1736, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/minura/miniforge3/envs/adair-distill/lib/python3.11/site-packages/torch/nn/modules/module.py", line 1747, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/minura/FYP/Workspace/Achintha/fyp-adair-distill/third_party/AdaIR/net/model.py", line 90, in forward
+    x = F.gelu(x1) * x2
+        ~~~~~~~~~~~^~~~
+torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 942.00 MiB. GPU 0 has a total capacity of 23.51 GiB of which 4.35 GiB is free. Process 3964283 has 784.00 MiB memory in use. Process 713873 has 6.72 GiB memory in use. Process 717722 has 1.50 GiB memory in use. Including non-PyTorch memory, this process has 10.15 GiB memory in use. 10.58 GiB allowed; Of the allocated memory 7.36 GiB is allocated by PyTorch, and 2.33 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)

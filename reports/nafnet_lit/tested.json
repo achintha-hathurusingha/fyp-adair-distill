@@ -1,0 +1,3311 @@
+[
+  {
+    "id": "SFAFNet",
+    "title": "Spatial and Frequency Domain Adaptive Fusion Network for Image Deblurring (arXiv 2502.14209)",
+    "github": "https://github.com/Tombs98/SFAFNet",
+    "checkpoint": {
+      "url": "https://drive.google.com/drive/folders/1t4tGzh2rwtH4ghbMMAUQRtLQtDU5rN9M",
+      "files": [
+        {
+          "filename": "deblur_model_best_32.pth",
+          "sha256": "d9169e2d0d0050ec40fa4ec06e2b581d34cde27f658d7d51b0edf5f190e63a76",
+          "params_in_ckpt": 13913265
+        },
+        {
+          "filename": "model_best_deblur_64.pth",
+          "sha256": "4ea677b4c96914e02ea8a8a9834945e136730dccd035a5fd02c38a96ee1a4c03",
+          "params_in_ckpt": 54820449
+        },
+        {
+          "filename": "model_best_deblur_de.pth",
+          "sha256": "b4a88438761afe9fdfa6e57b66e2a4efd73cc3293a7bd6521d43a28804f273e9",
+          "params_in_ckpt": 13913265
+        },
+        {
+          "filename": "model_best_deblur_real.pth",
+          "sha256": "64980ff17506b41f1edbc311c9046e81fe9590ea7ebd14370d1e288150bcd3fe",
+          "params_in_ckpt": 13913265
+        }
+      ]
+    },
+    "tasks": [
+      "deblur (GoPro)",
+      "deblur (RealBlur)",
+      "defocus deblur (DPDD)"
+    ],
+    "results": [],
+    "params": null,
+    "latency_ms_256": null,
+    "status": "failed: released model code is redacted -- SFAFNet.py has the bodies of FreG, Gate.__init__, Fusion and Fusion2 removed (IndentationError at line 580; FreG.forward references undefined low_part). README: code to be released after publication. Checkpoints download and load as state_dicts (2332 tensors, keys fg.qkv, gate.conv_mean/conv_std, fusion.cam12/13/23), but the network cannot be built without guessing the missing modules, so no forward pass was run.",
+    "notes": "Repo HEAD cloned 2026-10-04 (depth 1). Weights deleted after inspection."
+  },
+  {
+    "id": "FogChamber-NAFNet",
+    "title": "From Fog Chamber to Aircraft Window: Pixel-Registered Imaging and Synthetic Fine-Tuning Enable Cross-Domain Defogging (arXiv 2606.29093)",
+    "github": "https://github.com/theMenonlab/defogging",
+    "url": "https://www.kaggle.com/models/alingold/fog-removal (instance pyTorch/fog_chamber_nafnet_and_synthetic_finetuned_nafnet v1, anonymous kagglehub download)",
+    "tasks": [
+      "real fog-chamber defogging",
+      "synthetic-fog fine-tuned defogging"
+    ],
+    "status": "tested",
+    "notes": "Plain NAFNet-w32 (29.16M). IMPORTANT: the release's run_defogging_inference.py wraps every checkpoint as x + core(x) ('residual_rgb'), but the fog-chamber checkpoint was trained in fog_rgb_benchmark.py as SigmoidOutput(core) (its provenance points to benchmark checkpoints/nafnet_fc). With sigmoid(core(x)) we reproduce the paper exactly (24.3297 dB / 0.7912 vs 24.33 / 0.7912; first test image 23.5637 dB = their metrics.csv); with the released residual wrapper the same weights give ~13.6 dB. The synthetic fine-tuned checkpoint is evaluated with its config's residual_rgb wrapper. Our 3 sets are all out of domain for these models (SOTS = closest task) and both fall far below the untouched input on BSD68/Rain100L: they apply a strong global contrast/colour stretch (verified visually on a PNG). Experimental Kaggle variations (depth_dependent, mixed_chamber) are post-submission extras, not tested. Our-set tiling: the release's own 512/64 ramp-blended tiled_inference; paper set: whole 512x512 forward as in the benchmark. | latency on aberdeen GPU 1 (Quadro RTX 6000, fp32), which is SHARED with a running training job (S11-DB-BAND), so absolute latency is inflated/noisy; compare models only within this file",
+    "checkpoint": {
+      "url": "https://www.kaggle.com/models/alingold/fog-removal (instance pyTorch/fog_chamber_nafnet_and_synthetic_finetuned_nafnet v1, anonymous kagglehub download)",
+      "files": [
+        {
+          "filename": "fog_chamber_nafnet_model_state_20260615.pth",
+          "sha256": "6f430b315e5de74a520ca8a5c3b76314718752b6f29d5c4cd61286a8d52e746a",
+          "variant": "fog_chamber_nafnet_model_state_20260615.pth [sigmoid]"
+        },
+        {
+          "filename": "synthetic_finetuned_nafnet_model_state_20260615.pt",
+          "sha256": "ef3dcb6502ff0b51cc9a12953a10fce13b38a0ce927704297bd67c2fcab362ac",
+          "variant": "synthetic_finetuned_nafnet_model_state_20260615.pt [residual_rgb]"
+        }
+      ]
+    },
+    "results": [
+      {
+        "set": "bsd68_s15",
+        "task": "denoise",
+        "psnr": 9.356354168717898,
+        "ssim": 0.09123282499722599,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 24.82975769879631,
+        "our_protocol": true,
+        "sigma": 15,
+        "label": "out-of-domain",
+        "paper_reported_psnr": null,
+        "checkpoint": "fog_chamber_nafnet_model_state_20260615.pth [residual_rgb]"
+      },
+      {
+        "set": "bsd68_s25",
+        "task": "denoise",
+        "psnr": 9.195677352009522,
+        "ssim": 0.07859334531329215,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 20.535316082820756,
+        "our_protocol": true,
+        "sigma": 25,
+        "label": "out-of-domain",
+        "paper_reported_psnr": null,
+        "checkpoint": "fog_chamber_nafnet_model_state_20260615.pth [residual_rgb]"
+      },
+      {
+        "set": "bsd68_s50",
+        "task": "denoise",
+        "psnr": 8.859449234220037,
+        "ssim": 0.06351694800948966,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 15.001270416349708,
+        "our_protocol": true,
+        "sigma": 50,
+        "label": "out-of-domain",
+        "paper_reported_psnr": null,
+        "checkpoint": "fog_chamber_nafnet_model_state_20260615.pth [residual_rgb]"
+      },
+      {
+        "set": "rain100L",
+        "task": "derain",
+        "psnr": 8.68483424405294,
+        "ssim": 0.08758221591051607,
+        "n_images": 100,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 25.523371446519022,
+        "our_protocol": true,
+        "label": "out-of-domain",
+        "paper_reported_psnr": null,
+        "checkpoint": "fog_chamber_nafnet_model_state_20260615.pth [residual_rgb]"
+      },
+      {
+        "set": "sots_clean",
+        "task": "dehaze",
+        "psnr": 11.321097291577077,
+        "ssim": 0.2714201389981192,
+        "n_images": 424,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 15.859855258681725,
+        "our_protocol": true,
+        "label": "closest-task (synthetic haze; model trained on real chamber fog)",
+        "paper_reported_psnr": null,
+        "checkpoint": "fog_chamber_nafnet_model_state_20260615.pth [residual_rgb]"
+      },
+      {
+        "set": "FogChamber_test_552",
+        "task": "defog_real",
+        "psnr": 13.632497363601475,
+        "ssim": 0.5056993828243052,
+        "n_images": 552,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 11.80160900190311,
+        "our_protocol": false,
+        "protocol": "paper: the 552 held-out pairs listed in the repo's results/nafnet_runs/metrics.csv, bicubic-resized to 512x512, whole-image forward, clamp, skimage PSNR + SSIM(win 7, channel_axis=2) -- same as code/fog_chamber_benchmark/fog_rgb_benchmark.py",
+        "checkpoint": "fog_chamber_nafnet_model_state_20260615.pth [residual_rgb]",
+        "paper_reported_psnr": 24.33
+      },
+      {
+        "set": "bsd68_s15",
+        "task": "denoise",
+        "psnr": 12.307186672263095,
+        "ssim": 0.1765482289996868,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 24.82975769879631,
+        "our_protocol": true,
+        "sigma": 15,
+        "label": "out-of-domain",
+        "paper_reported_psnr": null,
+        "checkpoint": "fog_chamber_nafnet_model_state_20260615.pth [sigmoid]"
+      },
+      {
+        "set": "bsd68_s25",
+        "task": "denoise",
+        "psnr": 11.89820003657128,
+        "ssim": 0.13621604502285123,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 20.535316082820756,
+        "our_protocol": true,
+        "sigma": 25,
+        "label": "out-of-domain",
+        "paper_reported_psnr": null,
+        "checkpoint": "fog_chamber_nafnet_model_state_20260615.pth [sigmoid]"
+      },
+      {
+        "set": "bsd68_s50",
+        "task": "denoise",
+        "psnr": 11.169821975371002,
+        "ssim": 0.10364231997515091,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 15.001270416349708,
+        "our_protocol": true,
+        "sigma": 50,
+        "label": "out-of-domain",
+        "paper_reported_psnr": null,
+        "checkpoint": "fog_chamber_nafnet_model_state_20260615.pth [sigmoid]"
+      },
+      {
+        "set": "rain100L",
+        "task": "derain",
+        "psnr": 11.484037721062057,
+        "ssim": 0.1871049940601733,
+        "n_images": 100,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 25.523371446519022,
+        "our_protocol": true,
+        "label": "out-of-domain",
+        "paper_reported_psnr": null,
+        "checkpoint": "fog_chamber_nafnet_model_state_20260615.pth [sigmoid]"
+      },
+      {
+        "set": "sots_clean",
+        "task": "dehaze",
+        "psnr": 14.318625092204774,
+        "ssim": 0.43039045510800994,
+        "n_images": 424,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 15.859855258681725,
+        "our_protocol": true,
+        "label": "closest-task (synthetic haze; model trained on real chamber fog)",
+        "paper_reported_psnr": null,
+        "checkpoint": "fog_chamber_nafnet_model_state_20260615.pth [sigmoid]"
+      },
+      {
+        "set": "FogChamber_test_552",
+        "task": "defog_real",
+        "psnr": 24.32969112041686,
+        "ssim": 0.7911540194876993,
+        "n_images": 552,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 11.80160900190311,
+        "our_protocol": false,
+        "protocol": "paper: the 552 held-out pairs listed in the repo's results/nafnet_runs/metrics.csv, bicubic-resized to 512x512, whole-image forward, clamp, skimage PSNR + SSIM(win 7, channel_axis=2) -- same as code/fog_chamber_benchmark/fog_rgb_benchmark.py",
+        "checkpoint": "fog_chamber_nafnet_model_state_20260615.pth [sigmoid]",
+        "paper_reported_psnr": 24.33
+      },
+      {
+        "set": "bsd68_s15",
+        "task": "denoise",
+        "psnr": 21.782076531562108,
+        "ssim": 0.556152044431825,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 24.82975769879631,
+        "our_protocol": true,
+        "sigma": 15,
+        "label": "out-of-domain",
+        "paper_reported_psnr": null,
+        "checkpoint": "synthetic_finetuned_nafnet_model_state_20260615.pt [residual_rgb]"
+      },
+      {
+        "set": "bsd68_s25",
+        "task": "denoise",
+        "psnr": 18.844016065947535,
+        "ssim": 0.3994617616188614,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 20.535316082820756,
+        "our_protocol": true,
+        "sigma": 25,
+        "label": "out-of-domain",
+        "paper_reported_psnr": null,
+        "checkpoint": "synthetic_finetuned_nafnet_model_state_20260615.pt [residual_rgb]"
+      },
+      {
+        "set": "bsd68_s50",
+        "task": "denoise",
+        "psnr": 14.164487706496836,
+        "ssim": 0.2161848191085832,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 15.001270416349708,
+        "our_protocol": true,
+        "sigma": 50,
+        "label": "out-of-domain",
+        "paper_reported_psnr": null,
+        "checkpoint": "synthetic_finetuned_nafnet_model_state_20260615.pt [residual_rgb]"
+      },
+      {
+        "set": "rain100L",
+        "task": "derain",
+        "psnr": 20.61045824848354,
+        "ssim": 0.6835140963823094,
+        "n_images": 100,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 25.523371446519022,
+        "our_protocol": true,
+        "label": "out-of-domain",
+        "paper_reported_psnr": null,
+        "checkpoint": "synthetic_finetuned_nafnet_model_state_20260615.pt [residual_rgb]"
+      },
+      {
+        "set": "sots_clean",
+        "task": "dehaze",
+        "psnr": 20.99200912136108,
+        "ssim": 0.8677469938735493,
+        "n_images": 424,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 15.859855258681725,
+        "our_protocol": true,
+        "label": "closest-task (synthetic haze; model trained on real chamber fog)",
+        "paper_reported_psnr": null,
+        "checkpoint": "synthetic_finetuned_nafnet_model_state_20260615.pt [residual_rgb]"
+      },
+      {
+        "set": "FogChamber_test_552",
+        "task": "defog_real",
+        "psnr": 15.004581999041994,
+        "ssim": 0.5437452457789225,
+        "n_images": 552,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 11.80160900190311,
+        "our_protocol": false,
+        "protocol": "paper: the 552 held-out pairs listed in the repo's results/nafnet_runs/metrics.csv, bicubic-resized to 512x512, whole-image forward, clamp, skimage PSNR + SSIM(win 7, channel_axis=2) -- same as code/fog_chamber_benchmark/fog_rgb_benchmark.py",
+        "checkpoint": "synthetic_finetuned_nafnet_model_state_20260615.pt [residual_rgb]",
+        "paper_reported_psnr": null
+      }
+    ],
+    "params": {
+      "fog_chamber_nafnet_model_state_20260615.pth [residual_rgb]": 29159715,
+      "fog_chamber_nafnet_model_state_20260615.pth [sigmoid]": 29159715,
+      "synthetic_finetuned_nafnet_model_state_20260615.pt [residual_rgb]": 29159715
+    },
+    "latency_ms_256": {
+      "fog_chamber_nafnet_model_state_20260615.pth [residual_rgb]": 35.62,
+      "fog_chamber_nafnet_model_state_20260615.pth [sigmoid]": 34.26,
+      "synthetic_finetuned_nafnet_model_state_20260615.pt [residual_rgb]": 35.56
+    }
+  },
+  {
+    "id": "nafnet_official_sidd",
+    "title": "NAFNet: Simple Baselines for Image Restoration (ECCV 2022) -- harness sanity check",
+    "github": "https://github.com/megvii-research/NAFNet",
+    "checkpoint": {
+      "url": "https://drive.google.com/file/d/14Fht1QQJ2gMlk4N1ERCRuElg8JfjrWWR",
+      "filename": "NAFNet-SIDD-width64.pth",
+      "sha256": "cd685efaae01f7c4e9951f2deab05780079c8eb1e49ed664b72f6db04dabb445"
+    },
+    "tasks": [
+      "denoise_real (SIDD)"
+    ],
+    "results": [
+      {
+        "set": "bsd68_s15",
+        "task": "denoise",
+        "psnr": 25.721629058285252,
+        "ssim": 0.7772584417423062,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 1.4361213235294117e-06,
+        "input_psnr": 24.82975769879631,
+        "our_protocol": true,
+        "sigma": 15,
+        "in_domain": true,
+        "label": "in-domain (real-noise model on synthetic AWGN)",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "bsd68_s25",
+        "task": "denoise",
+        "psnr": 14.605679245682085,
+        "ssim": 0.31006532451862545,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.3125473920036764,
+        "input_psnr": 20.535316082820756,
+        "our_protocol": true,
+        "sigma": 25,
+        "in_domain": true,
+        "label": "in-domain (real-noise model on synthetic AWGN)",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "bsd68_s50",
+        "task": "denoise",
+        "psnr": 4.960592562960539,
+        "ssim": 0.0027634600476142052,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.9938946014603758,
+        "input_psnr": 15.001270416349708,
+        "our_protocol": true,
+        "sigma": 50,
+        "in_domain": true,
+        "label": "in-domain (real-noise model on synthetic AWGN)",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "rain100L",
+        "task": "derain",
+        "psnr": 23.790714326283158,
+        "ssim": 0.7411183074999288,
+        "n_images": 100,
+        "frac_pixels_out_of_range": 8.14670138888889e-05,
+        "input_psnr": 25.523371446519022,
+        "our_protocol": true,
+        "in_domain": false,
+        "label": "out-of-domain",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "sots_clean",
+        "task": "dehaze",
+        "psnr": 15.401046059332769,
+        "ssim": 0.7099051464870914,
+        "n_images": 424,
+        "frac_pixels_out_of_range": 0.008187826576409476,
+        "input_psnr": 15.859855258681725,
+        "our_protocol": true,
+        "in_domain": false,
+        "label": "out-of-domain",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "SIDD_val_1280crops",
+        "task": "denoise_real",
+        "psnr": 40.30452535113409,
+        "ssim": 0.9252867696827654,
+        "n_images": 1280,
+        "frac_pixels_out_of_range": 5.5631001790364584e-08,
+        "input_psnr": 23.662381963733772,
+        "our_protocol": false,
+        "protocol": "paper/basicsr: RGB float PSNR, full 256x256 crops, SSIM skimage gaussian 11x11",
+        "paper_reported_psnr": 40.3,
+        "paper_reported_ssim": 0.962,
+        "in_domain": true
+      }
+    ],
+    "params": 115982915,
+    "latency_ms_256": 51.07,
+    "latency_ms_256_median": 38.51,
+    "status": "tested",
+    "notes": "Reference model, not a 2024-2026 paper. Built with the repo's own NAFNet_arch (strict load); GoPro uses NAFNetLocal (TLC, train_size 256) exactly as options/test/GoPro/NAFNet-width64.yml. latency on aberdeen GPU 1 (Quadro RTX 6000, fp32), which is SHARED with a running training job (S11-DB-BAND), so absolute latency is inflated/noisy; compare models only within this file | Divergence check: frac_pixels_out_of_range (output outside [-0.05,1.05]) is 0.99 for GoPro at every sigma and 0.31/0.99 for SIDD at sigma 25/50, i.e. the network output explodes on AWGN; the harness itself reproduces our own S11-W24-KD checkpoint within 0.001 dB (results/harness_verification_s11.json) and the in-domain SIDD/GoPro numbers within 0.04 dB. latency on aberdeen GPU 1 (Quadro RTX 6000, fp32), which is SHARED with a running training job (S11-DB-BAND), so absolute latency is inflated/noisy; compare models only within this file"
+  },
+  {
+    "id": "nafnet_official_gopro",
+    "title": "NAFNet: Simple Baselines for Image Restoration (ECCV 2022) -- harness sanity check",
+    "github": "https://github.com/megvii-research/NAFNet",
+    "checkpoint": {
+      "url": "https://drive.google.com/file/d/1S0PVRbyTakYY9a82kujgZLbMihfNBLfC",
+      "filename": "NAFNet-GoPro-width64.pth",
+      "sha256": "329d3ab4077b8d6b7ff61de376e483714667960bf85be027bf4335cda701196f"
+    },
+    "tasks": [
+      "deblur (GoPro)"
+    ],
+    "results": [
+      {
+        "set": "bsd68_s15",
+        "task": "denoise",
+        "psnr": 5.074908964768874,
+        "ssim": 0.0035213206764923115,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.996890190972222,
+        "input_psnr": 24.82975769879631,
+        "our_protocol": true,
+        "sigma": 15,
+        "in_domain": false,
+        "label": "out-of-domain",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "bsd68_s25",
+        "task": "denoise",
+        "psnr": 5.133909039332831,
+        "ssim": 0.0037224052537449767,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.9991397633272058,
+        "input_psnr": 20.535316082820756,
+        "our_protocol": true,
+        "sigma": 25,
+        "in_domain": false,
+        "label": "out-of-domain",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "bsd68_s50",
+        "task": "denoise",
+        "psnr": 5.065876937368224,
+        "ssim": 0.004706482323731849,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.9989092179840685,
+        "input_psnr": 15.001270416349708,
+        "our_protocol": true,
+        "sigma": 50,
+        "in_domain": false,
+        "label": "out-of-domain",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "rain100L",
+        "task": "derain",
+        "psnr": 23.565712120874956,
+        "ssim": 0.7565674474816675,
+        "n_images": 100,
+        "frac_pixels_out_of_range": 0.033958984375,
+        "input_psnr": 25.523371446519022,
+        "our_protocol": true,
+        "in_domain": false,
+        "label": "out-of-domain",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "sots_clean",
+        "task": "dehaze",
+        "psnr": 15.70952864280651,
+        "ssim": 0.8034856609182941,
+        "n_images": 424,
+        "frac_pixels_out_of_range": 0.006375404782444032,
+        "input_psnr": 15.859855258681725,
+        "our_protocol": true,
+        "in_domain": false,
+        "label": "out-of-domain",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "GoPro_test",
+        "task": "deblur",
+        "psnr": 33.72456193809362,
+        "ssim": 0.9479426316762422,
+        "n_images": 1111,
+        "our_protocol": false,
+        "protocol": "paper/basicsr: RGB float PSNR, full 1280x720, SSIM skimage gaussian 11x11",
+        "paper_reported_psnr": 33.69,
+        "paper_reported_ssim": 0.967,
+        "in_domain": true,
+        "note": "from the first run (2026-10-04 19:08, same code path, NAFNetLocal); not re-run to save 20 min; harness unchanged except added baseline columns"
+      }
+    ],
+    "params": 67888835,
+    "latency_ms_256": 56.13,
+    "latency_ms_256_median": 57.73,
+    "status": "tested",
+    "notes": "Reference model, not a 2024-2026 paper. Built with the repo's own NAFNet_arch (strict load); GoPro uses NAFNetLocal (TLC, train_size 256) exactly as options/test/GoPro/NAFNet-width64.yml. latency on aberdeen GPU 1 (Quadro RTX 6000, fp32), which is SHARED with a running training job (S11-DB-BAND), so absolute latency is inflated/noisy; compare models only within this file | Divergence check: frac_pixels_out_of_range (output outside [-0.05,1.05]) is 0.99 for GoPro at every sigma and 0.31/0.99 for SIDD at sigma 25/50, i.e. the network output explodes on AWGN; the harness itself reproduces our own S11-W24-KD checkpoint within 0.001 dB (results/harness_verification_s11.json) and the in-domain SIDD/GoPro numbers within 0.04 dB. latency on aberdeen GPU 1 (Quadro RTX 6000, fp32), which is SHARED with a running training job (S11-DB-BAND), so absolute latency is inflated/noisy; compare models only within this file"
+  },
+  {
+    "id": "CPL (CPLIR)",
+    "title": "Beyond Degradation Redundancy: Contrastive Prompt Learning for All-in-One Image Restoration (IEEE TPAMI 2025)",
+    "github": "https://github.com/Aitical/CPLIR",
+    "url": "https://drive.google.com/file/d/1XOwUCThKIKLov2FYWtyUA0AIB3rO7E_m (CPLIR_Weatherbench.pth)",
+    "tasks": [
+      "WeatherBench all-in-one (rain / haze / snow)"
+    ],
+    "status": "tested",
+    "notes": "Only the WeatherBench model is released (the 3-task/5-task models behind the CBSD68/SOTS/Rain100L numbers are not). Built as CPLIR(decoder=True) (the yml's type 'SparsePromptIR' does not exist in the repo), reflect-pad 16 as SwinIRModel.test. WeatherBench not downloaded; paper reports Y-channel PSNR. | latency on aberdeen GPU 1 (Quadro RTX 6000, fp32), which is SHARED with a running training job (S11-DB-BAND), so absolute latency is inflated/noisy; compare models only within this file",
+    "checkpoint": {
+      "url": "https://drive.google.com/file/d/1XOwUCThKIKLov2FYWtyUA0AIB3rO7E_m (CPLIR_Weatherbench.pth)",
+      "files": [
+        {
+          "filename": "CPLIR_Weatherbench.pth",
+          "sha256": "fa84e4bf45deffd126fd313306f1870ae9862748cc87b405be798850d175b9b1",
+          "variant": "CPLIR_Weatherbench.pth (CPLIR decoder=True; yml type SparsePromptIR does not exist in the repo)"
+        }
+      ]
+    },
+    "results": [
+      {
+        "set": "bsd68_s15",
+        "task": "denoise",
+        "psnr": 22.626230528623235,
+        "ssim": 0.663240105018155,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 7.850796568627453e-06,
+        "input_psnr": 24.82975769879631,
+        "our_protocol": true,
+        "sigma": 15,
+        "label": "out-of-domain",
+        "checkpoint": "CPLIR_Weatherbench.pth (CPLIR decoder=True; yml type SparsePromptIR does not exist in the repo)",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "bsd68_s25",
+        "task": "denoise",
+        "psnr": 18.400445947885185,
+        "ssim": 0.48620856172154836,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.00027691610498366016,
+        "input_psnr": 20.535316082820756,
+        "our_protocol": true,
+        "sigma": 25,
+        "label": "out-of-domain",
+        "checkpoint": "CPLIR_Weatherbench.pth (CPLIR decoder=True; yml type SparsePromptIR does not exist in the repo)",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "bsd68_s50",
+        "task": "denoise",
+        "psnr": 14.692149658098526,
+        "ssim": 0.2809357146696969,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.005685540492238563,
+        "input_psnr": 15.001270416349708,
+        "our_protocol": true,
+        "sigma": 50,
+        "label": "out-of-domain",
+        "checkpoint": "CPLIR_Weatherbench.pth (CPLIR decoder=True; yml type SparsePromptIR does not exist in the repo)",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "rain100L",
+        "task": "derain",
+        "psnr": 30.196660213967718,
+        "ssim": 0.9072822466034534,
+        "n_images": 100,
+        "frac_pixels_out_of_range": 5.859375e-07,
+        "input_psnr": 25.523371446519022,
+        "our_protocol": true,
+        "label": "closest-task (WeatherBench rain)",
+        "checkpoint": "CPLIR_Weatherbench.pth (CPLIR decoder=True; yml type SparsePromptIR does not exist in the repo)",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "sots_clean",
+        "task": "dehaze",
+        "psnr": 16.58696670567639,
+        "ssim": 0.7777014843337922,
+        "n_images": 424,
+        "frac_pixels_out_of_range": 6.021473054630658e-08,
+        "input_psnr": 15.859855258681725,
+        "our_protocol": true,
+        "label": "closest-task (WeatherBench haze)",
+        "checkpoint": "CPLIR_Weatherbench.pth (CPLIR decoder=True; yml type SparsePromptIR does not exist in the repo)",
+        "paper_reported_psnr": null
+      }
+    ],
+    "params": {
+      "CPLIR_Weatherbench.pth (CPLIR decoder=True; yml type SparsePromptIR does not exist in the repo)": 35376967
+    },
+    "latency_ms_256": {
+      "CPLIR_Weatherbench.pth (CPLIR decoder=True; yml type SparsePromptIR does not exist in the repo)": 222.55
+    }
+  },
+  {
+    "id": "CSUD",
+    "title": "Channel Consistency Prior and Self-Reconstruction Strategy Based Unsupervised Image Deraining (CVPR 2025)",
+    "github": "https://github.com/GuangluDong0728/CSUD-Unsupervised-Deraining-CVPR2025",
+    "url": "https://drive.google.com/drive/folders/1QYcP8mR-18SrXYNn_Tqzel03vaQIKyk5 (Rain100L & Generalization/net_rain100l.pth)",
+    "tasks": [
+      "unsupervised deraining"
+    ],
+    "status": "tested",
+    "notes": "NAFNet w32 from the repo's basicsr/archs/NAFNet_arch.py, key 'params' (SRModel default; test yml leaves param_key commented). A first run with 'params_ema' gave 17.07 dB on Rain100L (EMA weights of the unsupervised training are unusable); that run is superseded. | latency on aberdeen GPU 1 (Quadro RTX 6000, fp32), which is SHARED with a running training job (S11-DB-BAND), so absolute latency is inflated/noisy; compare models only within this file",
+    "checkpoint": {
+      "url": "https://drive.google.com/drive/folders/1QYcP8mR-18SrXYNn_Tqzel03vaQIKyk5 (Rain100L & Generalization/net_rain100l.pth)",
+      "files": [
+        {
+          "filename": "net_rain100l.pth",
+          "sha256": "bd7b6db4859c1f13fdf498c7ac96ff0cecb62033acb0ba5306ed89ca49e54460",
+          "variant": "net_rain100l.pth [params]"
+        }
+      ]
+    },
+    "results": [
+      {
+        "set": "bsd68_s15",
+        "task": "denoise",
+        "psnr": 24.405807353031815,
+        "ssim": 0.5836644699579869,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 5.096635008169934e-05,
+        "input_psnr": 24.82975769879631,
+        "our_protocol": true,
+        "sigma": 15,
+        "label": "out-of-domain",
+        "checkpoint": "net_rain100l.pth [params]",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "bsd68_s25",
+        "task": "denoise",
+        "psnr": 20.152003692377708,
+        "ssim": 0.4062224070544809,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.00025435304330065367,
+        "input_psnr": 20.535316082820756,
+        "our_protocol": true,
+        "sigma": 25,
+        "label": "out-of-domain",
+        "checkpoint": "net_rain100l.pth [params]",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "bsd68_s50",
+        "task": "denoise",
+        "psnr": 14.774684854296696,
+        "ssim": 0.21090859815719634,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.0034779986213235295,
+        "input_psnr": 15.001270416349708,
+        "our_protocol": true,
+        "sigma": 50,
+        "label": "out-of-domain",
+        "checkpoint": "net_rain100l.pth [params]",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "rain100L",
+        "task": "derain",
+        "psnr": 33.294156955932706,
+        "ssim": 0.9524344949421216,
+        "n_images": 100,
+        "frac_pixels_out_of_range": 2.6692708333333334e-05,
+        "input_psnr": 25.523371446519022,
+        "our_protocol": true,
+        "label": "in-domain (derain)",
+        "checkpoint": "net_rain100l.pth [params]",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "sots_clean",
+        "task": "dehaze",
+        "psnr": 15.859778706008598,
+        "ssim": 0.8007249920344965,
+        "n_images": 424,
+        "frac_pixels_out_of_range": 8.404963735570964e-07,
+        "input_psnr": 15.859855258681725,
+        "our_protocol": true,
+        "label": "out-of-domain",
+        "checkpoint": "net_rain100l.pth [params]",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "Rain100L_fullres",
+        "task": "derain",
+        "psnr": 33.176920763039305,
+        "ssim": 0.9538284816269911,
+        "n_images": 100,
+        "frac_pixels_out_of_range": 2.4783950017594885e-05,
+        "input_psnr": 25.521334825350426,
+        "our_protocol": false,
+        "protocol": "paper (test_deraining.yml, SRModel default param_key 'params'): full-res, uint8-rounded RGB PSNR, Wang SSIM",
+        "checkpoint": "net_rain100l.pth [params]",
+        "paper_reported_psnr": 33.28
+      }
+    ],
+    "params": {
+      "net_rain100l.pth [params]": 29159715
+    },
+    "latency_ms_256": {
+      "net_rain100l.pth [params]": 36.76
+    }
+  },
+  {
+    "id": "DarkIR",
+    "title": "DarkIR: Robust Low-Light Image Restoration (CVPR 2025 2025)",
+    "github": "https://github.com/cidautai/DarkIR",
+    "url": "https://huggingface.co/Cidaut/DarkIR (DarkIR_384.pt)",
+    "tasks": [
+      "low-light enhancement + deblurring"
+    ],
+    "status": "tested",
+    "notes": "Only the HF checkpoint DarkIR_384.pt was obtainable (OneDrive folder needs a browser session). Width 32 / 3.32M params = DarkIR-m size; whether it is the LOLBlur-only or multi-task (-mt) model is not stated; the LOLv2-Real paper value used for the gap is DarkIR-mt (multi-task) 23.87, so the gap is indicative only. Width inferred from the checkpoint; blocks per options/inference/LOLBlur.yml; zero-pad x8 as inference.py. | latency on aberdeen GPU 1 (Quadro RTX 6000, fp32), which is SHARED with a running training job (S11-DB-BAND), so absolute latency is inflated/noisy; compare models only within this file",
+    "checkpoint": {
+      "url": "https://huggingface.co/Cidaut/DarkIR (DarkIR_384.pt)",
+      "files": [
+        {
+          "filename": "DarkIR_384.pt",
+          "sha256": "61eee7d5cfb593d408fba4c716874449b324ed1f49cbff97c2a25ce2fcbe4fde",
+          "variant": "DarkIR_384.pt (width 32)"
+        }
+      ]
+    },
+    "results": [
+      {
+        "set": "bsd68_s15",
+        "task": "denoise",
+        "psnr": 11.488809019428842,
+        "ssim": 0.5683894972099204,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.03475502961601308,
+        "input_psnr": 24.82975769879631,
+        "our_protocol": true,
+        "sigma": 15,
+        "label": "out-of-domain (low-light model)",
+        "checkpoint": "DarkIR_384.pt (width 32)",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "bsd68_s25",
+        "task": "denoise",
+        "psnr": 11.443037947966562,
+        "ssim": 0.4455274922819082,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.03268672768586602,
+        "input_psnr": 20.535316082820756,
+        "our_protocol": true,
+        "sigma": 25,
+        "label": "out-of-domain (low-light model)",
+        "checkpoint": "DarkIR_384.pt (width 32)",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "bsd68_s50",
+        "task": "denoise",
+        "psnr": 12.429144538419187,
+        "ssim": 0.26701184075362816,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.019806219362745098,
+        "input_psnr": 15.001270416349708,
+        "our_protocol": true,
+        "sigma": 50,
+        "label": "out-of-domain (low-light model)",
+        "checkpoint": "DarkIR_384.pt (width 32)",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "rain100L",
+        "task": "derain",
+        "psnr": 10.709185934439258,
+        "ssim": 0.6353906507404979,
+        "n_images": 100,
+        "frac_pixels_out_of_range": 0.05063038194444444,
+        "input_psnr": 25.523371446519022,
+        "our_protocol": true,
+        "label": "out-of-domain (low-light model)",
+        "checkpoint": "DarkIR_384.pt (width 32)",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "sots_clean",
+        "task": "dehaze",
+        "psnr": 7.189132907284085,
+        "ssim": 0.5581215128931187,
+        "n_images": 424,
+        "frac_pixels_out_of_range": 0.01966251345448705,
+        "input_psnr": 15.859855258681725,
+        "our_protocol": true,
+        "label": "out-of-domain (low-light model)",
+        "checkpoint": "DarkIR_384.pt (width 32)",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "LOLv2_Real_test",
+        "task": "lowlight",
+        "psnr": 19.99948323155822,
+        "ssim": 0.7647285326113727,
+        "n_images": 100,
+        "frac_pixels_out_of_range": 0.0002404861111111111,
+        "input_psnr": 9.718215567445789,
+        "psnr_flol_formula": 19.65024483680725,
+        "our_protocol": false,
+        "protocol": "paper set LOLv2-Real test (100 pairs), full-res; psnr = clipped RGB peak 1; psnr_flol_formula = FLOL evaluation.py (peak=max(gt), unclamped)",
+        "checkpoint": "DarkIR_384.pt (width 32)",
+        "paper_reported_psnr": 23.87
+      }
+    ],
+    "params": {
+      "DarkIR_384.pt (width 32)": 3321638
+    },
+    "latency_ms_256": {
+      "DarkIR_384.pt (width 32)": 25.02
+    }
+  },
+  {
+    "id": "DeMoE",
+    "title": "Towards Unified Image Deblurring using a Mixture-of-Experts Decoder (arXiv preprint 2025)",
+    "github": "https://github.com/cidautai/DeMoE",
+    "url": "https://huggingface.co/spaces/Cidaut/DeMoE (DeMoE.pt; the README OneDrive link returns HTTP 403)",
+    "tasks": [
+      "all-in-one deblurring"
+    ],
+    "status": "tested",
+    "notes": "GitHub archs/DeMoE.py + options/inference/DeMoE.yml (k_used=1), zero-pad x16, clamp, task='auto' router, as inference.py. | latency on aberdeen GPU 1 (Quadro RTX 6000, fp32), which is SHARED with a running training job (S11-DB-BAND), so absolute latency is inflated/noisy; compare models only within this file",
+    "checkpoint": {
+      "url": "https://huggingface.co/spaces/Cidaut/DeMoE (DeMoE.pt; the README OneDrive link returns HTTP 403)",
+      "files": [
+        {
+          "filename": "DeMoE.pt",
+          "sha256": "5b0aef148ffcb1a5572b4da6cbd33f86ed2e18639db28b46838aae46bcd011a5",
+          "variant": "DeMoE.pt [task=auto]"
+        }
+      ]
+    },
+    "results": [
+      {
+        "set": "bsd68_s15",
+        "task": "denoise",
+        "psnr": 25.525592318703474,
+        "ssim": 0.655557678306539,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 24.82975769879631,
+        "our_protocol": true,
+        "sigma": 15,
+        "label": "out-of-domain (deblurring model)",
+        "checkpoint": "DeMoE.pt [task=auto]",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "bsd68_s25",
+        "task": "denoise",
+        "psnr": 22.296701590149457,
+        "ssim": 0.497705395992908,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 20.535316082820756,
+        "our_protocol": true,
+        "sigma": 25,
+        "label": "out-of-domain (deblurring model)",
+        "checkpoint": "DeMoE.pt [task=auto]",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "bsd68_s50",
+        "task": "denoise",
+        "psnr": 13.02615174349608,
+        "ssim": 0.19891014348519126,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 15.001270416349708,
+        "our_protocol": true,
+        "sigma": 50,
+        "label": "out-of-domain (deblurring model)",
+        "checkpoint": "DeMoE.pt [task=auto]",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "rain100L",
+        "task": "derain",
+        "psnr": 23.221574191593426,
+        "ssim": 0.7593200865145946,
+        "n_images": 100,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 25.523371446519022,
+        "our_protocol": true,
+        "label": "out-of-domain (deblurring model)",
+        "checkpoint": "DeMoE.pt [task=auto]",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "sots_clean",
+        "task": "dehaze",
+        "psnr": 15.238293840513665,
+        "ssim": 0.7830338322710445,
+        "n_images": 424,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 15.859855258681725,
+        "our_protocol": true,
+        "label": "out-of-domain (deblurring model)",
+        "checkpoint": "DeMoE.pt [task=auto]",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "GoPro_test",
+        "task": "deblur",
+        "psnr": 30.066364754546466,
+        "ssim": 0.8996400105019242,
+        "n_images": 1111,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 25.640137641956315,
+        "our_protocol": false,
+        "paper_reported_psnr": 30.06,
+        "protocol": "GoPro test 1111 full-res (NAFNet lmdb copy), clipped RGB PSNR; paper table value is the all-in-one AIO-Blur GoPro column",
+        "checkpoint": "DeMoE.pt [task=auto]"
+      }
+    ],
+    "params": {
+      "DeMoE.pt [task=auto]": 20150665
+    },
+    "latency_ms_256": {
+      "DeMoE.pt [task=auto]": 235.03
+    }
+  },
+  {
+    "id": "F2R (Frames2Residual)",
+    "title": "Frames2Residual: Spatiotemporal Decoupling for Self-Supervised Video Denoising (ECCV 2026 (per GitHub README: 'accepted to ECCV 2026'; arXiv paper does not state it) 2026)",
+    "github": "https://github.com/m1NGGi/F2R",
+    "url": "https://drive.google.com/drive/folders/1REk44iw0usXG9QTjQUH21Epu2MNLBk40 (nafnet/nafnet_rgb.pth)",
+    "tasks": [
+      "per-frame sRGB NAFNet image denoiser used inside F2R"
+    ],
+    "status": "tested",
+    "notes": "Only the released per-frame NAFNet image denoiser (nafnet_rgb.pth, models/nafnet_rgb.py Baseline) is single-image and testable on our sets. The F2R video checkpoints (rgb_sigma30.pth, raw.pth, in the repo) need multi-frame clips + PWC-Net and their paper sets (DAVIS/Set8/CRVD) are video; not run. F2R feeds cv2 BGR frames, so we feed BGR. | latency on aberdeen GPU 1 (Quadro RTX 6000, fp32), which is SHARED with a running training job (S11-DB-BAND), so absolute latency is inflated/noisy; compare models only within this file",
+    "checkpoint": {
+      "url": "https://drive.google.com/drive/folders/1REk44iw0usXG9QTjQUH21Epu2MNLBk40 (nafnet/nafnet_rgb.pth)",
+      "files": [
+        {
+          "filename": "nafnet_rgb.pth",
+          "sha256": "5df78f429c695548eadc3251d6a3dc794ff9404e8b94caabcb8c9e6c19f62f1e",
+          "variant": "nafnet_rgb.pth [bgr input]"
+        }
+      ]
+    },
+    "results": [
+      {
+        "set": "bsd68_s15",
+        "task": "denoise",
+        "psnr": 33.8902168304649,
+        "ssim": 0.9335209632078397,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 24.82975769879631,
+        "our_protocol": true,
+        "sigma": 15,
+        "label": "in-domain (Gaussian image denoiser)",
+        "checkpoint": "nafnet_rgb.pth [bgr input]",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "bsd68_s25",
+        "task": "denoise",
+        "psnr": 30.94051393659641,
+        "ssim": 0.8842014720284197,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 20.535316082820756,
+        "our_protocol": true,
+        "sigma": 25,
+        "label": "in-domain (Gaussian image denoiser)",
+        "checkpoint": "nafnet_rgb.pth [bgr input]",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "bsd68_s50",
+        "task": "denoise",
+        "psnr": 26.640719049282374,
+        "ssim": 0.7644555859198384,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 15.001270416349708,
+        "our_protocol": true,
+        "sigma": 50,
+        "label": "in-domain (Gaussian image denoiser)",
+        "checkpoint": "nafnet_rgb.pth [bgr input]",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "rain100L",
+        "task": "derain",
+        "psnr": 25.503616069729055,
+        "ssim": 0.8037175849461928,
+        "n_images": 100,
+        "frac_pixels_out_of_range": 4.340277777777778e-08,
+        "input_psnr": 25.523371446519022,
+        "our_protocol": true,
+        "label": "out-of-domain",
+        "checkpoint": "nafnet_rgb.pth [bgr input]",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "sots_clean",
+        "task": "dehaze",
+        "psnr": 15.845550299361193,
+        "ssim": 0.7912581983660244,
+        "n_images": 424,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 15.859855258681725,
+        "our_protocol": true,
+        "label": "out-of-domain",
+        "checkpoint": "nafnet_rgb.pth [bgr input]",
+        "paper_reported_psnr": null
+      }
+    ],
+    "params": {
+      "nafnet_rgb.pth [bgr input]": 26144835
+    },
+    "latency_ms_256": {
+      "nafnet_rgb.pth [bgr input]": 60.3
+    }
+  },
+  {
+    "id": "FLOL",
+    "title": "FLOL: Fast Baselines for Real-World Low-Light Enhancement (IEEE TIP 2026 (per paper header) 2026)",
+    "github": "https://github.com/cidautai/FLOL",
+    "url": "https://github.com/cidautai/FLOL/tree/main/weights (flolv2_all_111439.pt)",
+    "tasks": [
+      "low-light enhancement"
+    ],
+    "status": "tested",
+    "notes": "create_model() = FLOL(nf=16), weights shipped in the repo (flolv2_all_111439.pt, the checkpoint options/LOLv2-Real.yml uses). The repo's evaluation.py PSNR = 20 log10(max(GT)/rmse) on the UNclamped output: with that formula we get 21.7496 = the paper's FLOL (not FLOL+) LOLv2-Real 21.75, so this checkpoint is FLOL and the paper used that formula; the standard clipped peak-1 PSNR on the same outputs is 22.10. Gap in TESTED.md uses the repo formula. | latency on aberdeen GPU 1 (Quadro RTX 6000, fp32), which is SHARED with a running training job (S11-DB-BAND), so absolute latency is inflated/noisy; compare models only within this file",
+    "checkpoint": {
+      "url": "https://github.com/cidautai/FLOL/tree/main/weights (flolv2_all_111439.pt)",
+      "files": [
+        {
+          "filename": "flolv2_all_111439.pt",
+          "sha256": "1e43dbdfc5a8d1ea015f8038544dd96bb530b9918e9e542e93b06a504cc17231",
+          "variant": "flolv2_all_111439.pt"
+        }
+      ]
+    },
+    "results": [
+      {
+        "set": "bsd68_s15",
+        "task": "denoise",
+        "psnr": 17.26903234514284,
+        "ssim": 0.5569732511245166,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.0018577027165032683,
+        "input_psnr": 24.82975769879631,
+        "our_protocol": true,
+        "sigma": 15,
+        "label": "out-of-domain (low-light model)",
+        "checkpoint": "flolv2_all_111439.pt",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "bsd68_s25",
+        "task": "denoise",
+        "psnr": 15.99245366420085,
+        "ssim": 0.4011775856059541,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.0033588005514705887,
+        "input_psnr": 20.535316082820756,
+        "our_protocol": true,
+        "sigma": 25,
+        "label": "out-of-domain (low-light model)",
+        "checkpoint": "flolv2_all_111439.pt",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "bsd68_s50",
+        "task": "denoise",
+        "psnr": 13.310650886875777,
+        "ssim": 0.2158257761547506,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.01373873442606209,
+        "input_psnr": 15.001270416349708,
+        "our_protocol": true,
+        "sigma": 50,
+        "label": "out-of-domain (low-light model)",
+        "checkpoint": "flolv2_all_111439.pt",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "rain100L",
+        "task": "derain",
+        "psnr": 16.86679998753777,
+        "ssim": 0.7543827163876621,
+        "n_images": 100,
+        "frac_pixels_out_of_range": 0.0005948350694444444,
+        "input_psnr": 25.523371446519022,
+        "our_protocol": true,
+        "label": "out-of-domain (low-light model)",
+        "checkpoint": "flolv2_all_111439.pt",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "sots_clean",
+        "task": "dehaze",
+        "psnr": 9.672867267777216,
+        "ssim": 0.6608304767814671,
+        "n_images": 424,
+        "frac_pixels_out_of_range": 1.293903369078532e-05,
+        "input_psnr": 15.859855258681725,
+        "our_protocol": true,
+        "label": "out-of-domain (low-light model)",
+        "checkpoint": "flolv2_all_111439.pt",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "LOLv2_Real_test",
+        "task": "lowlight",
+        "psnr": 22.099534521981905,
+        "ssim": 0.8503657314066102,
+        "n_images": 100,
+        "frac_pixels_out_of_range": 0.0004110277777777778,
+        "input_psnr": 9.718215567445789,
+        "psnr_flol_formula": 21.749556341171264,
+        "our_protocol": false,
+        "protocol": "paper set LOLv2-Real test (100 pairs), full-res; psnr = clipped RGB peak 1; psnr_flol_formula = FLOL evaluation.py (peak=max(gt), unclamped)",
+        "checkpoint": "flolv2_all_111439.pt",
+        "paper_reported_psnr": 21.75
+      }
+    ],
+    "params": {
+      "flolv2_all_111439.pt": 94518
+    },
+    "latency_ms_256": {
+      "flolv2_all_111439.pt": 29.09
+    }
+  },
+  {
+    "id": "LoRA-IR",
+    "title": "LoRA-IR: Taming Low-Rank Experts for Efficient All-in-One Image Restoration (arXiv preprint 2024)",
+    "github": "https://github.com/shallowdream204/LoRA-IR",
+    "url": "https://huggingface.co/shallowdream204/LoRA-IR (setting1_ir.pth, setting1_router.pth)",
+    "tasks": [
+      "Setting I adverse weather all-in-one (snow, rain+fog, raindrop)"
+    ],
+    "status": "tested",
+    "notes": "PriorFtModelL + CLIPDeRouter (openai/clip-vit-large-patch14-336) as test_3input.py, router in fp32 instead of bf16. Only Setting I is released; its paper sets (Snow100K, Outdoor-Rain, RainDrop) not downloaded; the 3-task BSD68/Rain100L/SOTS numbers belong to an unreleased setting. Latency includes the CLIP router and its CPU-side PIL preprocessing (multi-crop resize), hence ~1.8 s. At sigma 50 the output collapses (7.8 dB, below the 15.0 dB input). | latency on aberdeen GPU 1 (Quadro RTX 6000, fp32), which is SHARED with a running training job (S11-DB-BAND), so absolute latency is inflated/noisy; compare models only within this file",
+    "checkpoint": {
+      "url": "https://huggingface.co/shallowdream204/LoRA-IR (setting1_ir.pth, setting1_router.pth)",
+      "files": [
+        {
+          "filename": "setting1_ir.pth + setting1_router.pth",
+          "sha256": "baaa85d1764527e718e1cb54e0c7fc70aab6163b6ef12ae631b62f0bfa691e8c,448952b69630cc9b23d887fc89061683e6af2f75d083c41e4ced7ce0a801ed57",
+          "variant": "LoRA-IR Setting I (fp32 router)"
+        }
+      ]
+    },
+    "results": [
+      {
+        "set": "bsd68_s15",
+        "task": "denoise",
+        "psnr": 24.83733628935654,
+        "ssim": 0.5951345585502013,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 24.82975769879631,
+        "our_protocol": true,
+        "sigma": 15,
+        "label": "out-of-domain (Setting I = snow/rain+fog/raindrop)",
+        "router_mean_probs_snow_rain_raindrop": [
+          0.919,
+          0.015,
+          0.066
+        ],
+        "checkpoint": "LoRA-IR Setting I (fp32 router)",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "bsd68_s25",
+        "task": "denoise",
+        "psnr": 20.042894681038177,
+        "ssim": 0.4041698340365759,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 20.535316082820756,
+        "our_protocol": true,
+        "sigma": 25,
+        "label": "out-of-domain (Setting I = snow/rain+fog/raindrop)",
+        "router_mean_probs_snow_rain_raindrop": [
+          0.885,
+          0.057,
+          0.058
+        ],
+        "checkpoint": "LoRA-IR Setting I (fp32 router)",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "bsd68_s50",
+        "task": "denoise",
+        "psnr": 7.785233664542522,
+        "ssim": 0.0675051958430566,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 15.001270416349708,
+        "our_protocol": true,
+        "sigma": 50,
+        "label": "out-of-domain (Setting I = snow/rain+fog/raindrop)",
+        "router_mean_probs_snow_rain_raindrop": [
+          0.593,
+          0.384,
+          0.023
+        ],
+        "checkpoint": "LoRA-IR Setting I (fp32 router)",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "rain100L",
+        "task": "derain",
+        "psnr": 25.385235639478655,
+        "ssim": 0.8289570369360101,
+        "n_images": 100,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 25.523371446519022,
+        "our_protocol": true,
+        "label": "closest-task (rain)",
+        "router_mean_probs_snow_rain_raindrop": [
+          0.79,
+          0.194,
+          0.015
+        ],
+        "checkpoint": "LoRA-IR Setting I (fp32 router)",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "sots_clean",
+        "task": "dehaze",
+        "psnr": 16.07022492290989,
+        "ssim": 0.8189885287120107,
+        "n_images": 424,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 15.859855258681725,
+        "our_protocol": true,
+        "label": "out-of-domain (Setting I = snow/rain+fog/raindrop)",
+        "router_mean_probs_snow_rain_raindrop": [
+          0.676,
+          0.006,
+          0.318
+        ],
+        "checkpoint": "LoRA-IR Setting I (fp32 router)",
+        "paper_reported_psnr": null
+      }
+    ],
+    "params": {
+      "LoRA-IR Setting I (fp32 router)": 81656367
+    },
+    "latency_ms_256": {
+      "LoRA-IR Setting I (fp32 router)": 1779.84
+    }
+  },
+  {
+    "id": "MZNet",
+    "title": "Moire Zero: An Efficient and High-Performance Neural Architecture for Moire Removal (WACV 2026 (per Semantic Scholar venue string; paper text not checked for venue) 2025)",
+    "github": "https://github.com/sngryongLee/Moire-Zero",
+    "url": "https://drive.google.com/drive/folders/1qvPRNQ4KHpR409xMntJbBfEW1jnyKbV1 (MZNet_M_UHDM.pth)",
+    "tasks": [
+      "demoireing (UHDM, FHDMi)"
+    ],
+    "status": "tested",
+    "notes": "Released: Medium and Small only (Large, the paper's main model, withheld). Tested MZNet-M (UHDM) via MZNetLocal + configs/UHDM_m.yml, reflect-pad 32, clip. UHDM/FHDMi test sets are multi-GB, not run. | latency on aberdeen GPU 1 (Quadro RTX 6000, fp32), which is SHARED with a running training job (S11-DB-BAND), so absolute latency is inflated/noisy; compare models only within this file",
+    "checkpoint": {
+      "url": "https://drive.google.com/drive/folders/1qvPRNQ4KHpR409xMntJbBfEW1jnyKbV1 (MZNet_M_UHDM.pth)",
+      "files": [
+        {
+          "filename": "MZNet_M_UHDM.pth",
+          "sha256": "5c54c854d96dded68b6e2696466e83db8bcbbbbcd749af19838270bd9375a3bf",
+          "variant": "MZNet_M_UHDM.pth (UHDM_m.yml)"
+        }
+      ]
+    },
+    "results": [
+      {
+        "set": "bsd68_s15",
+        "task": "denoise",
+        "psnr": 18.693296634728387,
+        "ssim": 0.40772943923051946,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 24.82975769879631,
+        "our_protocol": true,
+        "sigma": 15,
+        "label": "out-of-domain (demoireing model)",
+        "checkpoint": "MZNet_M_UHDM.pth (UHDM_m.yml)",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "bsd68_s25",
+        "task": "denoise",
+        "psnr": 17.58828837360186,
+        "ssim": 0.2740186243832037,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 20.535316082820756,
+        "our_protocol": true,
+        "sigma": 25,
+        "label": "out-of-domain (demoireing model)",
+        "checkpoint": "MZNet_M_UHDM.pth (UHDM_m.yml)",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "bsd68_s50",
+        "task": "denoise",
+        "psnr": 15.057160545701496,
+        "ssim": 0.12348557885961897,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 15.001270416349708,
+        "our_protocol": true,
+        "sigma": 50,
+        "label": "out-of-domain (demoireing model)",
+        "checkpoint": "MZNet_M_UHDM.pth (UHDM_m.yml)",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "rain100L",
+        "task": "derain",
+        "psnr": 18.504954349912733,
+        "ssim": 0.6130035093466522,
+        "n_images": 100,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 25.523371446519022,
+        "our_protocol": true,
+        "label": "out-of-domain (demoireing model)",
+        "checkpoint": "MZNet_M_UHDM.pth (UHDM_m.yml)",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "sots_clean",
+        "task": "dehaze",
+        "psnr": 17.81392427395684,
+        "ssim": 0.7009443793812887,
+        "n_images": 424,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 15.859855258681725,
+        "our_protocol": true,
+        "label": "out-of-domain (demoireing model)",
+        "checkpoint": "MZNet_M_UHDM.pth (UHDM_m.yml)",
+        "paper_reported_psnr": null
+      }
+    ],
+    "params": {
+      "MZNet_M_UHDM.pth (UHDM_m.yml)": 12612068
+    },
+    "latency_ms_256": {
+      "MZNet_M_UHDM.pth (UHDM_m.yml)": 38.14
+    }
+  },
+  {
+    "id": "MaskDCPT",
+    "title": "Universal Image Restoration Pre-training via Masked Degradation Classification (arXiv preprint (IEEE journal template, venue not stated) 2025)",
+    "github": "https://github.com/MILab-PKU/MaskDCPT",
+    "url": "https://huggingface.co/Jiakui/MaskDCPT (nafnet_maskdcpt_5d.pth)",
+    "tasks": [
+      "5D all-in-one: denoise (CBSD68 s25), derain (Rain100L), dehaze (SOTS), deblur (GoPro), low-light (LOL)"
+    ],
+    "status": "tested",
+    "notes": "NAFNetBaseline w64 [1,1,1,28] from the repo's basicsr/archs/nafnet_arch.py, params_ema (as test_NAFNet_5d.yml), reflect-pad x16 (SRModel window_size 16), strict load. Paper table labels the rain set 'Rain200L' but the repo yml evaluates Rain100L (rainy/norain); our Rain100L full-res 39.95 matches the 39.92 claim, so it is Rain100L. CBSD68 uses our filename-seeded noise (their realisation differs). 12D and mixed checkpoints not tested (same arch; time). LOL not run (LOL-v1 eval set not downloaded). | latency on aberdeen GPU 1 (Quadro RTX 6000, fp32), which is SHARED with a running training job (S11-DB-BAND), so absolute latency is inflated/noisy; compare models only within this file",
+    "checkpoint": {
+      "url": "https://huggingface.co/Jiakui/MaskDCPT (nafnet_maskdcpt_5d.pth)",
+      "files": [
+        {
+          "filename": "nafnet_maskdcpt_5d.pth",
+          "sha256": "25b4a43040e2c15905d354d001b9df7166a78c80ea73e3694d6be472925338ae",
+          "variant": "nafnet_maskdcpt_5d.pth"
+        }
+      ]
+    },
+    "results": [
+      {
+        "set": "bsd68_s15",
+        "task": "denoise",
+        "psnr": 33.9566921135134,
+        "ssim": 0.9341616518076534,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 4.755157271241831e-06,
+        "input_psnr": 24.82975769879631,
+        "our_protocol": true,
+        "sigma": 15,
+        "label": "in-domain (5D all-in-one: denoise s25 trained, derain, dehaze)",
+        "checkpoint": "nafnet_maskdcpt_5d.pth",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "bsd68_s25",
+        "task": "denoise",
+        "psnr": 31.363328237252034,
+        "ssim": 0.8915347207752312,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 9.35074550653595e-06,
+        "input_psnr": 20.535316082820756,
+        "our_protocol": true,
+        "sigma": 25,
+        "label": "in-domain (5D all-in-one: denoise s25 trained, derain, dehaze)",
+        "checkpoint": "nafnet_maskdcpt_5d.pth",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "bsd68_s50",
+        "task": "denoise",
+        "psnr": 28.160113152301285,
+        "ssim": 0.8044520647174869,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 1.726536968954248e-05,
+        "input_psnr": 15.001270416349708,
+        "our_protocol": true,
+        "sigma": 50,
+        "label": "in-domain (5D all-in-one: denoise s25 trained, derain, dehaze)",
+        "checkpoint": "nafnet_maskdcpt_5d.pth",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "rain100L",
+        "task": "derain",
+        "psnr": 39.93919713858522,
+        "ssim": 0.9853996585235113,
+        "n_images": 100,
+        "frac_pixels_out_of_range": 1.519097222222222e-06,
+        "input_psnr": 25.523371446519022,
+        "our_protocol": true,
+        "label": "in-domain (5D all-in-one: denoise s25 trained, derain, dehaze)",
+        "checkpoint": "nafnet_maskdcpt_5d.pth",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "sots_clean",
+        "task": "dehaze",
+        "psnr": 29.820739714520577,
+        "ssim": 0.9710416472880951,
+        "n_images": 424,
+        "frac_pixels_out_of_range": 1.0973785204778657e-05,
+        "input_psnr": 15.859855258681725,
+        "our_protocol": true,
+        "label": "in-domain (5D all-in-one: denoise s25 trained, derain, dehaze)",
+        "checkpoint": "nafnet_maskdcpt_5d.pth",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "CBSD68_s25_fullres",
+        "task": "denoise",
+        "psnr": 31.357805992759474,
+        "ssim": 0.887319617705013,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 8.85776036958005e-06,
+        "input_psnr": 20.53540932405457,
+        "our_protocol": false,
+        "protocol": "paper-style: CBSD68 sigma 25 full-res (no crop), our filename-seeded noise (their realisation differs)",
+        "checkpoint": "nafnet_maskdcpt_5d.pth",
+        "paper_reported_psnr": 31.41
+      },
+      {
+        "set": "Rain100L_fullres",
+        "task": "derain",
+        "psnr": 39.94725466990731,
+        "ssim": 0.9856744747437618,
+        "n_images": 100,
+        "frac_pixels_out_of_range": 1.42486123794535e-06,
+        "input_psnr": 25.521334759582743,
+        "our_protocol": false,
+        "protocol": "paper-style: full-res Rain100L (our copy), RGB float PSNR/Wang SSIM (their yml image_range 1.0)",
+        "checkpoint": "nafnet_maskdcpt_5d.pth",
+        "paper_reported_psnr": 39.92
+      },
+      {
+        "set": "SOTS_outdoor_500",
+        "task": "dehaze",
+        "psnr": 31.421332877234097,
+        "ssim": 0.9739441806650143,
+        "n_images": 500,
+        "frac_pixels_out_of_range": 1.0546400861023688e-05,
+        "input_psnr": 15.919369422632968,
+        "our_protocol": false,
+        "protocol": "paper-style: full 500 SOTS-outdoor, full-res",
+        "checkpoint": "nafnet_maskdcpt_5d.pth",
+        "paper_reported_psnr": 31.4
+      },
+      {
+        "set": "GoPro_test",
+        "task": "deblur",
+        "psnr": 31.409200453594973,
+        "ssim": 0.9191910841065544,
+        "n_images": 1111,
+        "frac_pixels_out_of_range": 2.6323270347868124e-05,
+        "input_psnr": 25.640137641956315,
+        "our_protocol": false,
+        "protocol": "paper-style: GoPro test 1111 (NAFNet lmdb copy), full-res",
+        "checkpoint": "nafnet_maskdcpt_5d.pth",
+        "paper_reported_psnr": 31.4
+      }
+    ],
+    "params": {
+      "nafnet_maskdcpt_5d.pth": 67888835
+    },
+    "latency_ms_256": {
+      "nafnet_maskdcpt_5d.pth": 32.09
+    }
+  },
+  {
+    "id": "NTN-NoiseTranslation",
+    "title": "Learning to Translate Noise for Robust Image Denoising (arXiv preprint (code released) 2024)",
+    "github": "https://github.com/dhryougit/learning-to-translate-noise",
+    "url": "https://drive.google.com/drive/folders/1Wy7lSRM7yrceQs5DGUJFBo8Mh9kQNExj",
+    "tasks": [
+      "real-noise denoising robust to OOD noise"
+    ],
+    "status": "tested",
+    "notes": "Built from models/modules/{NAFNet,NTNet}_arch.py with options/test/nafnet_trans.yml settings, strict load; NTNet injects random noise (level 100) so torch is seeded 0 per set. The plain pretrained denoiser row is their NAFNet without the translator (reference). SSIM gap vs paper is a metric-implementation difference (we use Wang 11x11 on uint8-rounded RGB; PSNR is the comparable number). | latency on aberdeen GPU 1 (Quadro RTX 6000, fp32), which is SHARED with a running training job (S11-DB-BAND), so absolute latency is inflated/noisy; compare models only within this file",
+    "checkpoint": {
+      "url": "https://drive.google.com/drive/folders/1Wy7lSRM7yrceQs5DGUJFBo8Mh9kQNExj",
+      "files": [
+        {
+          "filename": "nafnet_ours_pretrained.pth",
+          "sha256": "c5b46d56667d32ff8490c618fe1aec565a104249f92748aa6b39c79d47714f20",
+          "variant": "NAFNet (their pretrained denoiser alone)"
+        },
+        {
+          "filename": "nafnet_ours_pretrained.pth + nafnet_noise_translation.pth",
+          "sha256": "c5b46d56667d32ff8490c618fe1aec565a104249f92748aa6b39c79d47714f20,582b921b9ddff3cb2e17f3bf0e6f6e5ed52bfe61c8d5fa756b6fca98f1a8eb27",
+          "variant": "NAFNet+NTN"
+        }
+      ]
+    },
+    "results": [
+      {
+        "set": "bsd68_s15",
+        "task": "denoise",
+        "psnr": 34.18231986379757,
+        "ssim": 0.9370967833484538,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 24.82975769879631,
+        "our_protocol": true,
+        "sigma": 15,
+        "label": "denoise: synthetic AWGN, model trained for real noise",
+        "checkpoint": "NAFNet (their pretrained denoiser alone)",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "bsd68_s25",
+        "task": "denoise",
+        "psnr": 25.371166773708822,
+        "ssim": 0.6209243466065312,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 20.535316082820756,
+        "our_protocol": true,
+        "sigma": 25,
+        "label": "denoise: synthetic AWGN, model trained for real noise",
+        "checkpoint": "NAFNet (their pretrained denoiser alone)",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "bsd68_s50",
+        "task": "denoise",
+        "psnr": 17.853054998314654,
+        "ssim": 0.3124073661300563,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 15.001270416349708,
+        "our_protocol": true,
+        "sigma": 50,
+        "label": "denoise: synthetic AWGN, model trained for real noise",
+        "checkpoint": "NAFNet (their pretrained denoiser alone)",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "rain100L",
+        "task": "derain",
+        "psnr": 21.576867348396068,
+        "ssim": 0.6357284164898259,
+        "n_images": 100,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 25.523371446519022,
+        "our_protocol": true,
+        "label": "out-of-domain",
+        "checkpoint": "NAFNet (their pretrained denoiser alone)",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "sots_clean",
+        "task": "dehaze",
+        "psnr": 6.5164356526221905,
+        "ssim": 0.08642214245803607,
+        "n_images": 424,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 15.859855258681725,
+        "our_protocol": true,
+        "label": "out-of-domain",
+        "checkpoint": "NAFNet (their pretrained denoiser alone)",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "SIDD_val_1280crops",
+        "task": "denoise_real",
+        "psnr": 37.76727728190343,
+        "ssim": 0.8840273762590947,
+        "n_images": 1280,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 23.662382186267866,
+        "our_protocol": false,
+        "protocol": "paper (test.py): tensor2img uint8 then PSNR/SSIM on RGB, 1280 SIDD val 256x256 crops (NAFNet lmdb copy)",
+        "checkpoint": "NAFNet (their pretrained denoiser alone)",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "bsd68_s15",
+        "task": "denoise",
+        "psnr": 30.653657908388997,
+        "ssim": 0.8423983519153075,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 24.82975769879631,
+        "our_protocol": true,
+        "sigma": 15,
+        "label": "denoise: synthetic AWGN, model trained for real noise",
+        "checkpoint": "NAFNet+NTN",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "bsd68_s25",
+        "task": "denoise",
+        "psnr": 24.297832637985135,
+        "ssim": 0.5749761132136518,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 20.535316082820756,
+        "our_protocol": true,
+        "sigma": 25,
+        "label": "denoise: synthetic AWGN, model trained for real noise",
+        "checkpoint": "NAFNet+NTN",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "bsd68_s50",
+        "task": "denoise",
+        "psnr": 17.655025621041474,
+        "ssim": 0.2990214080680615,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 15.001270416349708,
+        "our_protocol": true,
+        "sigma": 50,
+        "label": "denoise: synthetic AWGN, model trained for real noise",
+        "checkpoint": "NAFNet+NTN",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "rain100L",
+        "task": "derain",
+        "psnr": 25.091230197061254,
+        "ssim": 0.7734629445126575,
+        "n_images": 100,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 25.523371446519022,
+        "our_protocol": true,
+        "label": "out-of-domain",
+        "checkpoint": "NAFNet+NTN",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "sots_clean",
+        "task": "dehaze",
+        "psnr": 15.766579370898064,
+        "ssim": 0.7447406147844617,
+        "n_images": 424,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 15.859855258681725,
+        "our_protocol": true,
+        "label": "out-of-domain",
+        "checkpoint": "NAFNet+NTN",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "SIDD_val_1280crops",
+        "task": "denoise_real",
+        "psnr": 39.16433709961079,
+        "ssim": 0.914956995863465,
+        "n_images": 1280,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 23.662382186267866,
+        "our_protocol": false,
+        "protocol": "paper (test.py): tensor2img uint8 then PSNR/SSIM on RGB, 1280 SIDD val 256x256 crops (NAFNet lmdb copy)",
+        "checkpoint": "NAFNet+NTN",
+        "paper_reported_psnr": 39.24
+      }
+    ],
+    "params": {
+      "NAFNet (their pretrained denoiser alone)": 29140003,
+      "NAFNet+NTN": 29427990
+    },
+    "latency_ms_256": {
+      "NAFNet (their pretrained denoiser alone)": 30.42,
+      "NAFNet+NTN": 36.18
+    }
+  },
+  {
+    "id": "ORNet / Enhanced GT (Beyond the Ground Truth)",
+    "title": "Beyond the Ground Truth: Enhanced Supervision for Image Restoration (CVPR 2026 (per GitHub README title; arXiv preprint v3 otherwise) 2025)",
+    "github": "https://github.com/dhryougit/Beyond-the-Ground-Truth",
+    "url": "https://drive.google.com/file/d/1ZuM7dMbccyH1YabnfIgCHepeeFKDVJl7 (ORNet)",
+    "tasks": [
+      "post-hoc output refinement"
+    ],
+    "status": "tested",
+    "notes": "ORNet(img_channel=4, w64) with cond=0.3 as test_refinement.py. It refines OTHER models' outputs; applied here directly to the degraded inputs (out-of-domain). Paper metrics are perceptual (pyiqa) on enhanced GT; no comparable PSNR row. | latency on aberdeen GPU 1 (Quadro RTX 6000, fp32), which is SHARED with a running training job (S11-DB-BAND), so absolute latency is inflated/noisy; compare models only within this file",
+    "checkpoint": {
+      "url": "https://drive.google.com/file/d/1ZuM7dMbccyH1YabnfIgCHepeeFKDVJl7 (ORNet)",
+      "files": [
+        {
+          "filename": "ORNet.pth",
+          "sha256": "e24a7e39b5d50075c8bdab203791541186234d82b00e3e69afa032e505a79114",
+          "variant": "ORNet (cond 0.3)"
+        }
+      ]
+    },
+    "results": [
+      {
+        "set": "bsd68_s15",
+        "task": "denoise",
+        "psnr": 27.03947874181806,
+        "ssim": 0.6839975028310513,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 24.82975769879631,
+        "our_protocol": true,
+        "sigma": 15,
+        "label": "out-of-domain (refiner applied to raw degraded input)",
+        "checkpoint": "ORNet (cond 0.3)",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "bsd68_s25",
+        "task": "denoise",
+        "psnr": 22.366993664000933,
+        "ssim": 0.4836269878412711,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 20.535316082820756,
+        "our_protocol": true,
+        "sigma": 25,
+        "label": "out-of-domain (refiner applied to raw degraded input)",
+        "checkpoint": "ORNet (cond 0.3)",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "bsd68_s50",
+        "task": "denoise",
+        "psnr": 16.32143269253351,
+        "ssim": 0.2499009896275647,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 15.001270416349708,
+        "our_protocol": true,
+        "sigma": 50,
+        "label": "out-of-domain (refiner applied to raw degraded input)",
+        "checkpoint": "ORNet (cond 0.3)",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "rain100L",
+        "task": "derain",
+        "psnr": 25.39476221991487,
+        "ssim": 0.8085934646812576,
+        "n_images": 100,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 25.523371446519022,
+        "our_protocol": true,
+        "label": "out-of-domain (refiner applied to raw degraded input)",
+        "checkpoint": "ORNet (cond 0.3)",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "sots_clean",
+        "task": "dehaze",
+        "psnr": 15.792607933686917,
+        "ssim": 0.7955394998665706,
+        "n_images": 424,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 15.859855258681725,
+        "our_protocol": true,
+        "label": "out-of-domain (refiner applied to raw degraded input)",
+        "checkpoint": "ORNet (cond 0.3)",
+        "paper_reported_psnr": null
+      }
+    ],
+    "params": {
+      "ORNet (cond 0.3)": 17888003
+    },
+    "latency_ms_256": {
+      "ORNet (cond 0.3)": 26.72
+    }
+  },
+  {
+    "id": "OmniLight",
+    "title": "OmniLight: One Model to Rule All Lighting Conditions (CVPR 2026 workshop (NTIRE) 2026)",
+    "github": "https://github.com/OBAKSA/Lighting-Restoration",
+    "url": "https://drive.google.com/drive/u/0/folders/1NsOvvodp2KoSCvwzqdVpqb_52KGl8H3o (omnilight/omnilight_bench.pth)",
+    "tasks": [
+      "ambient lighting normalisation, shadow removal"
+    ],
+    "status": "tested",
+    "notes": "OmniLight(channels=32) + DINOv2 vitb14_reg (torch.hub) as test_*.py; reflect-pad to x112 whole-image instead of their fixed 448 tiling of 960x1280 inputs. Paper sets (Ambient6K, CL3AN, WSRD+) not downloaded. | latency on aberdeen GPU 1 (Quadro RTX 6000, fp32), which is SHARED with a running training job (S11-DB-BAND), so absolute latency is inflated/noisy; compare models only within this file",
+    "checkpoint": {
+      "url": "https://drive.google.com/drive/u/0/folders/1NsOvvodp2KoSCvwzqdVpqb_52KGl8H3o (omnilight/omnilight_bench.pth)",
+      "files": [
+        {
+          "filename": "omnilight_bench.pth",
+          "sha256": "5c1b791de6326dca28bcd5121d7bd98ee46d2b36a844a761b6f940f0e4080382",
+          "variant": "omnilight_bench.pth + DINOv2 vitb14_reg (torch.hub)"
+        }
+      ]
+    },
+    "results": [
+      {
+        "set": "bsd68_s15",
+        "task": "denoise",
+        "psnr": 15.365308323125351,
+        "ssim": 0.6336382757533155,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 24.82975769879631,
+        "our_protocol": true,
+        "sigma": 15,
+        "label": "out-of-domain (lighting normalisation / shadow removal model)",
+        "checkpoint": "omnilight_bench.pth + DINOv2 vitb14_reg (torch.hub)",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "bsd68_s25",
+        "task": "denoise",
+        "psnr": 14.526185168901758,
+        "ssim": 0.5172572289628463,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 20.535316082820756,
+        "our_protocol": true,
+        "sigma": 25,
+        "label": "out-of-domain (lighting normalisation / shadow removal model)",
+        "checkpoint": "omnilight_bench.pth + DINOv2 vitb14_reg (torch.hub)",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "bsd68_s50",
+        "task": "denoise",
+        "psnr": 13.320798964737069,
+        "ssim": 0.3455337888055123,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 15.001270416349708,
+        "our_protocol": true,
+        "sigma": 50,
+        "label": "out-of-domain (lighting normalisation / shadow removal model)",
+        "checkpoint": "omnilight_bench.pth + DINOv2 vitb14_reg (torch.hub)",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "rain100L",
+        "task": "derain",
+        "psnr": 16.347450552888308,
+        "ssim": 0.7280767184250536,
+        "n_images": 100,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 25.523371446519022,
+        "our_protocol": true,
+        "label": "out-of-domain (lighting normalisation / shadow removal model)",
+        "checkpoint": "omnilight_bench.pth + DINOv2 vitb14_reg (torch.hub)",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "sots_clean",
+        "task": "dehaze",
+        "psnr": 15.276845729651402,
+        "ssim": 0.7887962906362973,
+        "n_images": 424,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 15.859855258681725,
+        "our_protocol": true,
+        "label": "out-of-domain (lighting normalisation / shadow removal model)",
+        "checkpoint": "omnilight_bench.pth + DINOv2 vitb14_reg (torch.hub)",
+        "paper_reported_psnr": null
+      }
+    ],
+    "params": {
+      "omnilight_bench.pth + DINOv2 vitb14_reg (torch.hub)": 28950431
+    },
+    "latency_ms_256": {
+      "omnilight_bench.pth + DINOv2 vitb14_reg (torch.hub)": 1023.61
+    }
+  },
+  {
+    "id": "PECA",
+    "title": "A Benchmark for Heterogeneous Stereo Deblurring with Physically- and Epipolar-constrained Cross Attention (arXiv preprint 2026)",
+    "github": "https://github.com/shinhoju/PECA",
+    "url": "https://drive.google.com/file/d/1CDL0MpdMgDTCjyo1YtxOHihvL8ZCMTws (PECA_NAFNet_w64.pth)",
+    "tasks": [
+      "heterogeneous stereo deblurring"
+    ],
+    "status": "tested",
+    "notes": "StereoNAFNetLocal from options/PECA_NAFNet_w64.yml, strict load. Stereo model: our single-image sets are fed with guide view = input (degenerate). HSD test split is 5.1 GB (> 2 GB limit), so the paper benchmark was not run. | latency on aberdeen GPU 1 (Quadro RTX 6000, fp32), which is SHARED with a running training job (S11-DB-BAND), so absolute latency is inflated/noisy; compare models only within this file",
+    "checkpoint": {
+      "url": "https://drive.google.com/file/d/1CDL0MpdMgDTCjyo1YtxOHihvL8ZCMTws (PECA_NAFNet_w64.pth)",
+      "files": [
+        {
+          "filename": "PECA_NAFNet_w64.pth",
+          "sha256": "cc765730c64ec70e7797a711b73f64b69fa7c0f9b1ad1f9bee4955286a167f60",
+          "variant": "PECA_NAFNet_w64.pth (guide = input)"
+        }
+      ]
+    },
+    "results": [
+      {
+        "set": "bsd68_s15",
+        "task": "denoise",
+        "psnr": 20.327006858024987,
+        "ssim": 0.5103596552466925,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.052275007659313734,
+        "input_psnr": 24.82975769879631,
+        "our_protocol": true,
+        "sigma": 15,
+        "label": "out-of-domain (stereo deblurring model, guide view = input)",
+        "checkpoint": "PECA_NAFNet_w64.pth (guide = input)",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "bsd68_s25",
+        "task": "denoise",
+        "psnr": 17.00372651029226,
+        "ssim": 0.3672373186903302,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.06265880310457515,
+        "input_psnr": 20.535316082820756,
+        "our_protocol": true,
+        "sigma": 25,
+        "label": "out-of-domain (stereo deblurring model, guide view = input)",
+        "checkpoint": "PECA_NAFNet_w64.pth (guide = input)",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "bsd68_s50",
+        "task": "denoise",
+        "psnr": 14.196297452039271,
+        "ssim": 0.21266364009750371,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.06729536866830065,
+        "input_psnr": 15.001270416349708,
+        "our_protocol": true,
+        "sigma": 50,
+        "label": "out-of-domain (stereo deblurring model, guide view = input)",
+        "checkpoint": "PECA_NAFNet_w64.pth (guide = input)",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "rain100L",
+        "task": "derain",
+        "psnr": 24.965158869121634,
+        "ssim": 0.8029570019031176,
+        "n_images": 100,
+        "frac_pixels_out_of_range": 6.26953125e-05,
+        "input_psnr": 25.523371446519022,
+        "our_protocol": true,
+        "label": "out-of-domain (stereo deblurring model, guide view = input)",
+        "checkpoint": "PECA_NAFNet_w64.pth (guide = input)",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "sots_clean",
+        "task": "dehaze",
+        "psnr": 15.747330984650523,
+        "ssim": 0.8109426556395888,
+        "n_images": 424,
+        "frac_pixels_out_of_range": 1.0351044846335434e-06,
+        "input_psnr": 15.859855258681725,
+        "our_protocol": true,
+        "label": "out-of-domain (stereo deblurring model, guide view = input)",
+        "checkpoint": "PECA_NAFNet_w64.pth (guide = input)",
+        "paper_reported_psnr": null
+      }
+    ],
+    "params": {
+      "PECA_NAFNet_w64.pth (guide = input)": 34170115
+    },
+    "latency_ms_256": {
+      "PECA_NAFNet_w64.pth (guide = input)": 122.42
+    }
+  },
+  {
+    "id": "RwF",
+    "title": "Restoring Without Forgetting: Continual Learning Across Image Degradations (arXiv preprint (BMVC-style template, venue not stated) 2026)",
+    "github": "https://github.com/AlifAshrafee/Restoring-Without-Forgetting",
+    "url": "https://drive.google.com/file/d/1iahWY4R8QfuQ3KIqleOXEYI_XJmLBuMO (archived_checkpoints.zip)",
+    "tasks": [
+      "continual: D1 denoise (frozen NAFNet-SIDD-w32), D2 deblur, D3 rain, D4 haze, D5 low-light adapters"
+    ],
+    "status": "tested",
+    "notes": "RwF-NAFNet final checkpoint (Degradations_NAFNet_D1_D2_D3_D4_ft_D5_Adapters), NAFNetAdapters built from the repo yml; loaded with strict=False exactly like test_degradations_nafnet.py (0 missing / 0 unexpected keys after pre-allocating 3 committed adapters). Oracle adapter per set (D1 backbone for BSD68, D3 for Rain100L, D4 for SOTS). Paper numbers are on the authors' own DIV2K-synthesised 5-domain benchmark, not comparable to ours; prototype routing not run. | latency on aberdeen GPU 1 (Quadro RTX 6000, fp32), which is SHARED with a running training job (S11-DB-BAND), so absolute latency is inflated/noisy; compare models only within this file",
+    "checkpoint": {
+      "url": "https://drive.google.com/file/d/1iahWY4R8QfuQ3KIqleOXEYI_XJmLBuMO (archived_checkpoints.zip)",
+      "files": [
+        {
+          "filename": "net_g_latest.pth",
+          "sha256": "59b99bd45a306f7219d37c1c99594e58f70154e0173e3a408f9d323f30384720",
+          "variant": "net_g_latest.pth"
+        }
+      ]
+    },
+    "results": [
+      {
+        "set": "bsd68_s15",
+        "task": "denoise",
+        "psnr": 28.530719851229897,
+        "ssim": 0.8330755344719041,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 1.3084660947712418e-06,
+        "input_psnr": 24.82975769879631,
+        "our_protocol": true,
+        "sigma": 15,
+        "label": "in-domain, oracle adapter -1 = D1 backbone (NAFNet-SIDD-w32)",
+        "checkpoint": "net_g_latest.pth",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "bsd68_s25",
+        "task": "denoise",
+        "psnr": 26.132737492927845,
+        "ssim": 0.7692252757137935,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 7.659313725490196e-07,
+        "input_psnr": 20.535316082820756,
+        "our_protocol": true,
+        "sigma": 25,
+        "label": "in-domain, oracle adapter -1 = D1 backbone (NAFNet-SIDD-w32)",
+        "checkpoint": "net_g_latest.pth",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "bsd68_s50",
+        "task": "denoise",
+        "psnr": 19.686290029959462,
+        "ssim": 0.5473516008112046,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.009857536764705882,
+        "input_psnr": 15.001270416349708,
+        "our_protocol": true,
+        "sigma": 50,
+        "label": "in-domain, oracle adapter -1 = D1 backbone (NAFNet-SIDD-w32)",
+        "checkpoint": "net_g_latest.pth",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "rain100L",
+        "task": "derain",
+        "psnr": 29.72652319516814,
+        "ssim": 0.9116035276450275,
+        "n_images": 100,
+        "frac_pixels_out_of_range": 1.664496527777778e-05,
+        "input_psnr": 25.523371446519022,
+        "our_protocol": true,
+        "label": "in-domain, oracle adapter 1 = D3 rain adapter",
+        "checkpoint": "net_g_latest.pth",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "sots_clean",
+        "task": "dehaze",
+        "psnr": 26.543026996228736,
+        "ssim": 0.949784427761343,
+        "n_images": 424,
+        "frac_pixels_out_of_range": 6.551699897278606e-05,
+        "input_psnr": 15.859855258681725,
+        "our_protocol": true,
+        "label": "in-domain, oracle adapter 2 = D4 haze adapter",
+        "checkpoint": "net_g_latest.pth",
+        "paper_reported_psnr": null
+      }
+    ],
+    "params": {
+      "net_g_latest.pth": 34333475
+    },
+    "latency_ms_256": {
+      "net_g_latest.pth": 60.55
+    }
+  },
+  {
+    "id": "SnowMaster",
+    "title": "SnowMaster: Comprehensive Real-world Image Desnowing via MLLM with Multi-Model Feedback Optimization (CVPR 2025 2025)",
+    "github": "https://github.com/alexlai2860/SnowMaster",
+    "url": "https://drive.google.com/drive/folders/1PYi1NGT2ASLRQ3vKyWdX0dUDGFNFIDk0 (checkpoint_0318.pth)",
+    "tasks": [
+      "real-world desnowing"
+    ],
+    "status": "tested",
+    "notes": "NAFNetLocal w32 [1,1,1,28] exactly as src/engine/inference.py. No ground-truth paired test in the paper (RealSnow10K is no-reference), so no paper-protocol row; our 3 sets are out-of-domain (no desnow GT set available here: our CSD copy has no targets). | latency on aberdeen GPU 1 (Quadro RTX 6000, fp32), which is SHARED with a running training job (S11-DB-BAND), so absolute latency is inflated/noisy; compare models only within this file",
+    "checkpoint": {
+      "url": "https://drive.google.com/drive/folders/1PYi1NGT2ASLRQ3vKyWdX0dUDGFNFIDk0 (checkpoint_0318.pth)",
+      "files": [
+        {
+          "filename": "checkpoint_0318.pth",
+          "sha256": "18342bc16e8fe1bfbcddf9f419103dccf4cd83598668b34e702e17ad9abb3899",
+          "variant": "checkpoint_0318.pth (NAFNetLocal w32, as src/engine/inference.py)"
+        }
+      ]
+    },
+    "results": [
+      {
+        "set": "bsd68_s15",
+        "task": "denoise",
+        "psnr": 23.664512312860733,
+        "ssim": 0.5958806635879673,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.0030497153288398695,
+        "input_psnr": 24.82975769879631,
+        "our_protocol": true,
+        "sigma": 15,
+        "label": "out-of-domain",
+        "checkpoint": "checkpoint_0318.pth (NAFNetLocal w32, as src/engine/inference.py)",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "bsd68_s25",
+        "task": "denoise",
+        "psnr": 20.063952502339525,
+        "ssim": 0.4232556558275002,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.012209329044117648,
+        "input_psnr": 20.535316082820756,
+        "our_protocol": true,
+        "sigma": 25,
+        "label": "out-of-domain",
+        "checkpoint": "checkpoint_0318.pth (NAFNetLocal w32, as src/engine/inference.py)",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "bsd68_s50",
+        "task": "denoise",
+        "psnr": 15.138642760194838,
+        "ssim": 0.22356887915470994,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.03137111289828432,
+        "input_psnr": 15.001270416349708,
+        "our_protocol": true,
+        "sigma": 50,
+        "label": "out-of-domain",
+        "checkpoint": "checkpoint_0318.pth (NAFNetLocal w32, as src/engine/inference.py)",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "rain100L",
+        "task": "derain",
+        "psnr": 26.564643223063527,
+        "ssim": 0.83797441262751,
+        "n_images": 100,
+        "frac_pixels_out_of_range": 4.340277777777778e-07,
+        "input_psnr": 25.523371446519022,
+        "our_protocol": true,
+        "label": "out-of-domain",
+        "checkpoint": "checkpoint_0318.pth (NAFNetLocal w32, as src/engine/inference.py)",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "sots_clean",
+        "task": "dehaze",
+        "psnr": 16.119528872291074,
+        "ssim": 0.8153658804147595,
+        "n_images": 424,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 15.859855258681725,
+        "our_protocol": true,
+        "label": "out-of-domain",
+        "checkpoint": "checkpoint_0318.pth (NAFNetLocal w32, as src/engine/inference.py)",
+        "paper_reported_psnr": null
+      }
+    ],
+    "params": {
+      "checkpoint_0318.pth (NAFNetLocal w32, as src/engine/inference.py)": 17111907
+    },
+    "latency_ms_256": {
+      "checkpoint_0318.pth (NAFNetLocal w32, as src/engine/inference.py)": 34.08
+    }
+  },
+  {
+    "id": "TIDY",
+    "title": "TIDY: Thermal Infrared Image Denoising via Wavelet Domain Entropy and Directional Stripe Index (IROS 2026 (per GitHub README: 'accepted to IROS 2026') 2026)",
+    "github": "https://github.com/williamrheeth/TIDY",
+    "url": "https://drive.google.com/file/d/1C0qBxbgoZjGgQ6WFHB5QBsyl6ZQD53h2 (tidy.pth)",
+    "tasks": [
+      "thermal-IR denoising"
+    ],
+    "status": "tested",
+    "notes": "TIDYNet() + tidy.checkpoint.load_checkpoint (strict). SCaN-TIR is 35 GB; IRE not obtained; no paper-protocol row. | latency on aberdeen GPU 1 (Quadro RTX 6000, fp32), which is SHARED with a running training job (S11-DB-BAND), so absolute latency is inflated/noisy; compare models only within this file",
+    "checkpoint": {
+      "url": "https://drive.google.com/file/d/1C0qBxbgoZjGgQ6WFHB5QBsyl6ZQD53h2 (tidy.pth)",
+      "files": [
+        {
+          "filename": "tidy.pth",
+          "sha256": "37a45473779afcd73abd941e71787caac658325d813342a1bbf787612180906b",
+          "variant": "tidy.pth"
+        }
+      ]
+    },
+    "results": [
+      {
+        "set": "bsd68_s15",
+        "task": "denoise",
+        "psnr": 16.98351300837088,
+        "ssim": 0.4314184316824563,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 24.82975769879631,
+        "our_protocol": true,
+        "sigma": 15,
+        "label": "closest-task (denoising; model trained on real thermal-IR noise)",
+        "checkpoint": "tidy.pth",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "bsd68_s25",
+        "task": "denoise",
+        "psnr": 16.88336577192434,
+        "ssim": 0.424172651185541,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 20.535316082820756,
+        "our_protocol": true,
+        "sigma": 25,
+        "label": "closest-task (denoising; model trained on real thermal-IR noise)",
+        "checkpoint": "tidy.pth",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "bsd68_s50",
+        "task": "denoise",
+        "psnr": 16.560141686423183,
+        "ssim": 0.3937197585541457,
+        "n_images": 68,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 15.001270416349708,
+        "our_protocol": true,
+        "sigma": 50,
+        "label": "closest-task (denoising; model trained on real thermal-IR noise)",
+        "checkpoint": "tidy.pth",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "rain100L",
+        "task": "derain",
+        "psnr": 17.040194615340525,
+        "ssim": 0.4118122877805624,
+        "n_images": 100,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 25.523371446519022,
+        "our_protocol": true,
+        "label": "out-of-domain",
+        "checkpoint": "tidy.pth",
+        "paper_reported_psnr": null
+      },
+      {
+        "set": "sots_clean",
+        "task": "dehaze",
+        "psnr": 16.108407151131274,
+        "ssim": 0.5000984239163139,
+        "n_images": 424,
+        "frac_pixels_out_of_range": 0.0,
+        "input_psnr": 15.859855258681725,
+        "our_protocol": true,
+        "label": "out-of-domain",
+        "checkpoint": "tidy.pth",
+        "paper_reported_psnr": null
+      }
+    ],
+    "params": {
+      "tidy.pth": 116003404
+    },
+    "latency_ms_256": {
+      "tidy.pth": 36.87
+    }
+  },
+  {
+    "id": "UNet--",
+    "title": "UNet--: Memory-Efficient and Feature-Enhanced Network Architecture based on U-Net with Reduced Skip-Connections",
+    "github": null,
+    "checkpoint": {
+      "url": null,
+      "files": []
+    },
+    "tasks": [
+      "denoise (SIDD)",
+      "motion deblur (GoPro)",
+      "SR"
+    ],
+    "results": [],
+    "params": null,
+    "latency_ms_256": null,
+    "status": "skipped: no public weights (papers.json weights.available = no)",
+    "notes": ""
+  },
+  {
+    "id": "EdgeDeblur-Samsung",
+    "title": "Towards Efficient Image Deblurring for Edge Deployment",
+    "github": null,
+    "checkpoint": {
+      "url": null,
+      "files": []
+    },
+    "tasks": [
+      "motion deblur",
+      "defocus deblur"
+    ],
+    "results": [],
+    "params": null,
+    "latency_ms_256": null,
+    "status": "skipped: no public weights (papers.json weights.available = no)",
+    "notes": ""
+  },
+  {
+    "id": "NAFNet-Baselines-CIFAR10",
+    "title": "A Comparative Study of NAFNet Baselines for Image Restoration",
+    "github": "https://github.com/vlad777442/exploring-nafnet-baselines",
+    "checkpoint": {
+      "url": null,
+      "files": []
+    },
+    "tasks": [
+      "denoise+blur (synthetic, CIFAR10 32x32)"
+    ],
+    "results": [],
+    "params": null,
+    "latency_ms_256": null,
+    "status": "skipped: no public weights (papers.json weights.available = no)",
+    "notes": ""
+  },
+  {
+    "id": "DocShaDiffusion",
+    "title": "DocShaDiffusion: Diffusion Model in Latent Space for Document Image Shadow Removal",
+    "github": null,
+    "checkpoint": {
+      "url": null,
+      "files": []
+    },
+    "tasks": [
+      "document image shadow removal"
+    ],
+    "results": [],
+    "params": null,
+    "latency_ms_256": null,
+    "status": "skipped: weights availability unknown / no checkpoint link found (papers.json weights.available = unknown)",
+    "notes": "paper says 'Our code and dataset will be publicly available'; no link in PDF"
+  },
+  {
+    "id": "DRIFT",
+    "title": "DRIFT: Deep Restoration, ISP Fusion, and Tone-mapping",
+    "github": null,
+    "checkpoint": {
+      "url": null,
+      "files": []
+    },
+    "tasks": [
+      "multi-frame raw burst denoising",
+      "multi-frame 4x super-resolution",
+      "HDR exposure fusion / tone-mapping (own tone-map CNN)"
+    ],
+    "results": [],
+    "params": null,
+    "latency_ms_256": null,
+    "status": "skipped: no public weights (papers.json weights.available = no)",
+    "notes": ""
+  },
+  {
+    "id": "DHNet",
+    "title": "Towards Differential Handling of Various Blur Regions for Accurate Image Deblurring",
+    "github": null,
+    "checkpoint": {
+      "url": null,
+      "files": []
+    },
+    "tasks": [
+      "motion deblur",
+      "real-world deblur"
+    ],
+    "results": [],
+    "params": null,
+    "latency_ms_256": null,
+    "status": "skipped: weights availability unknown / no checkpoint link found (papers.json weights.available = unknown)",
+    "notes": "no code link in PDF; GitHub repo search found nothing"
+  },
+  {
+    "id": "FrDiff",
+    "title": "Frequency Domain-Based Diffusion Model for Unpaired Image Dehazing",
+    "github": "https://github.com/ChengxuLiu/FrDiff",
+    "checkpoint": {
+      "url": null,
+      "files": []
+    },
+    "tasks": [
+      "unpaired dehazing"
+    ],
+    "results": [],
+    "params": null,
+    "latency_ms_256": null,
+    "status": "skipped: no public weights (papers.json weights.available = no)",
+    "notes": "README gives only training scripts; no checkpoint link or releases found"
+  },
+  {
+    "id": "DACG-IR (AGF on NAFNet)",
+    "title": "Degradation-Aware Adaptive Context Gating for Unified Image Restoration",
+    "github": "https://github.com/HlHomes/DACG-IR-code",
+    "checkpoint": {
+      "url": null,
+      "files": []
+    },
+    "tasks": [
+      "all-in-one: dehaze, derain, denoise (3-task)",
+      "5-task all-in-one (+deblur, low-light)",
+      "adverse weather",
+      "CDD11 composite",
+      "single-task"
+    ],
+    "results": [],
+    "params": null,
+    "latency_ms_256": null,
+    "status": "skipped: weights availability unknown / no checkpoint link found (papers.json weights.available = unknown)",
+    "notes": "README documents --checkpoint_id usage but no download link found; no releases"
+  },
+  {
+    "id": "MBMamba",
+    "title": "MBMamba: When Memory Buffer Meets Mamba for Structure-Aware Image Deblurring",
+    "github": null,
+    "checkpoint": {
+      "url": null,
+      "files": []
+    },
+    "tasks": [
+      "motion deblur"
+    ],
+    "results": [],
+    "params": null,
+    "latency_ms_256": null,
+    "status": "skipped: weights availability unknown / no checkpoint link found (papers.json weights.available = unknown)",
+    "notes": "no code link in PDF; GitHub name search found none"
+  },
+  {
+    "id": "NGPS",
+    "title": "NGPS: Structure-Preserving Self-Supervised Denoising via Neighbor-Guided Patch Sampling",
+    "github": "https://github.com/cv-cho/NGPS",
+    "checkpoint": {
+      "url": null,
+      "files": []
+    },
+    "tasks": [
+      "self-supervised volumetric medical denoising (low-dose CT, Rician-noise MRI)"
+    ],
+    "results": [],
+    "params": null,
+    "latency_ms_256": null,
+    "status": "skipped: no public weights (papers.json weights.available = no)",
+    "notes": "README gives training/inference scripts and a synthetic demo; no checkpoint links, no releases"
+  },
+  {
+    "id": "LightWorker (ALN diffusion shadow generation)",
+    "title": "Advancing Ambient Lighting Normalization via Diffusion Shadow Generation",
+    "github": null,
+    "checkpoint": {
+      "url": null,
+      "files": []
+    },
+    "tasks": [
+      "ambient lighting normalization / shadow removal (NTIRE 2025 ALN, WSRD+)"
+    ],
+    "results": [],
+    "params": null,
+    "latency_ms_256": null,
+    "status": "skipped: weights availability unknown / no checkpoint link found (papers.json weights.available = unknown)",
+    "notes": "no code link found in PDF"
+  },
+  {
+    "id": "JD3Net",
+    "title": "Efficient Deep Demosaicing with Spatially Downsampled Isotropic Networks",
+    "github": null,
+    "checkpoint": {
+      "url": null,
+      "files": []
+    },
+    "tasks": [
+      "demosaicing",
+      "joint demosaicing and denoising (RAW)"
+    ],
+    "results": [],
+    "params": null,
+    "latency_ms_256": null,
+    "status": "skipped: weights availability unknown / no checkpoint link found (papers.json weights.available = unknown)",
+    "notes": ""
+  },
+  {
+    "id": "BiDeMem",
+    "title": "BiDeMem: Bidirectional Degradation Memory for Explainable Image Restoration",
+    "github": null,
+    "checkpoint": {
+      "url": null,
+      "files": []
+    },
+    "tasks": [
+      "all-in-one: denoise (Gaussian 15/25/50)",
+      "derain",
+      "dehaze"
+    ],
+    "results": [],
+    "params": null,
+    "latency_ms_256": null,
+    "status": "skipped: weights availability unknown / no checkpoint link found (papers.json weights.available = unknown)",
+    "notes": ""
+  },
+  {
+    "id": "MS-DehazeNet (Rehazy)",
+    "title": "Learning Unpaired Image Dehazing with Physics-based Rehazy Generation",
+    "github": null,
+    "checkpoint": {
+      "url": null,
+      "files": []
+    },
+    "tasks": [
+      "unpaired dehazing"
+    ],
+    "results": [],
+    "params": null,
+    "latency_ms_256": null,
+    "status": "skipped: weights availability unknown / no checkpoint link found (papers.json weights.available = unknown)",
+    "notes": ""
+  },
+  {
+    "id": "ORCANet",
+    "title": "All-in-One Video Restoration under Smoothly Evolving Unknown Weather Degradations",
+    "github": "https://github.com/Friskknight/ORCANet-SEUD",
+    "checkpoint": {
+      "url": "https://drive.google.com/drive/folders/1b6IpTLh-SJOuDo8oYSREKRpLY5zhxpiq?usp=sharing",
+      "files": []
+    },
+    "tasks": [
+      "all-in-one video weather removal (rain, haze, snow, compound)"
+    ],
+    "results": [],
+    "params": null,
+    "latency_ms_256": null,
+    "status": "skipped: video all-in-one weather model (needs SpyNet flow + Depth-Anything sub-networks and multi-frame clips); its SEUD test data is 'under preparation' (unreleased) and our 3 sets are single images, so no meaningful test without fabricating a temporal sequence",
+    "notes": ""
+  },
+  {
+    "id": "Polarization AIO (IPRB dual-branch, unnamed)",
+    "title": "Learning Polarization Image Restoration with General Restoration Priors",
+    "github": null,
+    "checkpoint": {
+      "url": null,
+      "files": []
+    },
+    "tasks": [
+      "polarization image restoration: deblur, low-light enhancement, demosaicking, composite degradations (PolarCDD)"
+    ],
+    "results": [],
+    "params": null,
+    "latency_ms_256": null,
+    "status": "skipped: weights availability unknown / no checkpoint link found (papers.json weights.available = unknown)",
+    "notes": ""
+  },
+  {
+    "id": "GFRRN",
+    "title": "GFRRN: Explore the Gaps in Single Image Reflection Removal",
+    "github": null,
+    "checkpoint": {
+      "url": null,
+      "files": []
+    },
+    "tasks": [
+      "single image reflection removal"
+    ],
+    "results": [],
+    "params": null,
+    "latency_ms_256": null,
+    "status": "skipped: weights availability unknown / no checkpoint link found (papers.json weights.available = unknown)",
+    "notes": ""
+  },
+  {
+    "id": "MS-Demosaic (dual camera)",
+    "title": "Multispectral Demosaicing via Dual Cameras",
+    "github": "https://github.com/SamsungLabs/ms-demosaic",
+    "checkpoint": {
+      "url": "https://ms-demosaic.github.io",
+      "files": []
+    },
+    "tasks": [
+      "multispectral demosaicing (4x4 MS mosaic + 2x2 RGB Bayer guidance)",
+      "4x MS demosaic+super-resolution"
+    ],
+    "results": [],
+    "params": null,
+    "latency_ms_256": null,
+    "status": "skipped: multispectral demosaicing (4x4 MS mosaic + RGB Bayer guide), a different input modality; not applicable to RGB restoration sets; checkpoint location on the project page not verified",
+    "notes": "repo README says pretrained checkpoints are available on the project page (page links github, dataset on sync.com); not verified which link holds checkpoints"
+  },
+  {
+    "id": "NAFRecon / LSGNet (MRI token-mixing study)",
+    "title": "Revisiting Global Token Mixing in Task-Dependent MRI Restoration: Insights from Minimal Gated CNN Baselines",
+    "github": null,
+    "checkpoint": {
+      "url": null,
+      "files": []
+    },
+    "tasks": [
+      "MRI accelerated reconstruction (4x/8x)",
+      "MRI 4x super-resolution",
+      "MRI denoising (carotid SNAP)"
+    ],
+    "results": [],
+    "params": null,
+    "latency_ms_256": null,
+    "status": "skipped: no public weights (papers.json weights.available = no)",
+    "notes": ""
+  },
+  {
+    "id": "FrENet",
+    "title": "Efficient RAW Image Deblurring with Adaptive Frequency Modulation",
+    "github": "https://github.com/WenlongJiao/FrENet",
+    "checkpoint": {
+      "url": null,
+      "files": []
+    },
+    "tasks": [
+      "RAW motion deblur",
+      "sRGB motion deblur (FrENet+)"
+    ],
+    "results": [],
+    "params": null,
+    "latency_ms_256": null,
+    "status": "skipped: weights availability unknown / no checkpoint link found (papers.json weights.available = unknown)",
+    "notes": ""
+  },
+  {
+    "id": "SUPER (CG-SUPER)",
+    "title": "SUPER Module for Detail-Sensitive and Cost-Efficient U-Net Variant Decoders",
+    "github": null,
+    "checkpoint": {
+      "url": null,
+      "files": []
+    },
+    "tasks": [
+      "monocular depth estimation",
+      "thin-crack segmentation",
+      "SIDD image denoising (stress test)"
+    ],
+    "results": [],
+    "params": null,
+    "latency_ms_256": null,
+    "status": "skipped: no public weights (papers.json weights.available = no)",
+    "notes": ""
+  },
+  {
+    "id": "CLIP-NTHaze (NTIRE 2026 night dehazing, team07)",
+    "title": "CLIP-Guided Data Augmentation for Night-Time Image Dehazing",
+    "github": null,
+    "checkpoint": {
+      "url": null,
+      "files": []
+    },
+    "tasks": [
+      "night-time dehazing"
+    ],
+    "results": [],
+    "params": null,
+    "latency_ms_256": null,
+    "status": "skipped: no public weights (papers.json weights.available = no)",
+    "notes": ""
+  },
+  {
+    "id": "TDP-CR",
+    "title": "Task-Driven Prompt Learning: A Joint Framework for Multi-modal Cloud Removal and Segmentation",
+    "github": null,
+    "checkpoint": {
+      "url": null,
+      "files": []
+    },
+    "tasks": [
+      "optical+SAR cloud removal (remote sensing)",
+      "land-cover segmentation"
+    ],
+    "results": [],
+    "params": null,
+    "latency_ms_256": null,
+    "status": "skipped: no public weights (papers.json weights.available = no)",
+    "notes": ""
+  },
+  {
+    "id": "DA2Diff",
+    "title": "DA2Diff: Exploring Degradation-aware Adaptive Diffusion Priors for All-in-One Weather Restoration",
+    "github": null,
+    "checkpoint": {
+      "url": null,
+      "files": []
+    },
+    "tasks": [
+      "all-in-one weather removal: raindrop, rain+haze, snow"
+    ],
+    "results": [],
+    "params": null,
+    "latency_ms_256": null,
+    "status": "skipped: no public weights (papers.json weights.available = no)",
+    "notes": ""
+  },
+  {
+    "id": "HSI-VAR",
+    "title": "HSI-VAR: Rethinking Hyperspectral Restoration through Spatial-Spectral Visual Autoregression",
+    "github": "https://github.com/xianggkl/HSI-VAR",
+    "checkpoint": {
+      "url": null,
+      "files": []
+    },
+    "tasks": [
+      "all-in-one hyperspectral image restoration (denoise, deblur, SR, inpainting, band completion)"
+    ],
+    "results": [],
+    "params": null,
+    "latency_ms_256": null,
+    "status": "skipped: no public weights (papers.json weights.available = no)",
+    "notes": "repo contains only a README (no code or checkpoints at time of check); paper says code is in supplementary"
+  },
+  {
+    "id": "ALN-R (NTIRE 2025 ALN winner)",
+    "title": "Frequency-Prior Enhanced Ambient Lighting Normalization Via Visual Perceptual Refinement",
+    "github": null,
+    "checkpoint": {
+      "url": null,
+      "files": []
+    },
+    "tasks": [
+      "ambient lighting normalization / shadow removal"
+    ],
+    "results": [],
+    "params": null,
+    "latency_ms_256": null,
+    "status": "skipped: no public weights (papers.json weights.available = no)",
+    "notes": ""
+  },
+  {
+    "id": "BluRef",
+    "title": "BluRef: Unsupervised Image Deblurring with Dense-Matching References",
+    "github": "https://github.com/qualcomm-ai-research/BluRef",
+    "checkpoint": {
+      "url": null,
+      "files": []
+    },
+    "tasks": [
+      "motion deblur"
+    ],
+    "results": [],
+    "params": null,
+    "latency_ms_256": null,
+    "status": "skipped: no public weights (papers.json weights.available = no)",
+    "notes": ""
+  },
+  {
+    "id": "UniCoRN",
+    "title": "UniCoRN: Latent Diffusion-based Unified Controllable Image Restoration Network across Multiple Degradations",
+    "github": null,
+    "checkpoint": {
+      "url": "https://codejaeger.github.io/unicorn-gh",
+      "files": []
+    },
+    "tasks": [
+      "all-in-one (METARESTORE mix)",
+      "dehaze",
+      "motion deblur",
+      "low-light",
+      "denoise",
+      "blur+haze",
+      "noise+blur",
+      "lowlight+blur"
+    ],
+    "results": [],
+    "params": null,
+    "latency_ms_256": null,
+    "status": "skipped: weights availability unknown / no checkpoint link found (papers.json weights.available = unknown)",
+    "notes": ""
+  },
+  {
+    "id": "IMDNet",
+    "title": "Learning to Restore Multi-Degraded Images via Ingredient Decoupling and Task-Aware Path Adaptation",
+    "github": null,
+    "checkpoint": {
+      "url": null,
+      "files": []
+    },
+    "tasks": [
+      "all-in-one haze/rain/noise combinations",
+      "dehaze",
+      "derain",
+      "denoise",
+      "desnow"
+    ],
+    "results": [],
+    "params": null,
+    "latency_ms_256": null,
+    "status": "skipped: no public weights (papers.json weights.available = no)",
+    "notes": ""
+  },
+  {
+    "id": "NAFNet+PDE",
+    "title": "Physics-Informed Image Restoration via Progressive PDE Integration",
+    "github": null,
+    "checkpoint": {
+      "url": null,
+      "files": []
+    },
+    "tasks": [
+      "motion deblur"
+    ],
+    "results": [],
+    "params": null,
+    "latency_ms_256": null,
+    "status": "skipped: no public weights (papers.json weights.available = no)",
+    "notes": ""
+  },
+  {
+    "id": "RouteWinFormer",
+    "title": "RouteWinFormer: A Route-Window Transformer for Middle-range Attention in Image Restoration",
+    "github": "https://github.com/QifanLi-vilab/RouteWinFormer",
+    "checkpoint": {
+      "url": "https://pan.baidu.com/s/1ChCiMJ_zESaV1_dliezApQ?pwd=pngt",
+      "files": []
+    },
+    "tasks": [
+      "defocus deblur",
+      "desnow",
+      "dehaze",
+      "derain"
+    ],
+    "results": [],
+    "params": null,
+    "latency_ms_256": null,
+    "status": "skipped: weights on Baidu Netdisk only (not downloadable here)",
+    "notes": ""
+  },
+  {
+    "id": "Poisson2Gaussian",
+    "title": "Poisson2Gaussian: Noise Gaussianization to Enhance Image Denoising",
+    "github": null,
+    "checkpoint": {
+      "url": null,
+      "files": []
+    },
+    "tasks": [
+      "self-supervised raw/microscopy denoising"
+    ],
+    "results": [],
+    "params": null,
+    "latency_ms_256": null,
+    "status": "skipped: no public weights (papers.json weights.available = no)",
+    "notes": ""
+  },
+  {
+    "id": "MetaScope",
+    "title": "Metascope: Optics-Driven Neural Network for Ultra-Micro Metalens Endoscopy",
+    "github": "https://github.com/CUHK-AIM-Group/MetaScope/",
+    "checkpoint": {
+      "url": null,
+      "files": []
+    },
+    "tasks": [
+      "metalens endoscopy restoration",
+      "polyp/instrument segmentation"
+    ],
+    "results": [],
+    "params": null,
+    "latency_ms_256": null,
+    "status": "skipped: no public weights (papers.json weights.available = no)",
+    "notes": ""
+  },
+  {
+    "id": "CANDLE",
+    "title": "CANDLE: Illumination-Invariant Semantic Priors for Color Ambient Lighting Normalization",
+    "github": "https://github.com/ron941/CANDLE",
+    "checkpoint": {
+      "url": "https://github.com/ron941/CANDLE/blob/main/pretrained_ckpt/candle.ckpt",
+      "files": []
+    },
+    "tasks": [
+      "ambient lighting normalization (color, white lighting)"
+    ],
+    "results": [],
+    "params": null,
+    "latency_ms_256": null,
+    "status": "skipped: inference needs per-image pre-extracted DINO tokens and surface normals from an external depth model (utils/aln_dataset.py ALNDatasetGeom) plus a 223 MB Git-LFS checkpoint; colour ambient-light normalisation only (CL3AN not downloaded); not run for time",
+    "notes": ""
+  },
+  {
+    "id": "FSM-Net",
+    "title": "FSM-Net: An Efficient Frequency-Spatial Network for Real-World Deblurring",
+    "github": null,
+    "checkpoint": {
+      "url": null,
+      "files": []
+    },
+    "tasks": [
+      "real-world motion deblur (RSBlur)"
+    ],
+    "results": [],
+    "params": null,
+    "latency_ms_256": null,
+    "status": "skipped: no public weights (papers.json weights.available = no)",
+    "notes": ""
+  },
+  {
+    "id": "DeblurFlow",
+    "title": "Restoration-Aligned Generative Flow Models for Blind Motion Deblurring",
+    "github": null,
+    "checkpoint": {
+      "url": null,
+      "files": []
+    },
+    "tasks": [
+      "motion deblur"
+    ],
+    "results": [],
+    "params": null,
+    "latency_ms_256": null,
+    "status": "skipped: no public weights (papers.json weights.available = no)",
+    "notes": ""
+  },
+  {
+    "id": "MLMIR (Multi-tau Liquid-Mamba)",
+    "title": "Learning Adaptive Dynamical Features via Multi-\u03c4 Liquid-Mamba for All-in-one Image Restoration",
+    "github": null,
+    "checkpoint": {
+      "url": null,
+      "files": []
+    },
+    "tasks": [
+      "all-in-one (derain, desnow, dehaze, deblur, denoise)",
+      "task-aligned per-task benchmarks"
+    ],
+    "results": [],
+    "params": null,
+    "latency_ms_256": null,
+    "status": "skipped: no public weights (papers.json weights.available = no)",
+    "notes": ""
+  },
+  {
+    "id": "SPI/SKD bone scintigraphy (NAFNet+)",
+    "title": "Rapid Bone Scintigraphy Enhancement via Semantic Prior Distillation from Segment Anything Model",
+    "github": null,
+    "checkpoint": {
+      "url": null,
+      "files": []
+    },
+    "tasks": [
+      "medical: rapid bone scintigraphy denoising/enhancement (RBS dataset)"
+    ],
+    "results": [],
+    "params": null,
+    "latency_ms_256": null,
+    "status": "skipped: no public weights (papers.json weights.available = no)",
+    "notes": ""
+  },
+  {
+    "id": "RGSUD",
+    "title": "Unpaired Image Deraining Using Reward-Guided Self-Reinforcement Strategy",
+    "github": null,
+    "checkpoint": {
+      "url": null,
+      "files": []
+    },
+    "tasks": [
+      "unsupervised/unpaired deraining"
+    ],
+    "results": [],
+    "params": null,
+    "latency_ms_256": null,
+    "status": "skipped: no public weights (papers.json weights.available = no)",
+    "notes": ""
+  },
+  {
+    "id": "GLOWDeblur",
+    "title": "Toward Generalizable Deblurring: Leveraging Massive Blur Priors with Linear Attention for Real-World Scenarios",
+    "github": "https://github.com/VegDog007/GLOWDeblur",
+    "checkpoint": {
+      "url": null,
+      "files": []
+    },
+    "tasks": [
+      "real-world motion deblur (generalization)"
+    ],
+    "results": [],
+    "params": null,
+    "latency_ms_256": null,
+    "status": "skipped: weights availability unknown / no checkpoint link found (papers.json weights.available = unknown)",
+    "notes": ""
+  },
+  {
+    "id": "Dual-Input Frequency-Aware TISR",
+    "title": "Dual-Input Frequency-Aware Network for High-Quality Thermal Image Super-Resolution",
+    "github": null,
+    "checkpoint": {
+      "url": null,
+      "files": []
+    },
+    "tasks": [
+      "thermal image super-resolution x2/x4"
+    ],
+    "results": [],
+    "params": null,
+    "latency_ms_256": null,
+    "status": "skipped: weights availability unknown / no checkpoint link found (papers.json weights.available = unknown)",
+    "notes": ""
+  },
+  {
+    "id": "DeepRFTv2",
+    "title": "DeepRFTv2: Kernel-level Learning for Image Deblurring",
+    "github": "https://github.com/INVOKERer/DeepRFTv2",
+    "checkpoint": {
+      "url": "https://pan.baidu.com/s/1qBAv43rvyWa68RlQGVrWPA?pwd=2t7a",
+      "files": []
+    },
+    "tasks": [
+      "motion deblur",
+      "defocus deblur",
+      "SR (lightweight)"
+    ],
+    "results": [],
+    "params": null,
+    "latency_ms_256": null,
+    "status": "skipped: weights on Baidu Netdisk only (not downloadable here)",
+    "notes": "PDF links DeepMed-Lab-ECNU/Single-Image-Deblur (model zoo page pointing to INVOKERer/DeepRFTv2)"
+  },
+  {
+    "id": "Instant Video Models (stabilizers)",
+    "title": "Instant Video Models: Universal Adapters for Stabilizing Image-Based Networks",
+    "github": null,
+    "checkpoint": {
+      "url": null,
+      "files": []
+    },
+    "tasks": [
+      "video denoising (NAFNet)",
+      "image enhancement (HDRNet)",
+      "depth",
+      "segmentation",
+      "rain/snow robustness"
+    ],
+    "results": [],
+    "params": null,
+    "latency_ms_256": null,
+    "status": "skipped: weights availability unknown / no checkpoint link found (papers.json weights.available = unknown)",
+    "notes": ""
+  },
+  {
+    "id": "AIBNet",
+    "title": "Adaptive Identification of Blurred Regions for Accurate Image Deblurring",
+    "github": null,
+    "checkpoint": {
+      "url": null,
+      "files": []
+    },
+    "tasks": [
+      "motion deblur"
+    ],
+    "results": [],
+    "params": null,
+    "latency_ms_256": null,
+    "status": "skipped: weights availability unknown / no checkpoint link found (papers.json weights.available = unknown)",
+    "notes": ""
+  },
+  {
+    "id": "UCMNet",
+    "title": "UCMNet: Uncertainty-Aware Context Memory Network for Under-Display Camera Image Restoration",
+    "github": "https://github.com/kdhRick2222/UCMNet",
+    "checkpoint": {
+      "url": "https://github.com/kdhRick2222/UCMNet",
+      "files": []
+    },
+    "tasks": [
+      "under-display camera (UDC) restoration"
+    ],
+    "results": [],
+    "params": null,
+    "latency_ms_256": null,
+    "status": "skipped: weights availability unknown / no checkpoint link found (papers.json weights.available = unknown)",
+    "notes": ""
+  },
+  {
+    "id": "MambaTM",
+    "title": "Learning Phase Distortion with Selective State Space Models for Video Turbulence Mitigation",
+    "github": "https://github.com/xg416/MambaTM",
+    "checkpoint": {
+      "url": "https://github.com/xg416/MambaTM",
+      "files": []
+    },
+    "tasks": [
+      "video atmospheric turbulence mitigation"
+    ],
+    "results": [],
+    "params": null,
+    "latency_ms_256": null,
+    "status": "skipped: requires the mamba_ssm CUDA extension (selective_scan) which has no wheel for torch 2.5.1/cu124 here and would need a source build; video turbulence model whose restoration weights are Git-LFS objects; ATSyn video test data not downloaded",
+    "notes": ""
+  },
+  {
+    "id": "PSD",
+    "title": "Physics-Guided Spectral Distillation for Underwater Image Enhancement on Resource-Constrained Devices",
+    "github": null,
+    "checkpoint": {
+      "url": null,
+      "files": []
+    },
+    "tasks": [
+      "underwater image enhancement (UIEB, LSUI, EUVP)",
+      "downstream detection"
+    ],
+    "results": [],
+    "params": null,
+    "latency_ms_256": null,
+    "status": "skipped: weights availability unknown / no checkpoint link found (papers.json weights.available = unknown)",
+    "notes": ""
+  },
+  {
+    "id": "MID",
+    "title": "Unsupervised Real-World Denoising: Sparsity is All You Need",
+    "github": null,
+    "checkpoint": {
+      "url": null,
+      "files": []
+    },
+    "tasks": [
+      "unpaired real-world denoising (SIDD, DND)"
+    ],
+    "results": [],
+    "params": null,
+    "latency_ms_256": null,
+    "status": "skipped: weights availability unknown / no checkpoint link found (papers.json weights.available = unknown)",
+    "notes": ""
+  },
+  {
+    "id": "InterIR",
+    "title": "Physically Interpretable Multi-Degradation Image Restoration via Deep Unfolding and Explainable Convolution",
+    "github": null,
+    "checkpoint": {
+      "url": null,
+      "files": []
+    },
+    "tasks": [
+      "all-in-one (haze/rain/noise combos)",
+      "dehaze",
+      "derain"
+    ],
+    "results": [],
+    "params": null,
+    "latency_ms_256": null,
+    "status": "skipped: weights availability unknown / no checkpoint link found (papers.json weights.available = unknown)",
+    "notes": ""
+  },
+  {
+    "id": "EvenFormer",
+    "title": "EvenFormer: Dynamic Even Transformer for Real-World Image Restoration",
+    "github": null,
+    "checkpoint": {
+      "url": null,
+      "files": []
+    },
+    "tasks": [
+      "ambient lighting normalization",
+      "shadow removal"
+    ],
+    "results": [],
+    "params": null,
+    "latency_ms_256": null,
+    "status": "skipped: weights availability unknown / no checkpoint link found (papers.json weights.available = unknown)",
+    "notes": ""
+  },
+  {
+    "id": "Task-aware QUBO",
+    "title": "Task-Aware QUBO Allocation for Mixed-Precision Quantization",
+    "github": null,
+    "checkpoint": {
+      "url": null,
+      "files": []
+    },
+    "tasks": [
+      "real denoising (SIDD Small) as quantization testbed",
+      "classification (CIFAR-10)"
+    ],
+    "results": [],
+    "params": null,
+    "latency_ms_256": null,
+    "status": "skipped: weights availability unknown / no checkpoint link found (papers.json weights.available = unknown)",
+    "notes": ""
+  },
+  {
+    "id": "SelfCryoET-VolumeShuffle",
+    "title": "J-Invariant Volume Shuffle for Self-Supervised Cryo-Electron Tomogram Denoising on Single Noisy Volume",
+    "github": "https://github.com/Xiwei-web/SelfCryoET",
+    "checkpoint": {
+      "url": null,
+      "files": []
+    },
+    "tasks": [
+      "denoise (3D cryo-ET, self-supervised)"
+    ],
+    "results": [],
+    "params": null,
+    "latency_ms_256": null,
+    "status": "skipped: no public weights (papers.json weights.available = no)",
+    "notes": ""
+  },
+  {
+    "id": "FGS-VideoDenoise",
+    "title": "Video Denoising in Fluorescence Guided Surgery",
+    "github": null,
+    "checkpoint": {
+      "url": null,
+      "files": []
+    },
+    "tasks": [
+      "video denoise (fluorescence)"
+    ],
+    "results": [],
+    "params": null,
+    "latency_ms_256": null,
+    "status": "skipped: no public weights (papers.json weights.available = no)",
+    "notes": ""
+  },
+  {
+    "id": "UniRestore",
+    "title": "UniRestore: Unified Perceptual and Task-Oriented Image Restoration Model Using Diffusion Prior",
+    "github": "https://github.com/unirestore/UniRestore",
+    "checkpoint": {
+      "url": "https://drive.google.com/file/d/1m2a-8SUtVZaG5ovysJKWqc_mzgGCtDrx/view",
+      "files": []
+    },
+    "tasks": [
+      "perceptual restoration (multi-degradation)",
+      "task-oriented restoration (cls/seg)"
+    ],
+    "results": [],
+    "params": null,
+    "latency_ms_256": null,
+    "status": "skipped: diffusion-prior model (Stable-Diffusion SCEdit + CFRM + TFA, Lightning CLI) needing SD base weights and the diffusers/lightning stack; perceptual/task-oriented metrics; not run for time",
+    "notes": ""
+  },
+  {
+    "id": "DExNet",
+    "title": "A Lightweight Deep Exclusion Unfolding Network for Single Image Reflection Removal",
+    "github": "https://github.com/jjhuangcs/DExNet",
+    "checkpoint": {
+      "url": null,
+      "files": []
+    },
+    "tasks": [
+      "reflection removal"
+    ],
+    "results": [],
+    "params": null,
+    "latency_ms_256": null,
+    "status": "skipped: weights availability unknown / no checkpoint link found (papers.json weights.available = unknown)",
+    "notes": "README evaluation expects ./weights/DExNet.pt but no weights folder in repo; gdrive/baidu link in README is for datasets"
+  },
+  {
+    "id": "UPADNet",
+    "title": "Leveraging Phase Information to Boost Unrolled Network Learning for Image Deblurring",
+    "github": "https://github.com/SamiraMalek/Phase-Unrolling",
+    "checkpoint": {
+      "url": null,
+      "files": []
+    },
+    "tasks": [
+      "motion deblur"
+    ],
+    "results": [],
+    "params": null,
+    "latency_ms_256": null,
+    "status": "skipped: no public weights (papers.json weights.available = no)",
+    "notes": ""
+  }
+]

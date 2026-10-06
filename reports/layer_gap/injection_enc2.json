@@ -1,0 +1,131 @@
+{
+  "site": "enc2",
+  "teacher_level": "encoder_level3",
+  "student_module": "encoders.2",
+  "steps": 1500,
+  "batch_size": 8,
+  "patch_size": 128,
+  "loss": "Charbonnier epsilon=1e-3",
+  "optimizer": "AdamW lr=1e-3",
+  "control": "teacher features rolled by one image in each training batch; next-image donor at evaluation, resized to target shape",
+  "train_runtime_s": 304.9184026643634,
+  "history": [
+    {
+      "step": 100,
+      "control_loss": 0.013465466909110546
+    },
+    {
+      "step": 200,
+      "control_loss": 0.021777506917715073
+    },
+    {
+      "step": 300,
+      "control_loss": 0.01379326544702053
+    },
+    {
+      "step": 400,
+      "control_loss": 0.015292823314666748
+    },
+    {
+      "step": 500,
+      "control_loss": 0.0128807183355093
+    },
+    {
+      "step": 600,
+      "control_loss": 0.013719215989112854
+    },
+    {
+      "step": 700,
+      "control_loss": 0.011603062972426414
+    },
+    {
+      "step": 800,
+      "control_loss": 0.012235656380653381
+    },
+    {
+      "step": 900,
+      "control_loss": 0.01582224667072296
+    },
+    {
+      "step": 1000,
+      "control_loss": 0.012057917192578316
+    },
+    {
+      "step": 1100,
+      "control_loss": 0.013050273060798645
+    },
+    {
+      "step": 1200,
+      "control_loss": 0.012363918125629425
+    },
+    {
+      "step": 1300,
+      "control_loss": 0.015486407093703747
+    },
+    {
+      "step": 1400,
+      "control_loss": 0.0130088459700346
+    },
+    {
+      "step": 1500,
+      "control_loss": 0.014756791293621063
+    }
+  ],
+  "evaluation": {
+    "derain": {
+      "n": 100,
+      "psnr": {
+        "baseline": 37.133943412460596,
+        "matched": 36.87662486576053,
+        "control": 36.840693469919565
+      },
+      "matched_gain": -0.2573185467000627,
+      "control_gain": -0.2932499425410313,
+      "control_subtracted_gain": 0.035931395840968605
+    },
+    "denoise15": {
+      "n": 68,
+      "psnr": {
+        "baseline": 33.79107678437238,
+        "matched": 33.74681572486886,
+        "control": 33.586636251076115
+      },
+      "matched_gain": -0.04426105950351911,
+      "control_gain": -0.204440533296264,
+      "control_subtracted_gain": 0.1601794737927449
+    },
+    "denoise25": {
+      "n": 68,
+      "psnr": {
+        "baseline": 31.151789337912845,
+        "matched": 31.116763724465468,
+        "control": 30.9828275324138
+      },
+      "matched_gain": -0.035025613447377424,
+      "control_gain": -0.16896180549904471,
+      "control_subtracted_gain": 0.1339361920516673
+    },
+    "denoise50": {
+      "n": 68,
+      "psnr": {
+        "baseline": 27.90812368787911,
+        "matched": 27.859281441798966,
+        "control": 27.711028577728428
+      },
+      "matched_gain": -0.0488422460801452,
+      "control_gain": -0.19709511015068415,
+      "control_subtracted_gain": 0.14825286407053895
+    },
+    "dehaze": {
+      "n": 91,
+      "psnr": {
+        "baseline": 32.29952290612749,
+        "matched": 32.40583301262894,
+        "control": 32.079981892399104
+      },
+      "matched_gain": 0.10631010650144646,
+      "control_gain": -0.21954101372838863,
+      "control_subtracted_gain": 0.3258511202298351
+    }
+  }
+}

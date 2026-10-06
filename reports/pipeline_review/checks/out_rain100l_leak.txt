@@ -1,0 +1,6 @@
+Rain100L-test targets pixel-identical to a Train/Denoise image: 75/100 (needing a rotation: 0); training files: ['jpg'] suffix only
+  S48      derain per-image PSNR: leaked n=75 mean 37.074 | not-leaked n=25 mean 37.313 | all 37.134
+  S47      derain per-image PSNR: leaked n=75 mean 37.187 | not-leaked n=25 mean 37.409 | all 37.243
+  S11      derain per-image PSNR: leaked n=75 mean 36.160 | not-leaked n=25 mean 36.415 | all 36.224
+  S54      derain per-image PSNR: leaked n=75 mean 37.058 | not-leaked n=25 mean 37.215 | all 37.097
+  teacher  derain per-image PSNR: leaked n=75 mean 38.525 | not-leaked n=25 mean 38.989 | all 38.641
