@@ -74,6 +74,10 @@ class BalancedTaskBatchSampler(Sampler[list[int]]):
         self.num_batches = num_batches
         self.base_seed = base_seed
         self.epoch = 0
+        # First batch index __iter__ yields. 0 = the full stream. A resume sets it
+        # to the number of micro-batches already consumed (set_start_batch), so a
+        # resumed run sees exactly the batches a continuous run would have seen.
+        self.start_batch = 0
         # Per-task share of each batch. None => equal split, the original
         # behaviour, reproduced exactly (see scripts/verify_sampler.py).
         if task_weights is None:
@@ -99,6 +103,17 @@ class BalancedTaskBatchSampler(Sampler[list[int]]):
         """Reshuffle for a new pass. Explicit, never auto-incremented — an
         implicit bump would make a resumed run diverge from a fresh one."""
         self.epoch = epoch
+
+    def set_start_batch(self, batch_index: int) -> None:
+        """Resume mid-stream: the next ``__iter__`` starts at ``batch_index``.
+
+        Without this a resumed run restarted at batch 0 and re-trained on the
+        data it had already seen (reports/pipeline_review/PIPELINE_REVIEW.md,
+        finding 1: S48 repeated ~57 % of its micro-batches over three resumes).
+        """
+        if not 0 <= batch_index <= self.num_batches:
+            raise ValueError(f"start batch {batch_index} outside [0, {self.num_batches}]")
+        self.start_batch = int(batch_index)
 
     def quotas(self, batch_index: int) -> dict[str, int]:
         """Per-task slot counts for one batch. Public so tests can assert it."""
@@ -130,11 +145,22 @@ class BalancedTaskBatchSampler(Sampler[list[int]]):
         return self.num_batches
 
     def __iter__(self) -> Iterator[list[int]]:
-        perms = {t: self._permutation(t, 0) for t in self.tasks}
-        pos = dict.fromkeys(self.tasks, 0)
-        cycle = dict.fromkeys(self.tasks, 0)
+        # Fast-forward over the first start_batch batches without building them:
+        # after n draws from a task of length L the walk is in cycle n // L at
+        # position n % L (a full cycle reshuffles lazily on the next draw, which
+        # lands on the same permutation), so the state is pure arithmetic.
+        # One-shot: a later pass over the loader (if the trainer ever exhausts it)
+        # starts from batch 0 exactly as before this offset existed.
+        start, self.start_batch = self.start_batch, 0
+        consumed = dict.fromkeys(self.tasks, 0)
+        for b in range(start):
+            for task, quota in self.quotas(b).items():
+                consumed[task] += quota
+        cycle = {t: consumed[t] // len(self.ranges[t]) for t in self.tasks}
+        pos = {t: consumed[t] % len(self.ranges[t]) for t in self.tasks}
+        perms = {t: self._permutation(t, cycle[t]) for t in self.tasks}
 
-        for b in range(self.num_batches):
+        for b in range(start, self.num_batches):
             batch: list[int] = []
             for task, quota in self.quotas(b).items():
                 for _ in range(quota):

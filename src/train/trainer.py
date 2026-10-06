@@ -15,6 +15,7 @@ inline metrics anywhere.
 from __future__ import annotations
 
 import json
+import math
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -114,8 +115,13 @@ def activation_stats(model: nn.Module, sample: torch.Tensor) -> dict[str, float]
 
 def grad_norm(model: nn.Module) -> float:
     """Global L2 gradient norm across all parameters."""
+    return params_grad_norm(model.parameters())
+
+
+def params_grad_norm(params) -> float:
+    """Global L2 gradient norm across an iterable of parameters."""
     total = 0.0
-    for p in model.parameters():
+    for p in params:
         if p.grad is not None:
             total += float(p.grad.detach().norm(2)) ** 2
     return total ** 0.5
@@ -237,6 +243,12 @@ class Trainer:
                  val_tasks: dict[str, Path] | None = None) -> None:
         self.model = model.to(device)
         self.loader = loader
+        # micro-batch the data stream resumed at (set by load_checkpoint)
+        self.data_offset: int | None = None
+        # Per-micro-batch values of each logged loss term since the last log, so the
+        # history can report window AVERAGES (`<term>_avg`) on the same window as
+        # `loss`, next to the single-batch `<term>_last` (pipeline review, finding 6).
+        self._win: dict[str, list[float]] = {}
         self.cfg = cfg
         self.run_dir = Path(run_dir)
         self.device = device
@@ -972,23 +984,36 @@ class Trainer:
         autocast gives a genuine fp32 backward. The live gradients are saved and
         restored, so this observes without perturbing training.
         """
-        saved = {n: (p.grad.detach().clone() if p.grad is not None else None)
-                 for n, p in self.model.named_parameters()}
-        self.optimizer.zero_grad(set_to_none=True)
-        try:
+        # Save the gradients of EVERY optimised parameter (student + KD adapters):
+        # zero_grad below clears them all, and restoring only the student's used to
+        # wipe the adapters' gradients for the step (reports/pipeline_review, finding 5).
+        trained = [p for g in self.optimizer.param_groups for p in g["params"]]
+        saved = [(p.grad.detach().clone() if p.grad is not None else None) for p in trained]
+
+        def gt_grad_norm(use_amp: bool) -> float:
+            self.optimizer.zero_grad(set_to_none=True)
             for degraded, clean in self._recent:
                 d = degraded.to(self.device)
                 c = clean.to(self.device)
-                with torch.autocast("cuda", enabled=False):
-                    loss = self.gt_criterion(self.model(d), c)
+                with torch.autocast("cuda", dtype=torch.bfloat16, enabled=use_amp):
+                    pred = self.model(d)
+                loss = self.gt_criterion(pred.float(), c)
                 (loss / self.accum_steps).backward()
-            gn_fp32 = grad_norm(self.model)
+            return grad_norm(self.model)
+
+        try:
+            # Like for like: the SAME (GT-only) loss in both precisions. The live
+            # norm gn_amp is the full objective (KD terms included), so comparing
+            # it to an fp32 GT-only norm mixed precision with objective.
+            gn_bf16 = gt_grad_norm(True)
+            gn_fp32 = gt_grad_norm(False)
         finally:
-            for n, p in self.model.named_parameters():
-                p.grad = saved[n]
+            for p, g in zip(trained, saved):
+                p.grad = g
         self.log.warning(
-            f"    PRECISION RECHECK: bf16 grad norm {gn_amp:.6e}  vs  "
-            f"fp32 grad norm {gn_fp32:.6e}  (ratio {gn_amp / max(gn_fp32, 1e-30):.3e})")
+            f"    PRECISION RECHECK (GT loss only): bf16 grad norm {gn_bf16:.6e}  vs  "
+            f"fp32 grad norm {gn_fp32:.6e}  (ratio {gn_bf16 / max(gn_fp32, 1e-30):.3e}); "
+            f"live full-objective bf16 norm {gn_amp:.6e}")
         return gn_fp32
 
     def _dump_spike(self, it: int, gn: float) -> None:
@@ -1016,6 +1041,20 @@ class Trainer:
         if self.amp and self.device == "cuda":
             self._fp32_recheck(gn)
 
+    def _note(self, name: str, value: float) -> float:
+        """Record one micro-batch value of a loss term for the window average."""
+        self._win.setdefault(name, []).append(value)
+        return value
+
+    def _adapter_params(self) -> list:
+        """Parameters of the training-only KD adapters (never exported)."""
+        params = []
+        if self.adapter is not None:
+            params += list(self.adapter.parameters())
+        if self.enc_adapters is not None:
+            params += list(self.enc_adapters.parameters())
+        return params
+
     def save_checkpoint(self, path: Path) -> None:
         """Save everything needed for an exact resume."""
         rng = capture_rng_state()
@@ -1034,6 +1073,10 @@ class Trainer:
             # only when encoder feature KD is on, so every other checkpoint is unchanged
             **({"enc_adapters": self.enc_adapters.state_dict()}
                if self.enc_adapters is not None else {}),
+            # The bottleneck feature-KD adapter. Missing before 2026-10-06, so every
+            # resume silently restarted it (reports/pipeline_review, finding 3).
+            **({"adapter": self.adapter.state_dict()}
+               if self.adapter is not None else {}),
         }, path)
 
     def load_checkpoint(self, path: Path) -> None:
@@ -1043,7 +1086,19 @@ class Trainer:
             if "enc_adapters" not in ck:
                 raise ValueError(f"{path} has no enc_adapters but distill.enc_feat is on")
             self.enc_adapters.load_state_dict(ck["enc_adapters"])
+        adapter_missing = self.adapter is not None and "adapter" not in ck
+        if self.adapter is not None and not adapter_missing:
+            self.adapter.load_state_dict(ck["adapter"])
         self.optimizer.load_state_dict(ck["optimizer"])
+        if adapter_missing:
+            # Checkpoint written before the adapter was saved: keep the freshly
+            # initialised adapter, and drop ONLY its stale Adam moments so they
+            # are not applied to weights they were never computed for.
+            for p in self.adapter.parameters():
+                self.optimizer.state.pop(p, None)
+            self.log.warning(
+                f"{path} has no saved bottleneck feature-KD adapter (written before "
+                "2026-10-06); starting a fresh adapter and resetting its optimizer state")
         self.ema.load_state_dict(ck["ema"])
         self.state.iteration = ck["iteration"]
         self.state.best_psnr = ck["best_psnr"]
@@ -1051,7 +1106,29 @@ class Trainer:
         from src.utils.seeding import RNGState
         restore_rng_state(RNGState(ck["rng_python"], ck["rng_numpy"],
                                    ck["rng_torch"], ck["rng_cuda"]))
+        self.data_offset = self._restore_data_position()
         self.log.info(f"resumed from {path} at iteration {self.state.iteration}")
+
+    def _restore_data_position(self) -> int | None:
+        """Point the batch sampler at the first micro-batch not yet trained on.
+
+        Checkpoints are written on optimizer-step boundaries, and a skipped
+        (non-finite) step still advances the iteration, so exactly
+        ``iteration * accum_steps`` micro-batches have been consumed. Before
+        2026-10-06 every resume restarted the stream at batch 0
+        (reports/pipeline_review, finding 1). Returns the offset, or None when
+        the loader's sampler cannot be positioned.
+        """
+        offset = self.state.iteration * self.accum_steps
+        sampler = getattr(self.loader, "batch_sampler", None)
+        if hasattr(sampler, "set_start_batch"):
+            sampler.set_start_batch(offset)
+            self.log.info(f"data stream resumes at micro-batch {offset}")
+            return offset
+        self.log.warning(
+            "the training loader's sampler cannot be positioned; this resume "
+            "restarts the data stream from its beginning")
+        return None
 
     @torch.no_grad()
     def validate(self) -> dict[str, float]:
@@ -1165,6 +1242,7 @@ class Trainer:
         # gradual drift — the exact question the Task 1.5b divergences turned
         # on. Tracking the max between logs removes that blind spot.
         max_gnorm = 0.0
+        max_agnorm = 0.0           # same, for the training-only KD adapters
         clip_hits = 0
         # Optimizer steps dropped because the gradient was Inf/NaN. Counted and
         # logged rather than silently swallowed: a run that only survives by
@@ -1238,7 +1316,7 @@ class Trainer:
                             self.model.last_degradation_logits.float(),
                             task_ids)
                         loss = loss + self.aux_weight * aux
-                        self._aux_last = float(aux)
+                        self._aux_last = self._note("aux", float(aux))
                     if self.prog_weight > 0 and hasattr(self.model, "pop_stages"):
                         st = self.model.pop_stages()
                         if st and len(st) > 1:
@@ -1266,7 +1344,7 @@ class Trainer:
                                 pg = pg + self.criterion(_blur(_s_out.float(), reps),
                                                          _blur(clean.float(), reps))
                             loss = loss + self.prog_weight * pg
-                            self._prog_last = float(pg)
+                            self._prog_last = self._note("prog", float(pg))
                     if self.lf_weight > 0:
                         if self._lf_blur is None:
                             import math as _m
@@ -1283,7 +1361,7 @@ class Trainer:
                                             padding=(_w.shape[-1] // 2, 0), groups=_c)
                         lf = self.criterion(_lp(pred.float()), _lp(clean.float()))
                         loss = loss + self.lf_weight * lf
-                        self._lf_last = float(lf)
+                        self._lf_last = self._note("lf", float(lf))
                     if self.hf_spec_weight > 0:
                         # OUTSIDE autocast, in fp32: torch.fft has no bfloat16 kernel,
                         # the same constraint the teacher and distill.freq_weight obey.
@@ -1294,7 +1372,7 @@ class Trainer:
                                 weighting=self.hf_spec_weighting,
                                 alpha=self.hf_spec_alpha, mode=self.hf_spec_mode)
                         loss = loss + self.hf_spec_weight * hs
-                        self._hf_spec_last = float(hs)
+                        self._hf_spec_last = self._note("hf_spec", float(hs))
                     if self.wav_weight > 0:
                         # fp32, restricted to the configured tasks' samples. A
                         # micro-batch with none of them adds an exact zero rather
@@ -1317,7 +1395,7 @@ class Trainer:
                             else:
                                 wv = pred.float().sum() * 0.0
                         loss = loss + self.wav_weight * wv
-                        self._wav_last = float(wv)
+                        self._wav_last = self._note("wav", float(wv))
                     if self.dfc_weight > 0:
                         # Supervise each DFMG gate's predicted band curve against
                         # the measured Degradation Frequency Curve of THIS batch.
@@ -1335,7 +1413,7 @@ class Trainer:
                                 dfc = sum(F.smooth_l1_loss(p.float(), tgt)
                                           for p in preds) / len(preds)
                             loss = loss + self.dfc_weight * dfc
-                            self._dfc_last = float(dfc)
+                            self._dfc_last = self._note("dfc", float(dfc))
                     if self.teacher is not None or self.use_cached_teacher:
                         # Response distillation: one extra term, matching the
                         # teacher's OUTPUT on the same input. No hooks, no
@@ -1441,14 +1519,14 @@ class Trainer:
                                 else:
                                     feat = _d.mean()
                             loss = loss + self.feat_weight * self._kd_scale_last * feat
-                            self._feat_last = float(feat)
+                            self._feat_last = self._note("feat", float(feat))
                             self._student_middle_capture = None
                         if self.enc_adapters is not None:
                             # Encoder/skip feature KD; hooks filled during this step's
                             # student and teacher forwards above.
                             ef = self._enc_feat_term(kd_mask)
                             loss = loss + self.enc_feat_weight * self._kd_scale_last * ef
-                            self._encfeat_last = float(ef)
+                            self._encfeat_last = self._note("encfeat", float(ef))
 
                 # Divide so accumulated gradients AVERAGE over the effective
                 # batch rather than summing — otherwise the effective learning
@@ -1483,6 +1561,12 @@ class Trainer:
                 # --- one optimizer step, on the full effective batch ---
                 gn = grad_norm(self.model)
                 max_gnorm = max(max_gnorm, gn)
+                # Training-only KD adapters: checked and clipped SEPARATELY, so the
+                # student's own norm, clip and logged gnorm are exactly as before
+                # (decision 2026-10-06; reports/pipeline_review, finding 5).
+                adapter_params = self._adapter_params()
+                agn = params_grad_norm(adapter_params) if adapter_params else 0.0
+                max_agnorm = max(max_agnorm, agn)
                 if self.trace_every and it % self.trace_every == 0:
                     self._trace(it, lr, float(loss.detach()), gn)
                 if self.spike_dump and gn > self.spike_dump:
@@ -1500,11 +1584,11 @@ class Trainer:
                 # still validate, log and checkpoint. Otherwise a run in which
                 # every step is skipped would produce no diagnostics at all —
                 # exactly when they are most needed.
-                if not torch.isfinite(torch.tensor(gn)):
+                if not (math.isfinite(gn) and math.isfinite(agn)):
                     nonfinite_skips += 1
                     self.log.warning(
-                        f"non-finite gradient norm ({gn}) at optimizer step "
-                        f"{it}; skipping step (total skipped: {nonfinite_skips})")
+                        f"non-finite gradient norm (student {gn}, adapters {agn}) at "
+                        f"optimizer step {it}; skipping step (total skipped: {nonfinite_skips})")
                     self.optimizer.zero_grad(set_to_none=True)
                 else:
                     if self.grad_clip:
@@ -1512,6 +1596,9 @@ class Trainer:
                             clip_hits += 1
                         torch.nn.utils.clip_grad_norm_(self.model.parameters(),
                                                        self.grad_clip)
+                        if adapter_params:
+                            torch.nn.utils.clip_grad_norm_(adapter_params,
+                                                           self.grad_clip)
                     self.optimizer.step()
                     self.optimizer.zero_grad(set_to_none=True)
                     self.ema.update(self.model)
@@ -1544,6 +1631,8 @@ class Trainer:
                         "loss": loss_accum / max(1, n_accum),
                         "grad_norm": gn,
                         "max_grad_norm": max_gnorm,
+                        **({"adapter_max_grad_norm": max_agnorm}
+                           if self._adapter_params() else {}),
                         "clip_hits": clip_hits,
                         "clip_rate": clip_hits / max(1, steps_since),
                         "nonfinite_skips": nonfinite_skips,
@@ -1573,6 +1662,7 @@ class Trainer:
                         **{f"route_gap_{self._task_names[t]}": g
                            for t, g in self._route_gap_last.items()},
                         **({"prog_last": self._prog_last} if self.prog_weight > 0 else {}),
+                        **{f"{k}_avg": sum(v) / len(v) for k, v in self._win.items() if v},
                     }
                     self.state.history.append(row)
                     self.tracker.log_metrics(row, step=it)
@@ -1600,6 +1690,8 @@ class Trainer:
                         + f"vram {peak:.2f}GB")
                     loss_accum, n_accum = 0.0, 0
                     max_gnorm, clip_hits = 0.0, 0
+                    max_agnorm = 0.0
+                    self._win = {}
                     nonfinite_skips = 0
                     last_log_it = it
                     self._dump_history()

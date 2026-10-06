@@ -1424,7 +1424,7 @@ def main() -> None:
         # A resume reuses the run directory, so config.yaml and git_commit.txt
         # still describe the ORIGINAL launch. Record what is in force from here.
         record_resume(run_dir, cfg, iteration=trainer.state.iteration,
-                      reason=args.resume_reason)
+                      reason=args.resume_reason, data_offset=trainer.data_offset)
 
     trainer.log.info(f"arm {args.arm}: {cfg['description']}")
     trainer.log.info(f"params: {sum(p.numel() for p in model.parameters()):,}")

@@ -77,7 +77,8 @@ def write_metrics(run_dir: str | Path, metrics: dict[str, Any]) -> None:
 
 
 def record_resume(run_dir: str | Path, config: dict[str, Any], *,
-                  iteration: int, reason: str = "") -> Path:
+                  iteration: int, reason: str = "",
+                  data_offset: int | None = None) -> Path:
     """Append a provenance record for a resumed run.
 
     A resume reuses the existing run directory, so ``config.yaml`` and
@@ -98,6 +99,10 @@ def record_resume(run_dir: str | Path, config: dict[str, Any], *,
         "reason": reason,
         "config": config,
     }
+    if data_offset is not None:
+        # first training micro-batch after the resume (absent before 2026-10-06,
+        # when every resume restarted the data stream at batch 0)
+        record["data_offset"] = data_offset
     path = run_dir / "resumes.jsonl"
     with path.open("a", encoding="utf-8") as fh:
         fh.write(json.dumps(record, sort_keys=True, default=str) + "\n")
