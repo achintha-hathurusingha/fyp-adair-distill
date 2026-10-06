@@ -1,0 +1,14 @@
+{
+ "model": "S11-W24-KD (deployed ONNX)",
+ "compile_options": "--target_runtime qnn_dlc",
+ "latency_ms": null,
+ "compute_units": {},
+ "npu_fallback_layers": 0,
+ "error": null,
+ "stage_failed": null,
+ "job_urls": {
+  "quantize": "https://workbench.aihub.qualcomm.com/jobs/j5wlk6d4p/",
+  "compile": "https://workbench.aihub.qualcomm.com/jobs/jp2r1y76g/",
+  "profile": "https://workbench.aihub.qualcomm.com/jobs/jp0mw0e0g/"
+ }
+}

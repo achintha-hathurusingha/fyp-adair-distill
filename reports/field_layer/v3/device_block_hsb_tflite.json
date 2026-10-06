@@ -1,0 +1,21 @@
+{
+ "tag": "hsb_default",
+ "kw": {},
+ "h": 256,
+ "w": 256,
+ "params": 16786619,
+ "latency_ms": 17.746,
+ "compute_units": {
+  "NPU": 1967
+ },
+ "npu_fallback_layers": 0,
+ "quantized": true,
+ "error": null,
+ "stage_failed": null,
+ "job_urls": {
+  "quantize": "https://workbench.aihub.qualcomm.com/jobs/jp0mw02ng/",
+  "compile": "https://workbench.aihub.qualcomm.com/jobs/j5wlk6qmp/",
+  "profile": "https://workbench.aihub.qualcomm.com/jobs/jg9zrnw8p/"
+ },
+ "compile_options": "'' (TFLite runtime, default of submit_and_profile; NOT comparable to S11 4.84 ms which is qnn_context_binary)"
+}

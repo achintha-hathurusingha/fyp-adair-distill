@@ -422,6 +422,18 @@ ARMS: dict[str, dict] = {
               "config": "configs/train/fl_v1.yaml",
               "desc": "Field+Layer v1 (THEORY.md rules 1-4,6): J = mu + d + a*(I - L_hat - mu), K=4 tent bank, log-gain, exact projector; "
                       "BGBlocks (no NAFBlock, no LayerNorm); GT + response KD + S47 wavelet loss"},
+    # FOLD-Net (FL-V3, reports/field_layer/v3/ARCH_DESIGN.md s.6-7): the 30k block/macro split. Both use S11-FL's
+    # recipe exactly (configs/train/s11_fl.yaml) plus the per-path targets (loss.fold_path_weight 0.5 -> 0 by 20k);
+    # the band-limited gain gradient is inside FOLDNet.forward (training only). FOLD-NAF = new macro with S11's
+    # NAFBlock (vs S11-FL: the macro); FOLD-HSB = new macro with the HaarShrinkBlock (vs FOLD-NAF: the block).
+    "FOLD-NAF": {"norm": {"arch": "fold", "width": 24, "enc_blk_nums": [2, 2, 4, 8], "middle_blk_num": 11,
+                          "dec_blk_nums": [2, 2, 2, 2], "block": "naf"},
+                 "config": "configs/train/fold_naf.yaml",
+                 "desc": "FOLD-Net macro + S11 NAFBlock; control S11-FL (same recipe)"},
+    "FOLD-HSB": {"norm": {"arch": "fold", "width": 24, "enc_blk_nums": [2, 2, 4, 8], "middle_blk_num": 11,
+                          "dec_blk_nums": [2, 2, 2, 2], "block": "haar", "alternate_shift": True},
+                 "config": "configs/train/fold_hsb.yaml",
+                 "desc": "FOLD-Net macro + HaarShrinkBlock (alternating shift); control FOLD-NAF"},
     "S11-FL": {"norm": {"arch": "student_v3_fl",
                  "width": 24,
                  "enc_blk_nums": [2, 2, 4, 8],
@@ -1242,10 +1254,15 @@ def build_model(cfg: dict):
         # reports/field_layer/: invert I = t*J + b + L via a 1/16 affine field + a residual layer
         from src.models.fieldlayer import FieldLayerNet
         model = FieldLayerNet(**model_cfg)
+    elif arch == "fold":
+        # FOLD-Net (reports/field_layer/v3/ARCH_DESIGN.md): field-over-layer decomposition, pluggable block
+        from src.models.fold import FOLDNet
+        model = FOLDNet(**model_cfg)
     elif arch == "nafnet":
         model = NAFNet(**model_cfg)
     else:
-        raise ValueError(f"Unknown arch {arch!r}. Supported: 'nafnet', 'student_v3'")
+        raise ValueError(f"Unknown arch {arch!r}. Supported: 'nafnet', 'student_v3', 'student_v3_fl', "
+                         "'fieldlayer', 'fold'")
     init = cfg.get("residual_init", 0.0)
     if init:
         # Escalation rung Q-E''': non-zero residual scaling. The reference

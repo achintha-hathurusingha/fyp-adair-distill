@@ -1,0 +1,20 @@
+{
+ "model": "fold-naf",
+ "h": 256,
+ "w": 256,
+ "params": 16190209,
+ "onnx_nodes": 2706,
+ "latency_ms": 19.994,
+ "compute_units": {
+  "NPU": 1948
+ },
+ "npu_fallback_layers": 0,
+ "quantized": true,
+ "error": null,
+ "stage_failed": null,
+ "job_urls": {
+  "quantize": "https://workbench.aihub.qualcomm.com/jobs/jp2r1ymqg/",
+  "compile": "https://workbench.aihub.qualcomm.com/jobs/jgk21xyng/",
+  "profile": "https://workbench.aihub.qualcomm.com/jobs/j5qlnq2op/"
+ }
+}

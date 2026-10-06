@@ -647,6 +647,29 @@ class Trainer:
             self.log.info(f"wavelet-subband loss: weight {self.wav_weight} on {self.wav_bands} "
                           f"for {sorted(_wtasks)}, mask threshold {self.wav_mask_thresh}")
 
+        # FOLD-Net per-path teacher-forced targets (reports/field_layer/v3/ARCH_DESIGN.md s.3; THEORY Alg. 1-lite).
+        # From the teacher output already computed for response KD, closed-form field targets (a*, d*) and a
+        # layer target L* are built; l_F scores the student FIELD against the target layer and l_L the student
+        # LAYER against the target field, so neither path is rewarded for the other's job (P6a). Weight anneals
+        # linearly from loss.fold_path_weight to 0 at loss.fold_path_anneal. Weight 0 = absent, byte-identical.
+        self.fold_path_weight = float(_l.get("fold_path_weight", 0.0))
+        self.fold_path_anneal = int(_l.get("fold_path_anneal", 20000))
+        self._foldpath_last = 0.0
+        if self.fold_path_weight < 0:
+            raise ValueError(f"loss.fold_path_weight must be >= 0, got {self.fold_path_weight}")
+        if self.fold_path_weight > 0:
+            if self.fold_path_anneal <= 0:
+                raise ValueError(f"loss.fold_path_anneal must be > 0, got {self.fold_path_anneal}")
+            if not hasattr(self.model, "paths") or not hasattr(self.model, "a_min"):
+                raise ValueError("loss.fold_path_weight needs a FOLD-Net model (arch: fold)")
+            if self.kd_weight <= 0:
+                raise ValueError("loss.fold_path_weight needs the teacher (distill.weight > 0): "
+                                 "the per-path targets are built from its output")
+            if self.kd_task_ids is not None:
+                raise ValueError("loss.fold_path_weight with distill.kd_tasks is not supported")
+            self.log.info(f"FOLD per-path targets: weight {self.fold_path_weight} -> 0 by "
+                          f"{self.fold_path_anneal}")
+
         # Per-task weight on the GT reconstruction term. Distinct from
         # data.task_weights, which is a SAMPLER weight -- this one leaves batch
         # composition byte-identical and changes only the reduction. Absent or
@@ -1530,6 +1553,24 @@ class Trainer:
                         self._kd_scale_last = self._kd_scale(it)
                         loss = loss + self.kd_weight * self._kd_scale_last * kd
                         self._kd_last = float(kd)
+                        if self.fold_path_weight > 0:
+                            _wfp = self.fold_path_weight * max(0.0, 1.0 - it / self.fold_path_anneal)
+                            if _wfp > 0:
+                                from src.models.fold import fl_targets, per_path_losses
+                                _m = self.model
+                                with torch.autocast("cuda", enabled=False):
+                                    _pp = {k: v.float() for k, v in _m.paths.items()}
+                                    _jt = soft.float()
+                                    if _jt.shape[-2:] != _pp["x"].shape[-2:]:
+                                        raise ValueError("FOLD per-path targets need patch sizes that are "
+                                                         f"multiples of 16, got {tuple(_jt.shape[-2:])}")
+                                    _tg = fl_targets(_pp["x"], _jt, a_min=_m.a_min, a_max=_m.a_max)
+                                    _lf, _ll = per_path_losses(_pp, _jt, _tg)
+                                    _fp = _lf + _ll
+                                loss = loss + _wfp * _fp
+                                self._foldpath_last = self._note("foldpath", float(_fp))
+                            else:
+                                self._foldpath_last = self._note("foldpath", 0.0)
                         if self.freq_weight > 0:
                             # Also outside autocast: torch.fft has no bfloat16
                             # kernel, the same limitation as the teacher itself.
@@ -1711,6 +1752,7 @@ class Trainer:
                         **({"lf_last": self._lf_last} if self.lf_weight > 0 else {}),
                         **({"hf_spec_last": self._hf_spec_last} if self.hf_spec_weight > 0 else {}),
                         **({"wav_last": self._wav_last} if self.wav_weight > 0 else {}),
+                        **({"foldpath_last": self._foldpath_last} if self.fold_path_weight > 0 else {}),
                         **({"kd_scale": self._kd_scale_last} if self.kd_schedule else {}),
                         **{f"route_gap_{self._task_names[t]}": g
                            for t, g in self._route_gap_last.items()},
@@ -1728,6 +1770,7 @@ class Trainer:
                         + (f"aux {row['aux_last']:.5f}  " if "aux_last" in row else "")
                         + (f"hfspec {row['hf_spec_last']:.5f}  " if "hf_spec_last" in row else "")
                         + (f"wav {row['wav_last']:.5f}  " if "wav_last" in row else "")
+                        + (f"foldpath {row['foldpath_last']:.5f}  " if "foldpath_last" in row else "")
                         + f"clip {clip_hits}/{steps_since} ({row['clip_rate']:.1%})  "
                         f"skip {nonfinite_skips}  "
                         + (f"clampeng {row['clamp_engage_rate']:.2%} "

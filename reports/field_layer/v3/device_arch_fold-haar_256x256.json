@@ -1,0 +1,20 @@
+{
+ "model": "fold-haar",
+ "h": 256,
+ "w": 256,
+ "params": 16516703,
+ "onnx_nodes": 1959,
+ "latency_ms": 21.008,
+ "compute_units": {
+  "NPU": 2211
+ },
+ "npu_fallback_layers": 0,
+ "quantized": true,
+ "error": null,
+ "stage_failed": null,
+ "job_urls": {
+  "quantize": "https://workbench.aihub.qualcomm.com/jobs/jgolx6nkg/",
+  "compile": "https://workbench.aihub.qualcomm.com/jobs/jgolx63kg/",
+  "profile": "https://workbench.aihub.qualcomm.com/jobs/jpvl8kvr5/"
+ }
+}

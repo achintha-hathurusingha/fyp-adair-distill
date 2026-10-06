@@ -1,0 +1,8 @@
+FOLD-NAF    test  n=39  full 26.089 (bias -0.0398)   tiled-128 25.684 (bias -0.0260)   tiled-full -0.405
+FOLD-NAF    train n=40  full 32.873 (bias -0.0046)   tiled-128 31.456 (bias -0.0001)   tiled-full -1.416
+S11-FL      test  n=39  full 29.323 (bias -0.0220)   tiled-128 27.804 (bias -0.0212)   tiled-full -1.519
+S11-FL      train n=40  full 35.189 (bias +0.0040)   tiled-128 33.483 (bias +0.0046)   tiled-full -1.706
+S11-W24-KD  test  n=39  full 30.064 (bias -0.0207)   tiled-128 28.102 (bias -0.0230)   tiled-full -1.962
+S11-W24-KD  train n=40  full 35.567 (bias -0.0000)   tiled-128 33.933 (bias -0.0001)   tiled-full -1.634
+
+[exited with code 0]

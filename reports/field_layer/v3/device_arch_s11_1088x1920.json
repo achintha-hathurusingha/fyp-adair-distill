@@ -1,0 +1,18 @@
+{
+ "model": "s11",
+ "h": 1088,
+ "w": 1920,
+ "params": 16632387,
+ "onnx_nodes": 2506,
+ "latency_ms": null,
+ "compute_units": {},
+ "npu_fallback_layers": 0,
+ "quantized": true,
+ "error": "compile FAILED on AI Hub (job jgddk1ozg): QuantizeLinear node _q has an empty input; submit_and_profile did not capture it",
+ "stage_failed": "compile",
+ "job_urls": {
+  "quantize": "https://workbench.aihub.qualcomm.com/jobs/j5wlk63mp/",
+  "compile": "https://workbench.aihub.qualcomm.com/jobs/jgddk1ozg/",
+  "profile": "https://workbench.aihub.qualcomm.com/jobs/j57emrx9p/"
+ }
+}

@@ -1,0 +1,48 @@
+{
+ "h": 1088,
+ "w": 1920,
+ "block": "haar",
+ "params": {
+  "stem": 672,
+  "encoder": 2913392,
+  "middle": 11677952,
+  "layer_path": 1140027,
+  "field_path": 784660,
+  "total": 16516703
+ },
+ "nodes": 1962,
+ "ops": {
+  "Conv": 457,
+  "Constant": 281,
+  "Add": 278,
+  "Mul": 247,
+  "ReduceMean": 138,
+  "Sub": 82,
+  "Identity": 70,
+  "Pow": 68,
+  "Sqrt": 68,
+  "Div": 68,
+  "Sigmoid": 42,
+  "DepthToSpace": 42,
+  "GlobalAveragePool": 41,
+  "Abs": 38,
+  "Clip": 12,
+  "Concat": 7,
+  "Slice": 6,
+  "Relu": 5,
+  "Split": 5,
+  "AveragePool": 4,
+  "MaxPool": 2,
+  "Resize": 1
+ },
+ "forbidden": {
+  "Pow": 68,
+  "Sqrt": 68,
+  "Div": 68
+ },
+ "caution": {
+  "ReduceMean": 138,
+  "Abs": 38
+ },
+ "onnx": "/home/minura/fyp-adair-distill/reports/field_layer/v3/fold_haar_1088x1920.onnx"
+}

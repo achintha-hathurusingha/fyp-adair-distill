@@ -1,0 +1,122 @@
+{
+ "FL-V2@6k": {
+  "iteration": 6000,
+  "missing_keys": 0,
+  "stages": {
+   "encoders0": {
+    "gate_sat": 0.0,
+    "gate_dsig": 0.9903,
+    "mix_update": 0.0502,
+    "ffn_update": 0.0562,
+    "x_rms": 0.1202
+   },
+   "encoders1": {
+    "gate_sat": 0.0,
+    "gate_dsig": 0.9872,
+    "mix_update": 0.1756,
+    "ffn_update": 0.0204,
+    "x_rms": 0.1174
+   },
+   "encoders2": {
+    "gate_sat": 0.0384,
+    "gate_dsig": 0.6536,
+    "mix_update": 0.1284,
+    "ffn_update": 0.2071,
+    "x_rms": 0.1743
+   },
+   "encoders3": {
+    "gate_sat": 0.1637,
+    "gate_dsig": 0.4775,
+    "mix_update": 0.1153,
+    "ffn_update": 0.1437,
+    "x_rms": 0.2488
+   },
+   "middle_blks": {
+    "gate_sat": 0.6648,
+    "gate_dsig": 0.1643,
+    "mix_update": 0.1562,
+    "ffn_update": 0.1164,
+    "x_rms": 0.4539
+   },
+   "decoders0": {
+    "gate_sat": 0.109,
+    "gate_dsig": 0.5499,
+    "mix_update": 0.3815,
+    "ffn_update": 0.4201,
+    "x_rms": 0.2884
+   },
+   "decoders1": {
+    "gate_sat": 0.1081,
+    "gate_dsig": 0.5492,
+    "mix_update": 0.5378,
+    "ffn_update": 0.4577,
+    "x_rms": 0.2312
+   },
+   "decoders2": {
+    "gate_sat": 0.0078,
+    "gate_dsig": 0.841,
+    "mix_update": 0.2709,
+    "ffn_update": 0.1992,
+    "x_rms": 0.229
+   },
+   "decoders3": {
+    "gate_sat": 0.0236,
+    "gate_dsig": 0.7594,
+    "mix_update": 0.5147,
+    "ffn_update": 0.2943,
+    "x_rms": 0.2416
+   }
+  }
+ },
+ "S11@90k": {
+  "iteration": 90000,
+  "missing_keys": 0,
+  "stages": {
+   "encoders0": {
+    "mix_update": 0.1846,
+    "ffn_update": 0.3219,
+    "x_rms": 0.2383
+   },
+   "encoders1": {
+    "mix_update": 0.4852,
+    "ffn_update": 0.2278,
+    "x_rms": 0.5782
+   },
+   "encoders2": {
+    "mix_update": 0.2009,
+    "ffn_update": 0.1479,
+    "x_rms": 1.7094
+   },
+   "encoders3": {
+    "mix_update": 0.1227,
+    "ffn_update": 0.1712,
+    "x_rms": 5.2682
+   },
+   "middle_blks": {
+    "mix_update": 0.1291,
+    "ffn_update": 0.1749,
+    "x_rms": 7.8842
+   },
+   "decoders0": {
+    "mix_update": 0.4445,
+    "ffn_update": 0.7405,
+    "x_rms": 4.356
+   },
+   "decoders1": {
+    "mix_update": 0.4937,
+    "ffn_update": 0.4478,
+    "x_rms": 1.8955
+   },
+   "decoders2": {
+    "mix_update": 0.451,
+    "ffn_update": 0.5478,
+    "x_rms": 1.2217
+   },
+   "decoders3": {
+    "mix_update": 0.3065,
+    "ffn_update": 0.5398,
+    "x_rms": 0.3127
+   }
+  }
+ }
+}

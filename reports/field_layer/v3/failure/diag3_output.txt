@@ -1,0 +1,7 @@
+275:def load_teacher(checkpoint: str | Path, *,
+276-                 device: str | torch.device = "cpu") -> FrozenTeacher:
+277-    """Load the frozen AdaIR teacher."""
+278-    return FrozenTeacher(checkpoint, device=device)
+TEACHER adair3d  test n=39  psnr 29.416  bias -0.0292
+
+[exited with code 0]

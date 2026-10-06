@@ -1,0 +1,21 @@
+{
+ "tag": "hsb_qnn",
+ "kw": {},
+ "compile_options": "--target_runtime qnn_dlc",
+ "h": 256,
+ "w": 256,
+ "params": 16786619,
+ "latency_ms": 5.246,
+ "compute_units": {
+  "NPU": 1417
+ },
+ "npu_fallback_layers": 0,
+ "quantized": true,
+ "error": null,
+ "stage_failed": null,
+ "job_urls": {
+  "quantize": "https://workbench.aihub.qualcomm.com/jobs/jg9zrn3mp/",
+  "compile": "https://workbench.aihub.qualcomm.com/jobs/jgolx6e1g/",
+  "profile": "https://workbench.aihub.qualcomm.com/jobs/jpvl8kzz5/"
+ }
+}

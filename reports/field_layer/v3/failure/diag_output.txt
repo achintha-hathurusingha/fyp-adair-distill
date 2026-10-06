@@ -1,0 +1,27 @@
+
+== FOLD-NAF @ 39000  haze n=85
+  beta 0.1351  A 0.8835  psnr 27.0269  input 16.0592  mse 0.0039  mse_lo 0.0037  dc_gain_db 3.1725  aff_gain_db 4.1046  bright_bias -0.0355  contrast_ratio 0.9862  dark_bias -0.0352  field_only 27.1011  layer_only 16.1053  a_mean 1.4725  a_p99 1.9227  L_rms 0.0026  a_target_mean 1.3866  a_ratio 1.0952  d_err 0.0428  global_off_drop 0.0744  a_at_max 0.0000  d_sat 0.0000
+  lo-band share of MSE 0.954
+  beta [0,0.1) n=27 psnr 29.391
+  beta [0.1,0.16) n=18 psnr 26.174
+  beta [0.16,0.3) n=40 psnr 25.815
+  rain {'psnr': 35.90479202270508, 'a_mean': 0.9772289156913757}  noise {'psnr': 29.16364860534668, 'a_mean': 0.9448164880275727}
+
+== S11-FL @ 69000  haze n=85
+  beta 0.1351  A 0.8835  psnr 30.4132  input 16.0592  mse 0.0016  mse_lo 0.0016  dc_gain_db 2.3739  aff_gain_db 3.5495  bright_bias -0.0147  contrast_ratio 0.9848  dark_bias -0.0150  field_only 30.1419  layer_only 16.0562  a_mean 1.3473  a_p99 1.7223  L_rms 0.0037  a_target_mean 1.3866  a_ratio 0.9944  d_err 0.0281
+  lo-band share of MSE 0.950
+  beta [0,0.1) n=27 psnr 32.709
+  beta [0.1,0.16) n=18 psnr 29.533
+  beta [0.16,0.3) n=40 psnr 29.260
+  rain {'psnr': 36.59137878417969, 'a_mean': 0.9629581809043884}  noise {'psnr': 29.373748970031738, 'a_mean': 0.7963704586029052}
+
+== S11-W24-KD @ 90000  haze n=85
+  beta 0.1351  A 0.8835  psnr 31.2355  input 16.0592  mse 0.0014  mse_lo 0.0013  dc_gain_db 2.1819  aff_gain_db 3.0363  bright_bias -0.0152  contrast_ratio 1.0118  dark_bias -0.0164
+  lo-band share of MSE 0.937
+  beta [0,0.1) n=27 psnr 33.240
+  beta [0.1,0.16) n=18 psnr 29.584
+  beta [0.16,0.3) n=40 psnr 30.626
+  rain {'psnr': 36.40393409729004, 'a_mean': None}  noise {'psnr': 29.328105545043947, 'a_mean': None}
+wrote /tmp/claude-1003/-home-minura-FYP-Workspace-Achintha/f09292e4-a613-44f4-b171-fdd4ba9617bd/scratchpad/folddiag/diag.json
+
+[exited with code 0]
