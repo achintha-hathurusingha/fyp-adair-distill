@@ -75,10 +75,10 @@ def resolve_pair_target(degraded: Path, target_dir: Path, task: str) -> Path:
     """
     if task == "dehaze":
         candidate = target_dir / f"{degraded.stem.split('_')[0]}.png"
-    elif task == "derain":
+    elif task in ("derain", "desnow"):              # CSD pairs by identical basename, like Rain100L
         candidate = target_dir / degraded.name
     else:
-        raise ValueError(f"task must be 'derain' or 'dehaze', got {task!r}")
+        raise ValueError(f"task must be 'derain', 'dehaze' or 'desnow', got {task!r}")
     if candidate.exists():
         return candidate
     for suffix in _IMAGE_SUFFIXES:                # fall back across suffixes
@@ -133,8 +133,8 @@ class PairedTestDataset:
 
     def __init__(self, root: str | Path, *, task: str = "derain",
                  crop_base: int = CROP_BASE) -> None:
-        if task not in ("derain", "dehaze"):
-            raise ValueError(f"task must be 'derain' or 'dehaze', got {task!r}")
+        if task not in ("derain", "dehaze", "desnow"):
+            raise ValueError(f"task must be 'derain', 'dehaze' or 'desnow', got {task!r}")
         root = Path(root)
         self.task = task
         self.crop_base = crop_base
@@ -167,8 +167,8 @@ def build_dataset(task: str, root: str | Path, **kwargs):
     """Construct the test dataset for ``task``."""
     if task == "denoise":
         return DenoiseTestDataset(root, **kwargs)
-    if task in ("derain", "dehaze"):
+    if task in ("derain", "dehaze", "desnow"):
         kwargs.pop("seed_mode", None)
         kwargs.pop("sigma", None)
         return PairedTestDataset(root, task=task, **kwargs)
-    raise ValueError(f"unknown task {task!r}; expected denoise/derain/dehaze")
+    raise ValueError(f"unknown task {task!r}; expected denoise/derain/dehaze/desnow")

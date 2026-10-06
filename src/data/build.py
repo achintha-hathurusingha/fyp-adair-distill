@@ -39,7 +39,9 @@ _IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg", ".bmp")
 #: Task codes carried alongside every sample. Fixed and ordered: they are
 #: written into checkpoints and batch-composition assertions, so appending is
 #: safe but reordering is not.
-TASK_IDS = {"denoise": 0, "derain": 1, "dehaze": 2}
+# "desnow" (CSD, Chen et al. ICCV 2021) is the generalisation task; an arm only trains/evaluates it when its
+# config lists it, so every 3-task arm is unchanged.
+TASK_IDS = {"denoise": 0, "derain": 1, "dehaze": 2, "desnow": 3}
 
 
 def _list_images(root: Path) -> list[Path]:
